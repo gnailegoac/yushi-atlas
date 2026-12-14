@@ -7,10 +7,16 @@
   const local=location.protocol==='file:';
   const episodes=window.atlasEpisodes;
   const event=episodes.find(item=>item.id===params.get('event')) || episodes[0];
+  const entryIndex=event.chapters.findIndex(c=>c.node && c.node===params.get('node'));
   function mapLink() {
     if(local){$('map').hidden=true;return;}
     const base=new URL('../',location.href);
     let href=new URL(event.map,base);
+    if(entryIndex>=0){
+      const entry=event.chapters[entryIndex];
+      href.searchParams.set('node',entry.node);
+      href.searchParams.set('year',entry.year);
+    }
     try {
       const back=new URL(params.get('return'),location.origin);
       if (back.origin===location.origin && !back.username && !back.password &&
@@ -146,6 +152,7 @@
   }
   function cover() {
     changeScreen('cover');
+    all('#entries button').forEach((button,i)=>button.setAttribute('aria-current',String(i===entryIndex)));
     idle=0;
     playhead=0;
     setPlaying(false);
@@ -247,6 +254,7 @@
   for(const item of episodes) {
     const link=new URL(location.href);
     link.searchParams.set('event',item.id);
+    if(item!==event)link.searchParams.delete('node');
     const entry=document.createElement('a');
     entry.innerHTML='<strong></strong><small></small><svg><use href="#play"/></svg>';
     entry.href=link.href;
@@ -260,11 +268,24 @@
   }
   $('duration').textContent=$('total').textContent=clock(duration);
   $('time').max=duration;
-  chapters.forEach(({title,quote},i)=>{
+  if(entryIndex>0){
+    const entry=chapters[entryIndex];
+    $('fromNode').hidden=false;
+    $('fromNode').querySelector('span').textContent=entry.date+'　从「'+entry.title+'」看起';
+    $('fromNode').onclick=()=>select(entryIndex*length);
+  }
+  chapters.forEach(({title,quote,date,node},i)=>{
     const item=document.createElement('button');
     item.innerHTML='<i></i><span></span><small></small><svg aria-hidden="true"><use href="#play"/></svg>';
     item.querySelector('i').textContent=pad(i+1);
     item.querySelector('span').textContent=title;
+    const when=document.createElement('em');
+    when.textContent=date;
+    if(node){
+      item.dataset.node=node;
+      when.append(' · 地图节点');
+    }
+    item.querySelector('span').append(when);
     item.querySelector('small').textContent=clock(i*length);
     item.onclick=()=>{
       $('chapters').close();
@@ -274,7 +295,7 @@
     const source=document.createElement('article');
     const name=document.createElement('strong');
     name.textContent=pad(i+1)+'　'+title;
-    source.append(name,event.id==='zhang-qian'?'“'+quote+'”':quote);
+    source.append(name,quote);
     $('extracts').append(source);
     if (i) {
       const tick=document.createElement('span');
@@ -290,9 +311,11 @@
       const dialog=$(button.dataset.open);
       dialog.showModal();
       dialog.scrollTop=0;
-      if(dialog.id==='sources' && screen==='film'){
-        const entry=$('extracts').children[locate(playhead).chapter];
-        dialog.scrollTop=Math.max(0,entry.offsetTop-80);
+      const current=screen==='cover'?entryIndex:locate(playhead).chapter;
+      if(current>=0 && (dialog.id==='chapters' || (dialog.id==='sources' && screen!=='end'))){
+        const entry=$(dialog.id==='chapters'?'entries':'extracts').children[current];
+        const offset=dialog.id==='chapters'?Math.max(80,(dialog.clientHeight-entry.offsetHeight)/2):80;
+        dialog.scrollTop=Math.max(0,entry.offsetTop-offset);
       }
     };
   }
@@ -359,7 +382,7 @@
   function adjust(factor=1) {
     view.zoom=clamp(view.zoom*factor,.61,1.53);
     view.pitch=clamp(view.pitch,-22,47);
-    const limit={market:58,hall:40,camp:73}[currentStage];
+    const limit={market:58,hall:40,audience:40,camp:73}[currentStage];
     if(limit)view.yaw=clamp(view.yaw,-limit,limit);
     $('reset').hidden=false;
     dirty=true;

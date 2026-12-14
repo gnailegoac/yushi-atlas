@@ -41,12 +41,16 @@ header>*,footer>*{pointer-events:auto}
 .era{gap:16px;color:var(--gold);font:500 clamp(14px,1.17vw,18px)/1.55 var(--serif);letter-spacing:.105em}
 .era:before{content:"";width:39px;height:1px;background:currentColor}
 #era{letter-spacing:.35em}
+.poster .era{text-shadow:0 1px 4px #0e0b08,0 0 14px #13100e}
 #dates{padding-left:16px;border-left:1px solid #e3c19377;line-height:1}
 h1{font:550 clamp(48px,6.2vw,118px)/1.32 var(--serif);letter-spacing:.07em;margin:18px 0;text-shadow:0 4px 22px #20100826}
 #hook{font:400 clamp(16px,1.35vw,21px)/1.85 var(--serif);letter-spacing:.05em;color:#fff9efdc;text-wrap:balance}
 .choices{gap:33px;margin-top:clamp(28px,5.3vh,65px);pointer-events:auto;width:fit-content}
 .primary{padding:0 27px;min-height:56px;color:#171a1b;background:linear-gradient(112deg,#ffefc6,#eac38d);border-radius:40px;font-weight:600;box-shadow:inset 0 1px #fff9e8,0 8px 30px #21180433}
 .primary svg{width:17px}
+#fromNode{pointer-events:auto;margin-top:16px;min-height:42px;padding:0 15px;border-radius:24px;border:1px solid #fce6ba40;background:#101c25ad;font-size:clamp(13px,1.03vw,16px);letter-spacing:.04em;color:var(--gold)}
+#fromNode svg{width:16px}
+#fromNode svg:last-child{width:12px}
 #duration{padding-left:11px;font:normal 14px/1 Georgia,serif;letter-spacing:.04em;color:#543c22;border-left:1px solid #906a427d;font-variant-numeric:tabular-nums}
 footer{bottom:var(--foot);color:#f2ede5d4;font-size:14px}
 .tip{gap:11px;font-size:13px;letter-spacing:.12em;pointer-events:none}
@@ -89,18 +93,20 @@ body.quiet #caption{transform:translateY(64px)}
 body.quiet #screen{cursor:none}
 .ending{inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:0 22px}
 .ending h2{font-size:clamp(46px,6vw,86px)}
-.ending p{font:500 clamp(19px,1.64vw,30px)/1.7 var(--serif);text-wrap:balance}
+.ending p{font:500 clamp(19px,1.64vw,30px)/1.7 var(--serif);text-wrap:balance;max-width:33em}
 .ending small{color:#e9d8b9;letter-spacing:.12em}
 .ending .era:after{content:"";width:39px;height:1px;background:currentColor}
 dialog{margin:auto var(--side) auto auto;background:#131c20f5;color:inherit;border:1px solid #f7e5b942;width:min(440px,calc(100% - 2 * var(--side)));border-radius:21px;max-height:81vh;max-height:81dvh;padding:0 26px 15px;box-shadow:0 22px 65px #03050555;overscroll-behavior:contain;scrollbar-width:thin}
 dialog::backdrop{background:#08101780;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
-.dialogHead{position:sticky;top:0;background:#141d21;justify-content:space-between;padding:15px 0 11px}
+.dialogHead{position:sticky;top:0;z-index:1;background:#141d21;justify-content:space-between;padding:15px 0 11px}
 .dialogHead h2{font:500 22px var(--serif);letter-spacing:.1em}
 .close{width:44px;margin-right:-8px}
-#entries button{width:100%;padding:19px 0;gap:18px;border-top:1px solid var(--line);text-align:left}
+#entries button{width:100%;padding:13px 0;gap:clamp(9px,2vw,18px);border-top:1px solid var(--line);text-align:left}
 #entries button[aria-current=true]{color:var(--gold)}
 #entries i{font:italic 20px Georgia;color:var(--gold)}
 #entries span{flex:1;font:500 19px var(--serif)}
+#entries em{display:block;font:400 12px/1.6 system-ui;letter-spacing:.03em;opacity:.72;margin-top:4px}
+#entries [data-node] em{color:var(--gold);opacity:.93}
 #entries small{opacity:.8}
 .notes{padding-bottom:13px;line-height:1.85}
 .notes a{color:var(--gold);text-align:left;justify-content:flex-start}
@@ -132,6 +138,9 @@ dialog::backdrop{background:#08101780;backdrop-filter:blur(5px);-webkit-backdrop
   .actions svg{width:18px}.era{gap:11px;font-size:13px;letter-spacing:.07em}.era:before{width:24px}
   #dates{padding-left:11px}h1{margin:10px 0}#hook{max-width:23em;text-wrap:pretty}
   .choices{gap:23px}.primary{padding:0 21px;min-height:50px}
+  #fromNode{gap:5px;padding:0 10px;letter-spacing:0;max-width:100%}
+  #entries span{font-size:16px}#entries small{font-size:13px}
+  #entries em{font-size:11px}dialog{padding-inline:16px}
   .tip,footer{font-size:12px}.tip{gap:5px;letter-spacing:0}
   .tools{gap:8px}.tools button{width:36px}.tools button span{display:none}
   time{font-size:13px}#total{margin-left:0}#total:before{margin-right:6px}
@@ -141,6 +150,7 @@ dialog::backdrop{background:#08101780;backdrop-filter:blur(5px);-webkit-backdrop
 @media(max-width:380px){#map svg,.brand svg{display:none}.actions{gap:5px}.tools{gap:4px}}
 @media(max-width:360px){.brand b,.brand span{display:none}}
 @media(max-height:560px) and (orientation:landscape){
+  #fromNode{margin:3px 0 -21px;min-height:36px}
   :root{--foot:max(8px,env(safe-area-inset-bottom))}
   header{top:10px}.poster{top:52%}h1{font-size:9.8vh;margin:5px 0}.era,#hook{font-size:13px}
   .choices{margin-top:3.5vh}.primary{min-height:44px}

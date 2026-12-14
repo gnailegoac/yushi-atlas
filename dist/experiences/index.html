@@ -21,6 +21,7 @@
   <script defer src="./chibi.js"></script>
   <script defer src="./observatory.js"></script>
   <script defer src="./planets.js"></script>
+  <script defer src="./studies.js"></script>
   <script defer src="./galileo.js"></script>
   <script defer src="./score.js"></script>
   <script defer src="./player.js"></script>
@@ -67,9 +68,10 @@
       <h1 id="title"></h1>
       <p id="hook"></p>
       <div class="choices">
-        <button class="primary" id="start"><svg><use href="#play"/></svg>播放现场<span id="duration"></span></button>
+        <button class="primary" id="start"><svg><use href="#play"/></svg>播放全片<span id="duration"></span></button>
         <button data-open="chapters"><svg><use href="#list"/></svg>选章</button>
       </div>
+      <button id="fromNode" hidden><svg><use href="#pin"/></svg><span></span><svg><use href="#play"/></svg></button>
     </section>
     <footer class="home">
       <div class="tip"><svg><use href="#turn"/></svg>拖动环看<span>·</span>缩放靠近</div>

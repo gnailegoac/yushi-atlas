@@ -515,6 +515,91 @@
     }
   }
 
+  // Two empty stretches of the corridor frame the journey. The second time
+  // we see the same rammed-earth outposts, travellers pass in both directions.
+  window.makeFrontier = function () {
+    const edge=new T.Group();
+    for (const [x,z,s] of [[-9,-4,1],[16,-54,.81],[-31,-102,.68],[13,42,.85]]) {
+      const tower=group(edge,x,0,z,.14);
+      tower.scale.setScalar(s);
+      const earth=drum(tower,0,2,0,3.4,5.2,10,0xb2784a,4);
+      earth.rotation.y=Math.PI/4;
+      for(let i=0;i<8;i++){
+        const layer=drum(tower,0,6.95-i*.67,0,3.43+i*.12,3.46+i*.12,.16,0xcb915c,4);
+        layer.rotation.y=Math.PI/4;
+      }
+      box(tower,0,7.15,0,5.36,.36,5.36,wood);
+      for (const side of [-1,1]){
+        for(const j of [-2.1,0,2.1]){
+          post(tower,side*2.1,8.5,j,.124,2.5,pine);
+          box(tower,side*2.1,7.69,j,2.08,.77,1.1,0xca905f).rotation.y=Math.PI/2;
+          box(tower,j,7.69,side*2.1,2.08,.77,1.1,0xc28a58);
+        }
+        box(tower,0,9.94,side*1.52,6.7,.22,3.45,0x453432).rotation.x=side*.31;
+        box(tower,0,9.39,side*3.13,7,.25,.17,wood);
+      }
+      box(tower,0,10.52,0,7.06,.28,.33,ebony);
+      post(tower,3.04,7.55,2.14,.076,7.8,wood);
+      box(tower,3.04,10.14,2.66,.045,1.82,1.06,red);
+      box(tower,3.04,10.83,2.66,.052,.08,1.07,gold);
+    }
+    return window.mergeStatic(edge);
+  };
+
+  window.makeWusun = function () {
+    seed=671;
+    const meadow=new T.Group();
+    feltTent(meadow,0,-7.1,1.56,0,2);
+    for (const side of [-1,1]){
+      feltTent(meadow,side*8.4,-2.8,1.08,-side*1.08,3);
+      feltTent(meadow,side*10,-12,.91,-side*.38,1);
+      for(let n=0;n<9;n++)poplar(meadow,side*rand(14,24),rand(-20,5),rand(4,11));
+      const gifts=group(meadow,side*2.08,0,-.39,-side*.45);
+      box(gifts,0,.16,0,1.46,.32,.85,wood);
+      box(gifts,0,.335,0,1.5,.062,.91,red);
+      for(let n=-2;n<=2;n++)fabricRoll(gifts,n*.227,.484,0,.8,.11,cloths[1+n%2][1]);
+      for(let n=0;n<3;n++)vessel(meadow,side*(3+n*.62),0,-1.65,.273,.64+n*.084,pick(glaze),true);
+    }
+    return window.mergeStatic(meadow);
+  };
+
+  // Individual phase offsets keep the herd from marching in lockstep.
+  window.makeHerd = function () {
+    seed=1271;
+    const flock=new T.Group(),walkers=[];
+    for(let i=0;i<12;i++){
+      const ox=i%4===0, wool=ox?0x874b2f:pick([0xe4ddc4,0xffedd7,0xf0d3a4]);
+      const p=group(flock,0,0,0,Math.PI), torso=group(p,0,0,0);
+      if(ox)p.scale.setScalar(1.58);
+      const hide=ox?0x4c2a20:0x544137;
+      lump(torso,0,.71,0,.346,.35,.664,wool);
+      lump(torso,0,.844,-.553,.221,.25,.24,wool);
+      lump(torso,0,.856,-.738,.17,.186,.228,hide).rotation.x=-.49;
+      for(const s of [-1,1]){
+        lump(torso,s*.146,.889,-.759,.033,.033,.039,ebony);
+        lump(torso,s*.18,.943,-.631,.101,.044,.05,hide).rotation.z=.58*s;
+        if(ox)rod(torso,[s*.108,.941,-.62],[s*.344,1.153,-.61],.038,ivory);
+      }
+      window.mergeStatic(torso);
+      const legs=[];
+      for(const x of [-.17,.17])for(const z of [-.37,.37]){
+        const leg=group(p,x,.558,z);
+        post(leg,0,-.213,0,.055,.44,wool);
+        post(leg,0,-.475,0,.05,.16,hide);
+        legs.push(window.mergeStatic(leg));
+      }
+      const x=(i%3-1)*1.19+rand(-.14,.14),z=-9.2-Math.floor(i/3)*2.8+rand(-.3,.3);
+      walkers.push(t=>{
+        const phase=6*t+i*4.31;
+        p.position.set(x,0,z+1.52*t);
+        torso.position.y=.028*Math.cos(2*phase);
+        legs.forEach((leg,k)=>{leg.rotation.x=(k===0||k===3?1:-1)*.5*Math.sin(phase);});
+      });
+    }
+    flock.userData.animate=t=>walkers.forEach(fn=>fn(t));
+    return flock;
+  };
+
   function corral(camp) {
     const corners = [[4,-7], [4,-13], [12,-13], [12,-7]];
     for (let i = 0; i < 4; i++) {

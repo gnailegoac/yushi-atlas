@@ -32,9 +32,9 @@ ROLES = {
 }
 NAMES = {'月氏': '月支', '大宛': '大渊', '甘父': '甘甫', '刘琮': '刘从', '邛山': '琼山'}
 SEEDS = {
-    'zhang-qian': [435, 436, 435, 438, 435],
-    'chibi': [435, 436, 436, 436, 436],
-    'galileo': [435, 436, 435, 438, 439],
+    'zhang-qian': [436, 435, 436, 435, 438, 436, 436, 435, 436, 436, 435],
+    'chibi': [436] * 10,
+    'galileo': [436, 436, 436, 435, 436, 435, 438, 439, 435, 436, 436, 436],
 }
 
 
@@ -111,9 +111,14 @@ def mix(args, film, scratch):
     sf.write(master, narration, RATE, subtype='FLOAT')
     dest = ROOT / 'audio' / (name + '-voice.mp3')
     dest.parent.mkdir(exist_ok=True)
-    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-loglevel', 'error', '-y', '-i', master,
-                    '-af', 'highpass=f=60,loudnorm=I=-16.5:TP=-2:LRA=10', '-ac', '1',
-                    '-ar', str(RATE), '-b:a', '96k', dest], check=True)
+    # The encoder only finalizes the MP3 frame count at the end. Keep the
+    # previous take available to the player and offline builder until then.
+    with TemporaryDirectory(dir=Path(__file__).resolve().parent) as staging:
+        encoded = Path(staging) / dest.name
+        subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-loglevel', 'error', '-y', '-i', master,
+                        '-af', 'highpass=f=60,loudnorm=I=-16.5:TP=-2:LRA=10', '-ac', '1',
+                        '-ar', str(RATE), '-b:a', '96k', encoded], check=True)
+        encoded.replace(dest)
 
 
 if __name__ == '__main__':

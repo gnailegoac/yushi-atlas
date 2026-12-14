@@ -4,8 +4,9 @@
   const tracks = [], byId = new Map(), byYear = new Map(), byChronicle = new Map();
   const trackById = new Map();
   const events = [{
-    id:'zhang-qian-mission', name:'张骞初使西域', scope:'huaxia',
-    nodes:[{ref:'zhang-qian-departure'},{ref:'zhang-qian-yuezhi'},{ref:'zhang-qian-report'}],
+    id:'zhang-qian-mission', name:'张骞两使西域', scope:'huaxia',
+    nodes:[{ref:'zhang-qian-departure'},{ref:'zhang-qian-yuezhi'},{ref:'zhang-qian-report'},
+      {ref:'zhang-qian-wusun-expedition'},{ref:'zhang-qian-wusun-return'}],
   }];
   const groups = [['war',window.ATLAS_WAR_TRACKS],['person',window.ATLAS_PERSON_TRACKS],['event',events]];
   // Index definitions before resolving references: two biographies may share a work,

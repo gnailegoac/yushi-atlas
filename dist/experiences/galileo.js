@@ -144,13 +144,89 @@
     return t=>{planet.userData.animate(t);for(const move of moons)move(t);};
   }
 
+  function venusPhases(scene){
+    // A resolved disc, then an overhead cut to show the same light geometry.
+    // Time, cloud contrast and the radii of the bodies are exaggerated.
+    const uniforms={solar:{value:v()},time:{value:0}};
+    const clouds=new T.ShaderMaterial({uniforms,
+      vertexShader:`
+        varying vec3 sphere,eye;
+        void main(){
+          sphere=normal;
+          eye=-(modelViewMatrix*vec4(position,1.)).xyz;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        varying vec3 sphere,eye;
+        uniform vec3 solar;
+        uniform mat3 normalMatrix;
+        uniform float time;
+        void main(){
+          vec3 n=normalize(sphere),N=normalize(normalMatrix*n);
+          vec3 L=normalize(mat3(viewMatrix)*solar);
+          float lon=atan(n.z,n.x)+.072*time;
+          float p=n.y+.091*sin(3.*lon+3.6*n.y)*(1.-n.y*n.y);
+          float veil=.52+.19*sin(22.*p+sin(7.*lon))+.127*sin(63.*p+5.*sin(2.*lon+7.*p));
+          veil+=.059*sin(137.*p+3.*sin(lon*8.));
+          float diff=dot(N,L);
+          float limb=1.-max(0.,dot(N,normalize(eye)));
+          float edge=smoothstep(-.045,.042,diff);
+          vec3 amber=mix(vec3(.635,.319,.14),vec3(1.,.921,.692),veil);
+          vec3 c=amber*(.16+.93*pow(max(0.,diff),.394))*edge;
+          c+=vec3(.99,.713,.434)*pow(limb,2.46)*smoothstep(-.21,.018,diff);
+          c+=vec3(.004,.006,.01)*(1.-edge);
+          gl_FragColor=vec4(c,1.);
+          #include <colorspace_fragment>
+        }`
+    });
+    const disc=new T.Mesh(new T.SphereGeometry(2.08,112,64),clouds);
+    const orbits=new T.Group();
+    const sun=new T.Mesh(new T.SphereGeometry(.848,40,24),new T.MeshBasicMaterial({color:0xffedb1}));
+    sun.add(glow(7.41,0xffbd5e,.904));
+    const light=new T.PointLight(0xfff6d9,54,20,1.27);
+    const earth=new T.Mesh(new T.SphereGeometry(.46,40,26),new T.MeshStandardMaterial({color:0x468cd1}));
+    const planet=new T.Mesh(new T.SphereGeometry(.411,40,26),clouds);
+    orbits.add(sun,light,earth,planet,new T.AmbientLight(0xa2c5ff,.43));
+    for(const r of [4.339,6.]){
+      const points=Array.from({length:180},(_,i)=>v(r*cos(i*PI/90),0,r*sin(i*PI/90)));
+      orbits.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(points),
+        new T.LineBasicMaterial({color:0xbaa58b,transparent:true,opacity:.48})));
+    }
+    scene.add(disc,orbits);
+    return (time,follow,aim)=>{
+      uniforms.time.value=time;
+      disc.rotation.y=-.041*time;
+      planet.rotation.y=-.041*time;
+      const close=follow||time<12;
+      disc.visible=close;orbits.visible=!close;
+      if(close){
+        const q=smoothstep(time,follow?1.3:3.116,follow?15:9.03);
+        const phase=2.241-2.191*q;
+        // A nearby disc is larger when the illuminated side faces away.
+        const d=7.29+4.26*q;
+        uniforms.solar.value.set(sin(phase),.113,cos(phase));
+        aim([.33*sin(q*PI),.19*cos(q*PI),d],[0,0,0]);
+      }else{
+        const q=(time-12)/6;
+        earth.position.set(6*sin(q*1.91),0,6*cos(q*1.91));
+        planet.position.set(4.339*sin(-2.4+q*3.104),0,4.339*cos(-2.4+q*3.104));
+        uniforms.solar.value.copy(planet.position).negate().normalize();
+        aim([-4.3+6*q,13.056+7*q,13.824-5*q],[0,0,0]);
+      }
+    };
+  }
+
   function build(renderer,id){
     const scene=new T.Scene();
     const terrace=id==='terrace',roof=terrace||id==='scope'||id==='notebook';
     const optical=id==='eyepiece'||id==='second';
-    const tick=sky(scene,roof,optical);
+    const study=window.makeGalileoStudy(scene,id);
+    const tick=study?null:sky(scene,roof,optical);
+    const phase=id==='venus'?venusPhases(scene):null;
     let animate,orb;
-    if(roof){
+    if(study)animate=study.animate;
+    else if(phase)animate=null;
+    else if(roof){
       const table=makeObservatory();
       const sun=new T.DirectionalLight(0xc8dfff,1.32);
       sun.position.set(3,7,-4);
@@ -170,11 +246,13 @@
     function pose(t,camera,view){
       const narrow=smoothstep(1.43-camera.aspect,0,.91);
       const follow=view.follow&&!terrace,q=t/18;
-      const part=Math.floor(t/6),s=(t%6)/6;
+      const part=Math.min(2,Math.floor(t/6)),s=clamp((t-6*part)/6,0,1);
       const aim=(from,to)=>{eye.set(...from);look.set(...to);};
       let fov=40,shift=0,up=0;
-      animate(id==='infinity'?t+24:t);
-      if(terrace){
+      animate?.(id==='infinity'?t+24:t);
+      if(study)fov=study.frame(part,s,follow,aim);
+      else if(phase)phase(t,follow,aim);
+      else if(terrace){
         orb.position.y=17-5.6*narrow;
         aim([2.09+.16*sin(.16*t),1.58+.053*cos(.17*t),2.47],[-.04,1.66,-.05]);
         shift=.176*(1-narrow);
@@ -205,26 +283,43 @@
       arm.subVectors(eye,look);
       polar.setFromVector3(arm);
       polar.theta+=view.yaw*PI/180;
-      polar.phi=clamp(polar.phi-view.pitch*PI/180,.086,roof?1.87:2.99);
+      polar.phi=clamp(polar.phi-view.pitch*PI/180,.086,roof||study?1.87:2.99);
       camera.fov=fov+5*narrow;
-      polar.radius*=1+narrow*(roof?.31:optical?.52:.28);
+      const distant=(id==='pisa'&&part===2&&!follow)||(id==='venice'&&(part===1||follow));
+      if(!distant)polar.radius*=1+narrow*(study?.32:roof?.31:optical?.52:.28);
       if(id==='scope' && part===1 && !follow)polar.radius*=1+.58*narrow;
       // Keep the observed row and the reveal of all four moons inside a
       // portrait view. Apply the viewer's own zoom only after framing.
       const span=camera.aspect*Math.tan(camera.fov*PI/360);
+      if(phase)polar.radius=Math.max(polar.radius,(t<12||follow?2.64:6.92)/span);
+      if(study){
+        if(id==='venice' && distant)camera.fov=Math.max(camera.fov,360/PI*Math.atan(7.84/(polar.radius*camera.aspect)));
+        if(id==='venice'&&part===2&&!follow)polar.radius=Math.max(polar.radius,7.83/span);
+        if(id==='pisa'&&(part===0||follow))polar.radius=Math.max(polar.radius,.558/span);
+        if(id==='arcetri'&&t<8.5)polar.radius=Math.max(polar.radius,.651/span);
+        if(id==='arcetri'&&(t>=12.5||t>=8.5&&follow))polar.radius=Math.max(polar.radius,1.29/span);
+        if(id==='trial'&&part===2)polar.radius=Math.max(polar.radius,.321/span);
+      }
       if(optical)polar.radius=Math.max(polar.radius,3.02/span);
       if(id==='infinity' || id==='moons' && (part!==1 || follow)){
         polar.radius=Math.max(polar.radius,8.56/span);
         up=.061*(1-narrow);
       }
       if(id==='notebook' && (part===0 || follow))polar.radius=Math.max(polar.radius,.34/span);
-      polar.radius*=view.zoom;
+      polar.radius*=distant?1:view.zoom;
+      if(distant)camera.fov=clamp(camera.fov*view.zoom,6,78);
       eye.copy(look).add(arm.setFromSpherical(polar));
       if(id==='luna' && eye.length()<3.06)eye.setLength(3.06);
       if(roof)eye.y=Math.max(1.14,eye.y);
+      if(study)eye.y=Math.max(id==='venice'?1.13:1.226,eye.y);
+      if(study&&id!=='venice'){
+        eye.y=Math.min(5.146,eye.y);
+        eye.x=clamp(eye.x,-6.35,6.35);
+        eye.z=Math.min(6.516,eye.z);
+      }
       camera.position.copy(eye);camera.lookAt(look);
       camera.setViewOffset(camera.aspect*1000,1000,-shift*camera.aspect*1000,1000*up,camera.aspect*1000,1000);
-      tick(t,camera);
+      tick?.(t,camera);
     }
     function dispose(){
       const resources=new Set();
@@ -234,7 +329,7 @@
           if(mat.map)resources.add(mat.map);
           resources.add(mat);
         }
-        if(o.isInstancedMesh)resources.add(o);
+        if(o.isInstancedMesh||o.isLight&&o.dispose)resources.add(o);
       });
       for(const item of resources)item.dispose();
       scene.clear();

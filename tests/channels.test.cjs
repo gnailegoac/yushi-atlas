@@ -60,13 +60,14 @@ test('every chronicle has a single map node, including independent Huaxia and wo
   }
 });
 
-test('the first Zhang Qian mission reuses just the first three biography nodes', () => {
+test('the two Zhang Qian missions reuse all five biography nodes without duplicating markers', () => {
   const mission = trackById.get('zhang-qian-mission');
   const person = trackById.get('zhang-qian');
   assert.equal(mission.kind,'event');
   assert.equal(mission.scope,'huaxia');
   assert.deepEqual(mission.nodes.map(n=>[n.id,n.year]),[
     ['zhang-qian-departure',-138],['zhang-qian-yuezhi',-129],['zhang-qian-report',-126],
+    ['zhang-qian-wusun-expedition',-119],['zhang-qian-wusun-return',-115],
   ]);
   for (const node of mission.nodes) {
     assert.ok(person.nodes.includes(node));
@@ -78,8 +79,8 @@ const html = readFileSync(require.resolve('../dist/index.html'),'utf8');
 const manifest = html.match(/<script id="channelFilms" type="application\/json" data-player="([^"]+)">([\s\S]*?)<\/script>/);
 const expectedFilms = {
   galileo:['galileo','伽利略的星空'],
-  'zhang-qian':['zhang-qian','张骞初使西域'],
-  'zhang-qian-mission':['zhang-qian','张骞初使西域'],
+  'zhang-qian':['zhang-qian','张骞两使西域'],
+  'zhang-qian-mission':['zhang-qian','张骞两使西域'],
   'red-cliffs-campaign':['chibi','赤壁之战'],
 };
 
@@ -119,7 +120,7 @@ function channelUI(search='',offline=false) {
   const played=[];
   let markers=[];
   const channels = window.createAtlasChannels({
-    params:new URLSearchParams(search),openExperience:(id,path)=>played.push([id,path]),
+    params:new URLSearchParams(search),openExperience:(id,path,node)=>played.push([id,path,node]),
     applyYear(year){channels.setYear(year);return true;},setMarkers(nodes){markers=nodes;},
     showPanel(){},updateLink(){},focusLocation(){},
   });
@@ -160,7 +161,7 @@ test('only associated directory rows offer playback and name clicks still lead t
       const current=ui.openIndex(kind,scope).find(item=>item.children[0].dataset.track===name.dataset.track);
       current.children[1].onclick();
       assert.equal(ui.ids.channelDialog.open,false);
-      assert.deepEqual(ui.played.at(-1),[id,manifest[1]]);
+      assert.deepEqual(ui.played.at(-1),[id,manifest[1],undefined]);
     }
   }
   assert.deepEqual(offered.sort(),Object.keys(expectedFilms).sort());
@@ -181,7 +182,7 @@ test('a picked marker offers the selected track film across its full date range,
       const rows=ui.ids.channelContent.children;
       assert.equal(rows.indexOf(play),rows.findIndex(e=>e.className==='channelTitle')+1);
       play.onclick();
-      assert.deepEqual(ui.played.at(-1),[film,manifest[1]]);
+      assert.deepEqual(ui.played.at(-1),[film,manifest[1],node.id]);
       ui.channels.clearSelection();
       assert.equal(ui.detail(),undefined);
     }

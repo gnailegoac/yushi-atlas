@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { buildExperience } from '../tools/build-experience.mjs';
+import { loadAtlas } from '../tools/atlas-year-states.cjs';
 
 const read = path=>readFileSync(new URL('../dist/experiences/'+path,import.meta.url),'utf8');
 const html=read('index.html');
@@ -18,7 +19,7 @@ test('narration and music start on one clock and a cancelled seek cannot create 
   class AudioContext {
     constructor(){this.currentTime=5;ctx=this;}
     resume(){return Promise.resolve();}
-    decodeAudioData(key){return Promise.resolve({key,duration:90});}
+    decodeAudioData(key){return Promise.resolve({key,duration:180});}
     createGain(){
       const gain={setTargetAtTime(value){this.value=value;}};
       gains.push(gain);
@@ -69,14 +70,47 @@ test('each player control has one target and the offline film embeds its entire 
   for(const film of env.atlasEpisodes)for(const stem of ['music','voice']){
     const key=film.id+'-'+stem;
     const mp3=readFileSync(new URL('../dist/experiences/audio/'+key+'.mp3',import.meta.url));
+    // Both render scripts write constant-bitrate MP3 with an Info frame.
+    // Allow encoder delay and padding, but catch stale audio after script edits.
+    const info=mp3.indexOf('Info');
+    assert.ok(info>0 && info<1024,key);
+    const frames=mp3.readUInt32BE(info+8);
+    const seconds=frames*(stem==='music'?1152/44100:576/24000);
+    assert.ok(Math.abs(seconds-film.duration)<.1,key+' runs for '+seconds+' s');
     assert.ok(offline.includes('"'+key+'":"data:audio/mpeg;base64,'+mp3.toString('base64')+'"'));
   }
   assert.match(offline,/SIL OPEN FONT LICENSE/);
   assert.match(offline,/Permission is hereby granted/);
 });
+test('every dated map occurrence has one chronological entry point in the corresponding film',()=>{
+  const {trackById}=loadAtlas().ATLAS_CHANNELS;
+  const map=read('../index.html');
+  const manifest=JSON.parse(map.match(/<script id="channelFilms"[^>]*>([\s\S]*?)<\/script>/)[1]);
+  assert.equal(manifest.length,env.atlasEpisodes.length);
+  for(const {id,title,tracks} of manifest){
+    const film=env.atlasEpisodes.find(f=>f.id===id);
+    assert.equal(film.title,title);
+    const expected=new Set();
+    for(const track of tracks){
+      let previous=-1;
+      for(const node of trackById.get(track).nodes){
+        const index=film.chapters.findIndex(c=>c.node===node.id);
+        assert.ok(index>previous,node.id+' must be present in map order');
+        previous=index;
+        expected.add(node.id);
+        const chapter=film.chapters[index];
+        assert.equal(chapter.year,node.year,node.id);
+        assert.ok(chapter.date.includes(String(Math.abs(node.year))),chapter.date);
+        assert.equal(chapter.date.includes('前'),node.year<0,node.id);
+        assert.equal(film.locate(index*film.length).seconds,0,node.id);
+      }
+    }
+    assert.deepEqual(Array.from(film.chapters,c=>c.node).filter(Boolean).sort(),[...expected].sort());
+  }
+});
 for(const film of env.atlasEpisodes){
 test(film.id+' maps every film time to a chapter with a caption and a bounded shot',()=>{
-  assert.equal(film.duration,90);
+  assert.equal(film.duration,{'zhang-qian':198,chibi:180,galileo:216}[film.id]);
   for(const [i,chapter] of film.chapters.entries()){
     const {cues,lines}=chapter;
     assert.equal(cues.length,lines.length+1);
@@ -106,7 +140,7 @@ test(film.id+' sets contain animated 3D objects and a movable, deterministic cam
   const view={yaw:0,pitch:0,zoom:1,follow:false};
   const sets=new Set([film.cover]);
   for(let i=0;i<film.duration;i++)sets.add(film.locate(i).stage);
-  assert.equal(sets.size,{'zhang-qian':9,chibi:6,galileo:8}[film.id]);
+  assert.equal(sets.size,{'zhang-qian':18,chibi:11,galileo:15}[film.id]);
   for(const stage of sets){
     const world=film.build(renderer,stage);
     const meshes=[];

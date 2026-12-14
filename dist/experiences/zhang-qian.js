@@ -5,9 +5,13 @@
   const V=(...args)=>new THREE.Vector3(...args);
   // Every pose is evaluated from the playhead, so walking and camera moves survive arbitrary seeks.
   function build(renderer,id) {
-    const world=createWorld(renderer,id==='river'?'oasis':id,id.length*293);
+    const landscapes={river:'oasis',frontier:'pass',home:'gate',secondGate:'gate',guests:'gate',
+      hexi:'escape',wusun:'pasture',envoys:'pasture',audience:'hall',crossing:'pass'};
+    const world=createWorld(renderer,landscapes[id]||id,id.length*293);
     const {scene}=world, cast=[], moving=[];
-    const sets={gate:'makeHanGate',camp:'makeCamp',oasis:'makeOasis',market:'makeMarket',hall:'makeHanHall'};
+    const sets={gate:'makeHanGate',camp:'makeCamp',oasis:'makeOasis',market:'makeMarket',hall:'makeHanHall',
+      frontier:'makeFrontier',home:'makeHanGate',secondGate:'makeHanGate',guests:'makeHanGate',
+      hexi:'makeHerd',wusun:'makeWusun',audience:'makeHanHall',crossing:'makeFrontier'};
     if(sets[id]){
       const set=window[sets[id]]();
       scene.add(set);
@@ -38,12 +42,62 @@
         const offset=i%2?-1:1;
         const side=offset*(i%3===0?.48:1.34);
         const lag=(i%2===0?1.18:0)+Math.ceil(i/2)*3.95;
-        person(id==='snow' && i===2?'wife':'escort',side,z-direction*lag,a,true,speed);
+        person((id==='snow'||id==='home') && i===2?'wife':'escort',side,z-direction*lag,a,true,speed);
       }
     }
     const bow=(t,a)=>smoothstep(t,a,a+1.5)*(1-smoothstep(t,a+2.6,a+4.5));
     switch(id){
       case 'pass':caravan(0,-1,-3,7);break;
+      case 'frontier':
+        caravan(3.3,-1,26,3);
+        break;
+      case 'home':
+        caravan(1.78,-1,20,3);
+        break;
+      case 'secondGate':
+        caravan(1.95,1,3,13);
+        for (const side of [-1,1]) for(let j=0;j<5;j++)
+          person('escort',side*3.34,2-j*3.32,PI,true,1.87);
+        break;
+      case 'hexi':
+        caravan(1.52,1,3,5);
+        for(const side of [-1,1]){
+          person('escort',side*1.76,-22,PI,true,1.52);
+          person('escort',side*.86,-26,PI,true,1.52);
+        }
+        break;
+      case 'wusun':
+        person('hero',-.48,.93,-.34,false,0,t=>.84*bow(t,3));
+        person('merchant',.4,-1.32,2.8,false,0,t=>.46*bow(t,1));
+        person('merchant',-.84,-1.93,-2.72);
+        person('merchant',1.48,-1.71,2.51);
+        person('escort',1,1.7,.08);
+        person('escort',3.9,3.6,1.36,true);
+        break;
+      case 'envoys':
+        for (const a of [0,-.55,.55])for(let i=0;i<3;i++)
+          person(i?'escort':'hero',-3.5*sin(a),7+i*3.6,a,true,2.45);
+        break;
+      case 'guests':
+        person('hero',-.86,23,0,true,1.8);
+        for(let i=0;i<11;i++)
+          person(i%4===3?'escort':'merchant',i%2?-1.13:1.14,23+Math.ceil(i/2)*3.88,0,true,1.8);
+        for(const side of [-1,1])for(let i=0;i<4;i++)
+          person('escort',side*4.1,7+i*1.86,side*1.87);
+        break;
+      case 'audience':
+        person('merchant',-.87,.28,-.05,false,0,t=>bow(t,.3));
+        person('merchant',.89,.39,.05,false,0,t=>bow(t,.63));
+        person('hero',1.86,-2.78,2.72,false,0,t=>.72*bow(t,2.4));
+        for(const side of [-1,1])for(let i=0;i<3;i++)
+          person('escort',side*3.33,-.84+i*1.8,side*1.13);
+        break;
+      case 'crossing':
+        for(let i=0;i<8;i++){
+          person(i?'escort':'hero',-1.12,15+i*3.8,0,true,2.18);
+          person('merchant',1.12,-15-i*4.18,PI,true,2.04);
+        }
+        break;
       case 'gate':
         caravan(2.2,1,.8,11);
         for(const side of [-1,1])for(let j=0;j<3;j++)
@@ -94,6 +148,52 @@
       const rig=(angle,pitch,distance,y)=>{bearing=angle;elevation=pitch;range=distance;aim=y;};
       centre.copy(lead);
       switch(id){
+        case 'frontier':
+          if(t<7){centre.x=-4;rig(-30+4*t,12-t,51-4.3*t,5.8-.41*t);}
+          else if(t<12)rig(130-t*3.8,4+t*.4,6.3-(t-7)*.48,1.71);
+          else rig(47-(t-12)*4.8,9+(t-12)*3,9+2.6*(t-12),1.46);
+          break;
+        case 'home':
+          if(t<4.8)rig(-19+t*2.1,7+t*.85,5.9+t*.72,3.35);
+          else rig(-27+(t-4.8)*2.4,17+t*.88,20+1.8*(t-4.8),3.11);
+          break;
+        case 'secondGate':
+          if(t<3.7)rig(18-t*3.45,11,31-4.39*t,6.38-t*.8);
+          else rig(53+(t-3.7)*7.6,6.6+(t-3.7)*3.2,9.66+.6*(t-3.7),1.8);
+          break;
+        case 'hexi':
+          if(t<5){centre.z-=8;rig(118+t*4,18-t*2.2,17-t*1.77,1.34);}
+          else if(t<8){centre.z-=14.8;rig(65-4*(t-5),9,5.93-.52*(t-5),.84);}
+          else{centre.z-=7;rig(-73-5*(t-8),12+6.4*(t-8),19+4.8*(t-8),1.8);}
+          break;
+        case 'wusun':
+          centre.set(0,0,0);
+          if(t<5)rig(21-5*t,13-t*1.66,12-1.23*t,1.58);
+          else rig(83+3.8*(t-5),7+2.4*(t-5),4.6+.32*(t-5),1.18);
+          break;
+        case 'envoys':
+          if(t<3.2)rig(-171+6*t,2+t,7.62+t,1.71);
+          else rig(-24+3.82*t,18+7.65*(t-3.2),18+3.95*(t-3.2),1.35);
+          break;
+        case 'guests':
+          if(t<5.5)rig(154+3*t,6.6+t*.8,6.24-.48*t,1.99);
+          else rig(-24+2*t,7+3*(t-5.5),8.73+3.4*(t-5.5),3.2);
+          centre.x=0;
+          break;
+        case 'audience':
+          centre.set(.37,0,-.81);
+          rig(-54+6.8*t,10+t*2,6.1+.85*t,1.24);
+          break;
+        case 'crossing':
+          if(t<5.8)rig(-138-4.7*t,10-.8*t,9.82-t*.89,1.89);
+          else if(t<12){
+            centre.set(0,0,0);
+            rig(71+3.45*(t-5.8),6+2.9*(t-5.8),6.1+.46*(t-5.8),1.48);
+          }else{
+            centre.set(-2,0,0);
+            rig(-125+3.1*(t-12),14+2.25*(t-12),36+6*(t-12),2.88);
+          }
+          break;
         case 'pass':
           rig(-129+3*sin(t*.17),-6.6+sin(t*.18),7.1+.17*cos(.25*t),1.62);
           shift=.217*(1-narrow);
@@ -129,8 +229,8 @@
       }
       if(view.follow && id!=='pass'){
         centre.copy(lead);
-        const horse=['gate','escape','oasis','snow'].includes(id);
-        rig((id==='gate'?180:0)+19+sin(t*.48)*4,horse?12:11,horse?4.1:2.52,horse?2.08:1.51);
+        const horse=['gate','escape','oasis','snow','frontier','home','secondGate','hexi','envoys','guests','crossing'].includes(id);
+        rig((horse?cast[0].actor.rotation.y*180/PI:0)+19+sin(t*.48)*4,horse?12:11,horse?4.1:2.52,horse?2.08:1.51);
         centre.x+=id==='market'?.53:-.35;
       }
       centre.y=aim;

@@ -6,7 +6,7 @@ film id, e.g. 'python tools/score_films.py galileo'. No external samples.
 The site serves the checked-in MP3s and never runs the synthesizer.
 
 One bar = 3 seconds (4/4 at 80 bpm or 6/8 at 40 dotted quarters per minute).
-Each of the five chapters has six bars.
+Each 18-second chapter has six bars.
 In a melody line, each token is an eighth note, '-' sustains and '.' rests.
 """
 
@@ -19,7 +19,7 @@ import pyloudnorm as loud
 from imageio_ffmpeg import get_ffmpeg_exe
 
 OUT = Path(__file__).resolve().parents[1] / "dist/experiences/audio"
-RATE, SECONDS, STEP = 44100, 90, .375
+RATE, STEP = 44100, .375
 TAU = np.pi * 2
 
 
@@ -46,9 +46,10 @@ def eq(a, freq, kind="bandpass", order=2):
 
 
 class Studio:
-    def __init__(self, seed):
+    def __init__(self, seed, chapters):
+        self.chapters = chapters
         self.rng = np.random.default_rng(seed)
-        self.dry = np.zeros((RATE*SECONDS, 2), np.float32)
+        self.dry = np.zeros((RATE*18*chapters, 2), np.float32)
         self.send = np.zeros_like(self.dry)
         self.patches = {}
 
@@ -150,6 +151,7 @@ class Studio:
 
     def melody(self, bar, score, level, pan, instrument="flute"):
         tokens = score.split()
+        assert len(tokens)%8 == 0 and bar*8 + len(tokens) <= self.chapters*48
         for i, note in enumerate(tokens):
             if note in (".", "-"):
                 continue
@@ -216,81 +218,166 @@ class Studio:
                        input=out.astype("<f4").tobytes(), check=True)
         decoded = subprocess.check_output([ff, "-v", "error", "-i", str(path), "-f", "f32le", "pipe:1"])
         audio = np.frombuffer(decoded,"<f4").reshape(-1, 2)
-        assert len(audio)==RATE*SECONDS
+        assert len(audio) == RATE*18*self.chapters
         print(name, "duration", len(audio)/RATE, "LUFS", round(meter.integrated_loudness(audio),2),
               "peak dBFS", round(20*np.log10(abs(audio).max()),2),
-              "chapters LUFS", [round(float(meter.integrated_loudness(s)),1) for s in np.split(audio,5)])
+              "chapters LUFS", [round(float(meter.integrated_loudness(s)),1) for s in np.split(audio,self.chapters)])
 
 
 def journey(s):
     chords = [
+        "E2 B2 E3 B3", "E2 D3 G3 A3", "D2 A2 D3 F#3 E4", "C2 G2 D3 G3 B3", "A1 E2 A2 C3 G3", "B1 F#2 B2 D3 A3",
         "E2 B2 G3 B3 F#4", "F#2 A2 D3 A3 E4", "G2 D3 B3 D4 E4", "D2 A2 E3 G3 A3", "C2 G2 E3 B3 D4", "B1 F#2 D3 A3 E4",
         "A1 E2 C3 G3 B3", "B1 G2 D3 A3 B3", "C2 G2 E3 G3 D4", "E2 B2 G3 B3 E4", "C2 G2 E3 B3 G4", "D2 A2 D3 G3 E4",
         "G2 D3 B3 D4 A4", "C2 G2 E3 D4 G4", "D2 A2 F#3 B3 E4", "E2 B2 G3 B3 D4", "C2 G2 E3 A3 D4", "A1 E2 C3 E3 B3",
         "E2 B2 G3 B3 E4", "D2 A2 F#3 A3 E4", "A1 E2 C3 G3 D4", "B1 F#2 D3 A3 D4", "C2 G2 E3 B3 G4", "D2 A2 D3 G3 E4",
+        "G2 D3 B3 A4", "D2 A2 F#3 D4 E4", "E2 B2 G3 D4 B4", "C2 G2 E3 A3 G4", "A1 E2 G3 C4 E4", "B1 F#2 B2 A3 D4",
+        "E2 B2 D3 G3 B3", "G2 D3 B3 D4 F#4", "F#2 A2 D3 A3 D4", "E2 C3 G3 B3 E4", "D2 A2 D3 G3 A3", "D2 F#2 A2 E3 D4",
+        "G2 D3 A3 B3 D4", "A2 E3 G3 C4 E4", "B2 D3 G3 D4 B4", "C2 G2 E3 D4 G4", "D2 A2 F#3 E4 A4", "E2 B2 G3 D4 F#4",
+        "C2 G2 C3 E3 B3", "B1 G2 B2 D3 G3", "A1 E2 G3 C4 D4", "G1 D2 G2 B2 D3", "A1 E2 A2 E3 C4", "B1 F#2 D3 A3 E4",
+        "E2 B2 G3 B3 D4", "F#2 A2 D3 A3 F#4", "G2 D3 A3 B3 G4", "C2 G2 E3 B3 D4", "A1 E2 A2 C4 G4", "D2 A2 D3 F#3 E4",
         "E2 B2 G3 B3 D4", "C2 G2 E3 B3 D4", "B1 G2 D3 G3 D4", "D2 A2 E3 A3 F#4", "C2 G2 E3 B3 D4", "G1 D2 G2 D3 B3 A4"
     ]
-    levels = [.60,.65,.73,.68,.62,.50, .46,.50,.58,.53,.66,.82,
-              .88,.86,.79,.78,.66,.52, .53,.60,.58,.63,.69,.66, .50,.63,.71,.80,.78,.91]
-    for i, ch in enumerate(chords):
-        s.chord(i, ch, levels[i], .24 if i in (0,10,11,25,26) else 0)
-    s.melody(0, "E3 B3 . D4 E4 - G4 .  A3 . D4 . A4 G4 E4 .  G3 D4 . B3 . . A3 .", .79, -.34, "qin")
-    s.melody(2, ". . B4 - A4 G4 E4 -  D4 - . E4 G4 - A4 -  G4 - - E4 D4 - B3 D4  E4 - - - - - . .", .62,.11)
-    s.melody(3, "D3 . A3 . . . E4 .  C3 G3 . B3 . . . .  B2 . F#3 A3 . . . .", .52,-.39,"qin")
-    s.melody(6, ". E4 - - D4 C4 B3 -  D4 - - . B3 - A3 .  G3 - - B3 C4 - E4 -  B3 - - - . . . .", .41,-.15,"reed")
-    s.melody(7, ". . . G4 . D4 . .  C3 . . . G3 . B3 .  E3 B3 . . E4 . D4 .", .52,.35,"qin")
-    s.melody(10, "C3 G3 . B3 E4 . G4 A4  D3 A3 D4 . G4 E4 D4 .", .7,-.27,"qin")
-    s.melody(12, "D5 - B4 A4 G4 - - .  E4 G4 A4 - B4 - D5 .  A4 - - G4 E4 - - .  B4 - A4 G4 E4 - D4 .  E4 - - . G4 E4 D4 -  A3 - - - . . . .", .64,.14)
-    s.melody(12, "G3 . D4 A4 . G4 . .  C3 . G3 . D4 E4 G4 .  D3 A3 . D4 . A3 . E4  E3 B3 . . D4 G3 . B3  C3 . G3 . . . E4 .  A2 . E3 B3 . . . .", .63,-.46,"qin")
-    s.melody(18, "E3 . B3 D4 E4 G4 . E4  D4 A3 D4 E4 F#4 . E4 .  A3 . C4 E4 G4 E4 . D4  B3 . F#4 . D4 B3 . .  E4 . D4 B3 G3 . D4 E4  A3 D3 . D4 A4 G4 E4 .", .91,-.23,"lute")
-    s.melody(19, ". . . . . A4 D5 -  C5 - B4 A4 . . . .  . . A4 - B4 - D5 .  G4 - - - E4 - D4 .  A4 - - - . . . .", .53,.3)
-    s.melody(24, "E3 . . . B3 . . D4  E4 . . . G4 . E4 .  B3 D4 . E4 . . G4 A4  D3 A3 . D4 F#4 . A4 .  C3 G3 . E4 G4 . D4 .  G3 . D4 . G4 . . .", .71,-.24,"qin")
-    s.melody(25, ". . E4 G4 A4 - B4 -  D5 - B4 A4 G4 - - .  A4 - D5 - - B4 A4 .  G4 - E4 - D4 - E4 .  G4 - - - - - . .", .58,.15)
-    for i in (0, 2, 4, 10, 11, 12, 14, 18, 19, 20, 21, 22, 23, 26, 28):
-        s.drum(3*i+.014, .75 if i in (12,26) else .47)
-        if 10<=i<23:
+    levels = [
+        .49,.54,.58,.64,.72,.69,
+        .60,.65,.73,.68,.62,.50,
+        .46,.50,.58,.53,.66,.82,
+        .88,.86,.79,.78,.66,.52,
+        .53,.60,.58,.63,.69,.66,
+        .78,.72,.67,.62,.55,.49,
+        .49,.54,.58,.61,.66,.73,
+        .78,.80,.79,.85,.84,.72,
+        .56,.54,.48,.47,.54,.6,
+        .64,.67,.71,.73,.75,.8,
+        .50,.63,.71,.80,.78,.91
+    ]
+    assert len(chords) == len(levels) == s.chapters*6
+    for i, chord in enumerate(chords):
+        s.chord(i, chord, levels[i], .24 if i in (0,4,6,16,17,29,40,41,45,52,58,61,62) else 0)
+
+    # 0s. The border. Low strings make the opening call.
+    s.melody(0, "E3 . . . B3 . . .  E3 . D4 . . . . B3  D3 . A3 . E4 . D4 .  C3 . G3 . . B3 . .  A2 E3 . C4 . . A3 .  B2 . F#3 A3 . . . .", .68,-.38,"qin")
+    s.melody(1, ". . . B3 D4 - - .  E4 - F#4 E4 D4 - . .  B3 - - G3 A3 - B3 .  C4 - E4 D4 C4 - A3 .  B3 - - - - . . .", .44,.19,"reed")
+    # 18s. Leaving Chang'an.
+    s.melody(6, "E3 B3 . D4 E4 - G4 .  A3 . D4 . A4 G4 E4 .  G3 D4 . B3 . . A3 .", .79, -.34, "qin")
+    s.melody(8, ". . B4 - A4 G4 E4 -  D4 - . E4 G4 - A4 -  G4 - - E4 D4 - B3 D4  E4 - - - - - . .", .62,.11)
+    s.melody(9, "D3 . A3 . . . E4 .  C3 G3 . B3 . . . .  B2 . F#3 A3 . . . .", .52,-.39,"qin")
+    # 36s. Years in captivity.
+    s.melody(12, ". E4 - - D4 C4 B3 -  D4 - - . B3 - A3 .  G3 - - B3 C4 - E4 -  B3 - - - . . . .", .41,-.15,"reed")
+    s.melody(13, ". . . G4 . D4 . .  C3 . . . G3 . B3 .  E3 B3 . . E4 . D4 .", .52,.35,"qin")
+    s.melody(16, "C3 G3 . B3 E4 . G4 A4  D3 A3 D4 . G4 E4 D4 .", .7,-.27,"qin")
+    # 54s. The first negotiations.
+    s.melody(18, "D5 - B4 A4 G4 - - .  E4 G4 A4 - B4 - D5 .  A4 - - G4 E4 - - .  B4 - A4 G4 E4 - D4 .  E4 - - . G4 E4 D4 -  A3 - - - . . . .", .64,.14)
+    s.melody(18, "G3 . D4 A4 . G4 . .  C3 . G3 . D4 E4 G4 .  D3 A3 . D4 . A3 . E4  E3 B3 . . D4 G3 . B3  C3 . G3 . . . E4 .  A2 . E3 B3 . . . .", .63,-.46,"qin")
+    # 72s. The market in Bactria.
+    s.melody(24, "E3 . B3 D4 E4 G4 . E4  D4 A3 D4 E4 F#4 . E4 .  A3 . C4 E4 G4 E4 . D4  B3 . F#4 . D4 B3 . .  E4 . D4 B3 G3 . D4 E4  A3 D3 . D4 A4 G4 E4 .", .91,-.23,"lute")
+    s.melody(25, ". . . . . A4 D5 -  C5 - B4 A4 . . . .  . . A4 - B4 - D5 .  G4 - - - E4 - D4 .  A4 - - - . . . .", .53,.3)
+    # 90s. Thirteen years. The call returns in the flute.
+    s.melody(30, "B4 - D5 - A4 G4 - .  F#4 - - A4 E4 - D4 .  G4 - - E4 B3 - D4 -  E4 - G4 A4 G4 - E4 .  D4 C4 - - B3 A3 - .  B3 - - - - . . .", .57,.1)
+    s.melody(30, "G3 . D4 . . B3 . .  D3 . A3 . D4 . . G3  E3 B3 . . . G3 . .  C3 . G3 . . . E4 .  A2 E3 . C4 . E4 . .  B2 . B3 . . . . .", .69,-.31,"qin")
+    # 108s. An account of the western lands.
+    s.melody(36, "E3 B3 . D4 . . B3 .  G3 . D4 F#4 . D4 . .  A3 D4 . . A3 . D4 .  G3 . B3 E4 . . . .  D3 G3 . D4 . A3 . .  D3 . A3 D4 E4 . F#4 .", .72,-.3,"qin")
+    s.melody(37, ". B3 - D4 G4 - D4 .  A3 - - D4 E4 - D4 .  C4 - E4 G4 B4 - - .  A4 - G4 E4 D4 - - .  E4 - - F#4 A4 - - .", .45,.21)
+    # 126s. On horseback west to Wusun.
+    s.melody(42, "G3 B3 D4 . A3 B3 . G3  A3 C4 E4 G4 . E4 C4 .  B3 . D4 B3 G3 . D4 G4  C4 E4 . G4 D4 E4 G4 .  D3 A3 . D4 F#4 A4 . E4  B3 . G3 B3 E4 . . .", .86,-.24,"lute")
+    s.melody(42, ". . G4 - B4 - D5 -  C5 - . B4 G4 - A4 .  D5 - - B4 A4 G4 - .  E4 - G4 - A4 - B4 .  A4 - - F#4 E4 - D4 .  E4 - - - . . . .", .54,.16)
+    # 144s. Another refusal. Leave long rests between the replies.
+    s.melody(48, "E4 - - D4 C4 - . G3  B3 - - - . . A3 .  C4 - B3 A3 G3 - . .  D4 - - B3 A3 G3 - .  A3 - C4 E4 - D4 C4 .  B3 - - - - . . .", .42,.11,"reed")
+    s.melody(49, "B2 . . . D4 . . .  A2 . E3 . . . . .  G2 . . . B3 . . .  A2 . E3 . E4 . . .  B2 F#3 . . A3 . D4 .", .61,-.36,"qin")
+    # 162s. The envoys travel east. Plucked strings answer one another.
+    s.melody(54, "E3 B3 D4 . G4 . E4 .  A3 D4 . E4 . D4 A3 .  G3 D4 . B3 D4 . . .  C3 G3 E4 . G4 . . E4  A3 C4 E4 . C4 . A3 .  D3 A3 D4 . F#4 . E4 .", .7,-.39,"qin")
+    s.melody(54, ". . . . . B3 D4 -  E4 - - . A3 - D4 -  G4 - - . A4 B4 - .  G4 - E4 - D4 - . .  C4 - - . E4 G4 - .  F#4 - E4 D4 A4 - . .", .56,.18)
+    s.melody(57, "E4 . . . . B3 D4 .  E4 . C4 . . . G3 .  A3 . . D4 . . A3 .", .49,.41,"lute")
+    # 180s. Merchants on the road.
+    s.melody(60, "E3 . . . B3 . . D4  E4 . . . G4 . E4 .  B3 D4 . E4 . . G4 A4  D3 A3 . D4 F#4 . A4 .  C3 G3 . E4 G4 . D4 .  G3 . D4 . G4 . . .", .71,-.24,"qin")
+    s.melody(61, ". . E4 G4 A4 - B4 -  D5 - B4 A4 G4 - - .  A4 - D5 - - B4 A4 .  G4 - E4 - D4 - E4 .  G4 - - - - - . .", .58,.15)
+    for i in (0,3,4,5,6,8,10,16,17,18,20,24,25,26,27,28,29,30,32,38,40,41,42,43,44,45,46,47,50,54,56,58,59,62,64):
+        s.drum(3*i+.014, .75 if i in (0,6,18,30,42,62) else .47)
+        if 16<=i<29 or 41<=i<47 or i in (3,4,58,59):
             s.drum(3*i+1.87, .31, True)
-    for t, note in [(0,"B4"),(18.08,"E5"),(35.95,"D5"),(54.12,"B4"),(78,"D5"),(87,"G4")]:
+    for t, note in [(18,"B4"),(36.08,"E5"),(53.95,"D5"),(72.12,"B4"),(90,"G4"),(108,"B4"),
+                    (126,"D5"),(150,"A4"),(162,"E5"),(186,"D5"),(195,"G4")]:
         s.shimmer(t,note,.29)
-    for t in (17.9, 35.95, 53.9, 78, 86.9):
+    for t in (17.9,35.9,53.95,71.9,89.8,108,125.9,143.9,162,180,186,194.9):
         s.swell(t,.15)
 
 
 def chibi(s):
     chords = [
         "D2 A2 D3 A3 E4", "D2 G2 D3 Bb3 F4", "C2 G2 E3 A3 D4", "A1 E2 C3 G3 D4", "Bb1 F2 D3 A3 C4", "D2 A2 F3 E4 A4",
+        "D2 A2 D3 F3 A3", "C2 G2 D3 F3 G3", "Bb1 F2 Bb2 D3 A3", "A1 E2 G2 C3 E4", "G1 D2 Bb2 D3 F3", "A1 E2 G2 Bb2 E3",
+        "D2 A2 D3 A3 D4", "D2 G2 Bb2 D3 A3", "D2 A2 C3 E3 G3", "D2 G2 D3 F3 Bb3", "Bb1 F2 A2 D3 G3", "C2 G2 D3 E3 G3",
         "G1 D2 G2 D3 Bb3", "A1 F2 C3 F3 C4", "Bb1 F2 D3 G3 C4", "C2 G2 D3 E3 Bb3", "A1 E2 F3 A3 C4", "A1 E2 G3 Bb3 E4",
+        "D2 A2 D3 C4 F4", "D2 Bb2 D3 G3 A3", "C2 G2 A2 C3 D4", "Bb1 F2 D3 G3 C4", "A1 E2 A2 D3 E4", "A1 E2 G2 C#3 Bb3",
         "D2 A2 D3 A3 E4", "D2 A2 F3 G3 C4", "Bb1 F2 D3 A3 E4", "C2 G2 E3 G3 D4", "Eb2 Bb2 G3 Bb3 F4", "A1 E2 C#3 G3 D4",
         "D2 A2 D3 F3 A3", "C2 G2 D3 F3 A3", "Bb1 F2 D3 F3 C4", "F2 C3 A3 C4 E4", "G1 D2 G2 Bb2 F3", "A1 E2 A2 E3 G3",
+        "D2 A2 C3 F3 A3", "Eb2 Bb2 D3 F3 G3", "D2 A2 D3 G3 Bb3", "C2 G2 C3 D3 F3", "Bb1 F2 D3 A3 E4", "A1 E2 G2 C#3 A3",
+        "D2 A2 F3 A3 D4", "F2 C3 A3 C4 G4", "C2 G2 E3 C4 D4", "G1 D2 G2 Bb2 D4", "Bb1 F2 D3 A3 D4", "A1 E2 A2 C3 E4",
         "Bb1 F2 D3 F3 C4", "C2 G2 E3 A3 D4", "D2 A2 F3 C4 E4", "F2 C3 G3 A3 E4", "C2 G2 D3 G3 E4", "D2 A2 D3 A3 E4 F#4"
     ]
-    levels = [.63,.63,.60,.66,.74,.71, .68,.72,.75,.79,.78,.87,
-              .98,.96,1,1.11,1.09,1.02, .42,.47,.56,.64,.67,.59, .65,.71,.79,.78,.8,.78]
+    levels = [
+        .63,.63,.60,.66,.74,.71,
+        .74,.79,.77,.73,.72,.6,
+        .49,.56,.63,.7,.74,.64,
+        .68,.72,.75,.79,.78,.87,
+        .79,.7,.68,.75,.82,.87,
+        .98,.96,1,1.11,1.09,1.02,
+        .42,.47,.56,.64,.67,.59,
+        .6,.65,.69,.71,.78,.83,
+        .84,.79,.73,.68,.63,.52,
+        .65,.71,.79,.78,.8,.78
+    ]
+    assert len(chords) == len(levels) == s.chapters*6
     for i, chord in enumerate(chords):
-        s.chord(i,chord,levels[i],.31 if i in (0,9,10,11,14,15,16,19,24) else -.06)
+        s.chord(i, chord, levels[i], .31 if i in (0,4,6,13,14,21,22,23,27,28,29,32,33,34,37,44,46,47,54) else -.06)
+
+    # 0s. Jingzhou.
     s.melody(0, "D3 . A3 D4 . . E4 .  G3 . . Bb3 D4 . . .  C3 . G3 D4 . . . .  A2 . E3 . A3 . C4 .  Bb2 F3 . . D4 . F4 .  D3 . . . . . . .", .70,-.37,"qin")
     s.melody(1, ". . . . . D4 F4 -  G4 - - . A4 - G4 .  E4 - D4 - A3 - C4 .  D4 - - - - - F4 .  E4 - D4 - - . . .", .57,.16)
-    s.melody(6, "G3 . D4 . . Bb3 D4 .  A3 . C4 . A3 C4 F4 .  Bb3 D4 . C4 Bb3 . F3 .  C3 . G3 C4 D4 . E4 .  A2 . A3 C4 E4 . A3 .  E3 A3 . Bb3 . . A3 .", .68,-.21,"lute")
-    s.melody(7, "C4 - A3 - - . . .  Bb3 - - D4 F4 - G4 -  E4 - - D4 C4 - G3 .  A3 - C4 - E4 - F4 -  E4 - - - - . . .", .41,.16,"reed")
-    s.melody(12, "D3 A3 D4 . D3 A3 D4 A3  D3 A3 C4 D4 F4 . A3 C4  Bb2 F3 Bb3 . D4 F3 A3 D4  C3 G3 C4 E4 D4 G3 C4 E4  Eb3 Bb3 Eb4 G4 Bb3 Eb4 G4 .  A2 E3 A3 Bb3 A3 E3 . .", .92,-.34,"lute")
-    s.melody(12, ". . A3 - D4 - F4 -  G4 - - D4 C4 - A3 .  Bb3 - - D4 F4 - - .  E4 - G4 - A4 - C5 -  Bb4 - - G4 Eb4 - F4 -  E4 - - - - . . .", .6,.12,"reed")
-    s.melody(18, "D3 . . . . . . .  . . . . . G3 C4 .  Bb2 . . F3 . . D4 .  F3 . . . A3 . C4 .  G2 D3 . . G3 . . D4  A2 . E3 . . . . .", .62,.3,"qin")
-    s.melody(18, ". . . . D4 - - F4  G4 - F4 D4 A3 - - .  Bb3 - D4 - - . F4 .  E4 - - C4 A3 - - .  G3 - Bb3 D4 F4 - D4 .  A3 - - - . . . .", .44,-.18,"reed")
-    s.melody(24, "D4 - - . F4 G4 A4 -  G4 - E4 - - . D4 -  A4 - - F4 E4 - D4 .  C4 - A3 C4 F4 - G4 -  E4 - - D4 G4 - E4 .  D4 - - - - - . .", .56,.11)
-    s.melody(24, "Bb2 F3 . D4 . A3 . .  C3 G3 C4 . E4 . . .  D3 A3 . D4 . A3 . .  F3 C4 . G4 . A4 . .  C3 G3 . D4 . E4 . .  D3 A3 D4 . . . . .", .74,-.35,"qin")
-    for i in (0,4,6,7,8,9,10,11,12,13,14,15,16,17,18,22,24,26,28):
-        intensity = 1.4 if 12<=i<=18 else .84
+    # 18s. Flight from Changban. The bass accents move off the beat.
+    s.melody(6, "D3 . A3 D4 . F4 D4 .  C3 G3 D4 . C4 G3 . D4  Bb2 F3 . D4 Bb3 . F3 D4  A2 E3 G3 . C4 A3 . .  G2 D3 . Bb3 D4 . G3 .  A2 . E3 . . . . .", .88,-.26,"lute")
+    s.melody(6, "A3 D4 - . F4 - D4 .  G4 - F4 D4 C4 - . .  D4 - F4 - D4 - Bb3 .  C4 - - G3 A3 - E3 .  G3 - - Bb3 A3 - G3 .  E3 - - - . . . .", .49,.11,"reed")
+    # 36s. A long D pedal under the ships.
+    s.melody(12, "D3 . . A3 D4 . . .  D3 . . Bb3 D4 . . F4  D3 . . A3 C4 . G3 .  D3 . . G3 Bb3 . D4 .  Bb2 . F3 A3 . D4 . .  C3 . G3 . . E4 . .", .68,-.38,"qin")
+    s.melody(13, ". . . . D4 - F4 .  E4 - - A3 C4 - D4 .  F4 - G4 - D4 - - .  A4 - F4 D4 G4 - F4 .  E4 - - - D4 - . .", .5,.17)
+    s.melody(14, "A3 . . . . E4 . .  G3 . . . . F4 . .  F3 . . . . A3 . .  G3 . . . . C4 . .", .49,.42,"lute")
+    # 54s. The decision to form an alliance.
+    s.melody(18, "G3 . D4 . . Bb3 D4 .  A3 . C4 . A3 C4 F4 .  Bb3 D4 . C4 Bb3 . F3 .  C3 . G3 C4 D4 . E4 .  A2 . A3 C4 E4 . A3 .  E3 A3 . Bb3 . . A3 .", .68,-.21,"lute")
+    s.melody(19, "C4 - A3 - - . . .  Bb3 - - D4 F4 - G4 -  E4 - - D4 C4 - G3 .  A3 - C4 - E4 - F4 -  E4 - - - - . . .", .41,.16,"reed")
+    # 72s. At the river. Two fragments of the opening tune draw together.
+    s.melody(24, "D3 D4 A3 . D3 . F4 .  D3 . Bb3 D4 G3 . A3 .  C3 . G3 C4 D4 . C4 .  Bb2 F3 D4 . G3 C4 . F3  A2 E3 . A3 D4 A3 . E4  A2 . A3 Bb3 A3 E3 . .", .78,-.27,"lute")
+    s.melody(24, "F4 - - - . D4 F4 .  G4 - - D4 A3 - . .  E4 - D4 C4 G3 - C4 .  D4 - G4 F4 D4 - Bb3 .  A3 - - D4 E4 - - .  G4 - E4 - - . . .", .46,.13,"reed")
+    # 90s. Fire. The drums move to the front, then stop.
+    s.melody(30, "D3 A3 D4 . D3 A3 D4 A3  D3 A3 C4 D4 F4 . A3 C4  Bb2 F3 Bb3 . D4 F3 A3 D4  C3 G3 C4 E4 D4 G3 C4 E4  Eb3 Bb3 Eb4 G4 Bb3 Eb4 G4 .  A2 E3 A3 Bb3 A3 E3 . .", .92,-.34,"lute")
+    s.melody(30, ". . A3 - D4 - F4 -  G4 - - D4 C4 - A3 .  Bb3 - - D4 F4 - - .  E4 - G4 - A4 - C5 -  Bb4 - - G4 Eb4 - F4 -  E4 - - - - . . .", .6,.12,"reed")
+    # 108s. Rain on the road north.
+    s.melody(36, "D3 . . . . . . .  . . . . . G3 C4 .  Bb2 . . F3 . . D4 .  F3 . . . A3 . C4 .  G2 D3 . . G3 . . D4  A2 . E3 . . . . .", .62,.3,"qin")
+    s.melody(36, ". . . . D4 - - F4  G4 - F4 D4 A3 - - .  Bb3 - D4 - - . F4 .  E4 - - C4 A3 - - .  G3 - Bb3 D4 F4 - D4 .  A3 - - - . . . .", .44,-.18,"reed")
+    # 126s. The winter at Jiangling. Flat seconds and a low pulse.
+    s.melody(42, "D3 . A3 . . C4 . .  Eb3 Bb3 . . G3 . . .  D3 . A3 . D4 . Bb3 .  C3 . G3 C4 . D4 . C4  Bb2 F3 . D4 . F3 A3 .  A2 E3 . A3 E4 . . .", .66,.34,"qin")
+    s.melody(42, ". . . A3 C4 - D4 .  Eb4 - D4 Bb3 G3 - . .  A3 - D4 - G4 - F4 .  D4 - C4 G3 - . . .  D4 - F4 - A4 - F4 .  E4 - - C#4 A3 - . .", .48,-.12,"reed")
+    s.melody(45, "C3 . . . C3 . C4 .  Bb2 . . . Bb2 . D4 .  A2 . A3 . A2 . . .", .51,-.42,"lute")
+    # 144s. Entering the city. The flute climbs to its highest note.
+    s.melody(48, "D4 - A4 - F4 G4 A4 .  C5 - - A4 G4 F4 - .  E4 - G4 E4 D4 - C4 .  D4 - - . G4 - F4 .  D4 - A3 - Bb3 - D4 .  C4 - - A3 . . . .", .55,.09)
+    s.melody(48, "D3 A3 D4 . F4 . D4 .  F3 . A3 C4 . A3 . C4  C3 G3 . E4 . D4 . .  G2 . G3 Bb3 D4 . . .  Bb2 . F3 . D4 . A3 .  A2 . E3 . . . . .", .73,-.38,"qin")
+    # 162s. A divided province.
+    s.melody(54, "D4 - - . F4 G4 A4 -  G4 - E4 - - . D4 -  A4 - - F4 E4 - D4 .  C4 - A3 C4 F4 - G4 -  E4 - - D4 G4 - E4 .  D4 - - - - - . .", .56,.11)
+    s.melody(54, "Bb2 F3 . D4 . A3 . .  C3 G3 C4 . E4 . . .  D3 A3 . D4 . A3 . .  F3 C4 . G4 . A4 . .  C3 G3 . D4 . E4 . .  D3 A3 D4 . . . . .", .74,-.35,"qin")
+    for i in (0,4,6,7,8,9,10,12,14,16,18,19,20,21,22,23,24,26,27,28,29,30,31,32,33,34,35,36,40,42,44,46,47,48,49,52,54,56,58):
+        intensity = 1.3 if 30<=i<=36 else .84
         s.drum(i*3, intensity)
-        if 6<=i<12:
+        if 18<=i<24 or i in (6,7,8,9,14,16,27,28,29,44,46,47,49):
             s.drum(i*3+1.87, .53, True)
-        if 10<=i<17:
+        if 29<=i<35 or i in (6,7,9,24,28,47):
             for tick in ([3,4,6] if i%2 else [2,3,5,7]):
                 s.drum(i*3+tick*STEP+s.rng.uniform(-.02,.02), intensity*(.49 if tick%2 else .71), tick%2==1)
-        if i in (11,14,16):
+        if i in (10,23,29,32,34,47):
             s.drum(i*3+2.8,.54,True)
-    for t, note in [(1.8,"A4"), (17.95,"D4"), (36,"A4"), (53.95,"D4"), (72.03,"F4"), (87,"D5")]:
+    for t, note in [(1.8,"A4"),(17.95,"D4"),(36,"A4"),(54,"D4"),(72,"F4"),(90,"A4"),(107.95,"D4"),
+                    (126,"A4"),(144,"D5"),(162.03,"F4"),(177,"D5")]:
         s.shimmer(t,note,.25)
-    for t, level in [(17.9,.14),(33,.14),(35.95,.31),(42,.18),(48,.23),(53.1,.26),(71.95,.135),(86.9,.12)]:
+    for t, level in [(17.9,.14),(33,.14),(35.95,.18),(53.9,.15),(71.95,.18),(84,.14),(89.95,.31),
+                     (96,.18),(102,.23),(107.1,.26),(125.95,.135),(143.9,.22),(161.9,.11),(176.9,.12)]:
         s.swell(t,level)
 
 
@@ -318,20 +405,40 @@ def archlute(s, start, note, strength, pan):
 def galileo(s):
     """A siciliana in F. The first three pitches circle back to a fourth."""
     chords = [
+        "D2 A2 D3 F3 A3", "A1 E2 A2 C3 E4", "Bb1 F2 D3 A3 F4", "C2 G2 E3 G3 D4", "D2 A2 F3 C4 E4", "E2 G2 C3 G3 C4",
+        "F2 C3 F3 A3 C4", "G2 D3 F3 Bb3 D4", "A2 C3 E3 G3 C4", "D2 A2 D3 C4 F4", "G2 D3 F3 B3 D4", "C2 G2 E3 A3 G4",
+        "C2 G2 E3 G3 D4", "B1 G2 D3 B3 F4", "A1 E2 G3 C4 E4", "G1 D2 G2 B3 D4", "Bb1 F2 D3 F3 A3", "C2 G2 E3 Bb3 D4",
         "F2 C3 A3 C4 G4", "E2 C3 G3 C4 E4", "D2 A2 F3 C4 D4", "C2 G2 E3 A3 C4", "Bb1 F2 D3 A3 F4", "C2 G2 Bb3 D4 E4",
         "D2 A2 F3 A3 E4", "C2 G2 E3 A3 C4", "Bb1 F2 D3 A3 C4", "A1 F2 C3 A3 G4", "G1 D2 Bb2 F3 A3", "C2 G2 D3 G3 E4",
         "F2 C3 A3 G4", "E2 A2 C3 G3", "D2 A2 F3 C4", "C2 G2 E3 A3", "Bb1 F2 D3 F3 A3", "C2 G2 Bb3 D4 G4",
         "F2 C3 F3 A3 C4 G4", "E2 G2 C3 G3 E4", "D2 A2 F3 A3 C4", "C2 G2 E3 A3 C4 E4", "Bb1 F2 D3 A3 F4", "G1 D2 Bb2 D3 F3 A3",
-        "A1 F2 C3 F3 C4 A4", "Bb1 F2 D3 F3 A3", "G1 Eb2 Bb2 Eb3 G3", "C2 G2 Bb2 E3 G3 D4", "F2 C3 F3 A3 C4 G4", "F2 C3 A3 C4 F4"
+        "A1 F2 C3 F3 C4 A4", "Bb1 F2 D3 F3 A3", "G1 Eb2 Bb2 Eb3 G3", "C2 G2 Bb2 E3 G3 D4", "F2 C3 F3 A3 C4 G4", "F2 C3 A3 C4 F4",
+        "A1 E2 A2 C3 E4", "E2 G2 C3 G3 E4", "F2 C3 E3 A3 D4", "C2 G2 E3 G3 D4", "Bb1 F2 C3 D3 F4", "A1 E2 C3 G3 E4",
+        "D2 A2 D3 F3 C4", "C2 G2 E3 A3 E4", "Bb1 F2 D3 A3 F4", "A1 F2 C3 A3 D4", "G1 D2 G2 Bb3 E4", "A1 E2 C#3 G3 Bb3",
+        "D2 A2 D3 F3 A3", "Eb2 Bb2 D3 G3 Bb3", "D2 A2 C3 F3 A3", "C2 G2 Eb3 Bb3 D4", "Bb1 F2 D3 F3 A3", "A1 E2 C#3 A3 E4",
+        "D2 A2 F3 C4 E4", "Bb1 F2 D3 A3 D4", "A1 F2 C3 F3 A3", "C2 G2 E3 Bb3 D4", "F2 C3 F3 A3 C4 G4", "F2 C3 A3 C4 F4"
     ]
-    levels = [.44,.50,.56,.52,.61,.57, .63,.59,.55,.64,.68,.55,
-              .32,.38,.46,.55,.65,.72, .89,.80,.85,.81,.91,.75, .69,.81,.85,.76,.79,.55]
+    levels = [
+        .46,.51,.6,.62,.6,.51,
+        .56,.6,.63,.65,.7,.69,
+        .71,.73,.76,.75,.67,.58,
+        .44,.50,.56,.52,.61,.57,
+        .63,.59,.55,.64,.68,.55,
+        .32,.38,.46,.55,.65,.72,
+        .89,.80,.85,.81,.91,.75,
+        .69,.81,.85,.76,.79,.55,
+        .54,.61,.66,.72,.74,.66,
+        .65,.65,.69,.73,.75,.78,
+        .56,.6,.61,.63,.54,.48,
+        .57,.64,.73,.77,.81,.6
+    ]
+    assert len(chords) == len(levels) == s.chapters*6
     for i, chord in enumerate(chords):
-        s.chord(i,chord,levels[i],.29 if i in (0,4,10,14,15,16,17,21,25,26) else -.08)
+        s.chord(i, chord, levels[i], .29 if i in (0,10,11,14,18,22,28,32,33,34,35,39,43,44,50,58,59,66,67,68) else -.08)
 
     def phrase(bar, score, level, pan, bowed=False):
         tokens = score.split()
-        assert len(tokens)%6 == 0
+        assert len(tokens)%6 == 0 and bar*6 + len(tokens) <= s.chapters*36
         for i, note in enumerate(tokens):
             if note in ("-", "."):
                 continue
@@ -346,40 +453,70 @@ def galileo(s):
             else:
                 archlute(s,start,note,strength,pan)
 
-    # Padua. A treble instrument picks out the question above the bass lute.
-    phrase(0, "A4 - C5 G4 - F4  E4 - G4 D4 C4 .  D4 E4 F4 A4 - G4  E4 - - C4 - .", .91,.22)
-    phrase(0, "F3 C4 . A3 C4 .  E3 G3 . C4 . G3  D3 A3 . F3 A3 .  C3 G3 . A3 . C4  Bb2 F3 C4 D4 F4 .  C3 G3 D4 . E4 .", .70,-.38)
-    # Shadows on the Moon. An alto answers in the relative minor.
-    phrase(4, ". . . D4 - F4  G4 - - E4 - .  F4 - A4 E4 - D4  C4 - E4 B3 A3 .  Bb3 C4 D4 F4 - E4  C4 - - A3 - .  G3 - Bb3 D4 - F4  E4 - - D4 - .", .47,.07,True)
-    phrase(6, "D3 . A3 D4 . .  C3 G3 . . E4 .  Bb2 F3 . C4 . .  A2 . F3 . C4 .  G2 D3 . F3 Bb3 .  C3 G3 . D4 . .", .72,-.31)
-    phrase(8, ". . F4 . . A4  G4 . . F4 . .  D4 . . A4 . .  G4 . . . . .", .54,.36)
-    # Three points on the first night. Quietly exchange positions.
-    phrase(12, "A4 . C5 G4 . .  . C5 . G4 . A4  . . A4 . C5 .  G4 . . E4 . C4  D4 . F4 A4 . C5  G4 . D4 E4 . .", .80,.22)
-    phrase(13, ". . . E3 . .  D3 . A3 . . .  C3 . G3 . C4 .  Bb2 F3 . D4 . F3  C3 G3 Bb3 D4 . E4", .66,-.36)
-    # Four moons. The strings take up the complete phrase over moving thirds.
-    phrase(18, "A4 - C5 G4 - F4  E4 - G4 D4 C4 .  D4 E4 F4 A4 - G4  E4 - - C4 - .  F4 - A4 C5 - A4  Bb4 - A4 G4 - F4", .59,.14,True)
-    phrase(18, "F3 C4 A3 C4 A3 .  E3 G3 C4 G3 . E4  D3 A3 F4 A3 D4 .  C3 G3 E4 C4 . G3  Bb2 F3 D4 F4 D4 .  G2 D3 Bb3 D4 . Bb3", .84,-.37)
-    phrase(20, ". . . F4 . A4  G4 . . E4 . .  D4 . . . . F4  G4 . . D4 . .", .52,.43)
-    # The Starry Messenger. The theme settles an octave lower.
-    phrase(24, "A3 - C4 G3 - F3  D4 - - F4 - D4  Eb4 - G4 Bb4 - G4  E4 - D4 C4 - .  A3 - - - . .", .49,.11,True)
-    phrase(24, "A2 C3 . F3 C4 .  Bb2 F3 . D4 . .  G2 Eb3 . Bb3 . .  C3 G3 . E4 G3 .  F3 C4 . A3 . .  F3 . . . . .", .73,-.31)
-    phrase(24, ". . C5 A4 . .  F4 . A4 . . F4  G4 . . Eb4 . .  G4 . . D4 . .  A4 . C5 G4 . .  F4 . . . . .", .77,.27)
-    for start, pitches, level in [(0,"C5",.19), (18,"A4",.20), (36,"A5 C6 G5",.32),
-                                  (54,"A5 C6 G5 F5",.35), (72,"C5",.21), (84,"A5 C6 G5 F5",.22)]:
+    # 0s. Pisa. An unfinished cadence.
+    phrase(0, "D3 . A3 . D4 .  A2 E3 . C4 . .  Bb2 . F3 D4 . F3  C3 G3 C4 . E4 .  D3 . A3 F4 . .  E3 . G3 C4 . .", .76,-.32)
+    phrase(0, ". . . A4 . F4  E4 . A4 . G4 .  F4 . . A4 . D5  G4 . E4 . . G4  A4 . F4 . E4 D4  C4 . . G4 . .", .83,.28)
+    phrase(2, "D4 - - C4 - .  E4 - D4 C4 - .  A3 - C4 D4 - .  G3 - - . . .", .38,.04,True)
+    # 18s. Lessons in Padua. The alto imitates the lute.
+    phrase(6, "F3 . C4 A3 . C4  G3 D4 . Bb3 F4 .  A3 . C4 E4 C4 .  D3 A3 . F4 . D4  G3 . B3 D4 . F4  C3 G3 . E4 . .", .73,-.31)
+    phrase(6, "A4 - G4 F4 - .  Bb4 - A4 G4 - .  C5 - - G4 E4 .  F4 - A4 D4 - .  B3 D4 F4 G4 - .  E4 - - - . .", .43,.11,True)
+    phrase(7, ". . D5 . A4 .  . . C5 . G4 .  . F4 . . A4 .  . . D5 . . G4  . C5 . . . G4", .56,.38)
+    # 36s. Venice. Two bright courses over a descending bass.
+    phrase(12, "C3 G3 E4 G3 . C4  B2 D3 . G3 B3 .  A2 E3 C4 A3 . E4  G2 D3 . G3 B3 D4  Bb2 F3 . D4 A3 .  C3 . G3 C4 . .", .79,-.34)
+    phrase(12, "E4 . G4 C5 . B4  D5 . B4 G4 . .  E5 . C5 A4 G4 .  B4 . G4 D4 . .  F4 . A4 C5 . A4  G4 . . E4 . .", .84,.25)
+    phrase(14, "C4 - - E4 - .  D4 - - B3 - .  D4 - F4 G4 - F4  E4 - D4 C4 - .", .42,.09,True)
+    # 54s. The terrace. The treble lute asks the question.
+    phrase(18, "A4 - C5 G4 - F4  E4 - G4 D4 C4 .  D4 E4 F4 A4 - G4  E4 - - C4 - .", .91,.22)
+    phrase(18, "F3 C4 . A3 C4 .  E3 G3 . C4 . G3  D3 A3 . F3 A3 .  C3 G3 . A3 . C4  Bb2 F3 C4 D4 F4 .  C3 G3 D4 . E4 .", .70,-.38)
+    phrase(22, ". . . D4 - F4  G4 - - E4 - .  F4 - A4 E4 - D4  C4 - E4 B3 A3 .  Bb3 C4 D4 F4 - E4  C4 - - A3 - .  G3 - Bb3 D4 - F4  E4 - - D4 - .", .47,.07,True)
+    # 72s. Shadows on the Moon. The alto answers in D minor.
+    phrase(24, "D3 . A3 D4 . .  C3 G3 . . E4 .  Bb2 F3 . C4 . .  A2 . F3 . C4 .  G2 D3 . F3 Bb3 .  C3 G3 . D4 . .", .72,-.31)
+    phrase(26, ". . F4 . . A4  G4 . . F4 . .  D4 . . A4 . .  G4 . . . . .", .54,.36)
+    # 90s. Three points exchange positions.
+    phrase(30, "A4 . C5 G4 . .  . C5 . G4 . A4  . . A4 . C5 .  G4 . . E4 . C4  D4 . F4 A4 . C5  G4 . D4 E4 . .", .80,.22)
+    phrase(31, ". . . E3 . .  D3 . A3 . . .  C3 . G3 . C4 .  Bb2 F3 . D4 . F3  C3 G3 Bb3 D4 . E4", .66,-.36)
+    # 108s. Four moons. The strings take up the whole phrase.
+    phrase(36, "A4 - C5 G4 - F4  E4 - G4 D4 C4 .  D4 E4 F4 A4 - G4  E4 - - C4 - .  F4 - A4 C5 - A4  Bb4 - A4 G4 - F4", .59,.14,True)
+    phrase(36, "F3 C4 A3 C4 A3 .  E3 G3 C4 G3 . E4  D3 A3 F4 A3 D4 .  C3 G3 E4 C4 . G3  Bb2 F3 D4 F4 D4 .  G2 D3 Bb3 D4 . Bb3", .84,-.37)
+    phrase(38, ". . . F4 . A4  G4 . . E4 . .  D4 . . . . F4  G4 . . D4 . .", .52,.43)
+    # 126s. The Starry Messenger. The theme settles an octave lower.
+    phrase(42, "A3 - C4 G3 - F3  D4 - - F4 - D4  Eb4 - G4 Bb4 - G4  E4 - D4 C4 - .  A3 - - - . .", .49,.11,True)
+    phrase(42, "A2 C3 . F3 C4 .  Bb2 F3 . D4 . .  G2 Eb3 . Bb3 . .  C3 G3 . E4 G3 .  F3 C4 . A3 . .  F3 . . . . .", .73,-.31)
+    phrase(42, ". . C5 A4 . .  F4 . A4 . . F4  G4 . . Eb4 . .  G4 . . D4 . .  A4 . C5 G4 . .  F4 . . . . .", .77,.27)
+    # 144s. Venus. A rising figure turns back on itself.
+    phrase(48, ". A4 . C5 . .  G4 . . E4 C4 .  A3 C4 . E4 G4 .  C5 . . G4 . E4  F4 . D4 Bb3 . .  A3 . . E4 . .", .78,.32)
+    phrase(48, "A2 E3 . . A3 .  E3 . G3 C4 . .  F3 . . A3 . C4  C3 G3 C4 . . G3  Bb2 . F3 D4 . F3  A2 E3 . C4 A3 .", .68,-.32)
+    phrase(49, "E4 - G4 C5 - .  A4 - G4 E4 - .  D4 E4 G4 C5 - .  A4 - F4 D4 - .  C4 - - . . .", .44,.05,True)
+    # 162s. Dialogue. Alternate the answers between two lutes.
+    phrase(54, "D3 A3 . D4 F4 .  C3 . G3 . . .  Bb2 F3 . D4 A3 .  A2 . F3 . . .  G2 D3 . Bb3 D4 .  A2 E3 C#4 . . .", .79,-.37)
+    phrase(54, ". . A4 . . F4  E4 C4 E4 A4 . .  . . F4 . . D4  A4 F4 D4 C4 . .  . . D4 . . Bb3  E4 . C#4 A3 . .", .75,.31)
+    phrase(55, "A3 - C4 E4 - G4  F4 - D4 - . .  F4 - A4 C5 - A4  Bb4 - G4 E4 - D4  C#4 - - A3 - .", .43,.06,True)
+    # 180s. Trial. The upper voice falls silent.
+    phrase(60, "D3 . . . A3 .  Eb3 . . . Bb3 .  D3 . A3 . . .  C3 . . Eb3 . .  Bb2 . . . F3 .  A2 . E3 . . .", .7,-.31)
+    phrase(60, ". . . F3 - A3  Bb3 - - G3 - .  A3 - C4 F4 - D4  Eb4 - D4 C4 - .  Bb3 - D4 A3 - G3  A3 - - - . .", .46,.11,True)
+    phrase(62, "A4 . . . . .  G4 . . Eb4 . .  F4 . . . . .  E4 . . . . .", .43,.41)
+    # 198s. The last book. The opening intervals resolve in F.
+    phrase(66, "D3 . A3 D4 . A3  Bb2 . F3 D4 . F3  A2 . C3 F3 . C4  C3 . G3 E4 . D4  F3 C4 A3 . C4 .  F3 . . . . .", .75,-.33)
+    phrase(66, "F4 - A4 E4 - D4  D4 - F4 C4 Bb3 .  C4 - F4 A4 - G4  E4 - G4 D4 C4 .  A3 - - C4 - .  F4 - - - . .", .49,.08,True)
+    phrase(67, ". . F4 . . A4  . . C5 . . F4  G4 . . E4 . .  A4 . C5 G4 . .  F4 . . . . .", .73,.32)
+    for start, pitches, level in [(0,"A4",.16), (18,"C5",.19), (36,"E5 G5",.22), (54,"C5",.19),
+                                  (72,"A4",.20), (90,"A5 C6 G5",.32), (108,"A5 C6 G5 F5",.35),
+                                  (126,"C5",.21), (138,"A5 C6 G5 F5",.22), (144,"E5 A5",.24),
+                                  (150,"A5 E5",.22), (162,"A4",.17), (198,"A4",.2), (210,"A5 C6 G5 F5",.25)]:
         for offset, pitch in zip((.06,1.04,1.55,2.56), pitches.split()):
             s.shimmer(start+offset,pitch,level)
-    for end in (17.8,35.8,53.9,71.8,83.9):
-        s.swell(end,.095 if end!=53.9 else .19)
+    for end in (17.8,35.8,53.9,71.8,89.8,107.9,125.8,137.9,143.9,161.9,179.9,197.9,209.9):
+        s.swell(end,.095 if end!=107.9 else .19)
 
 
 if __name__ == "__main__":
-    scores = {"zhang-qian": (journey,138), "chibi": (chibi,208), "galileo": (galileo,1610)}
+    scores = {"zhang-qian": (journey,138,11), "chibi": (chibi,208,10), "galileo": (galileo,1610,12)}
     parser = argparse.ArgumentParser()
     parser.add_argument("film", nargs="?", choices=scores)
     film = parser.parse_args().film
     OUT.mkdir(parents=True, exist_ok=True)
     for title in ([film] if film else scores):
-        composer, seed = scores[title]
-        session = Studio(seed)
+        composer, seed, chapters = scores[title]
+        session = Studio(seed, chapters)
         composer(session)
         session.finish(title)

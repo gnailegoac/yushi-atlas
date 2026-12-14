@@ -41,9 +41,10 @@
     function appendFilm(parent,track,detail=false) {
       const film = byTrack.get(track.id);
       if (!film) return;
+      const nodeId = detail ? selected.id : undefined;
       const play = action('','playEpisode',()=>{
         if (modal.open) modal.close();
-        openExperience(film.id,films.dataset.player);
+        openExperience(film.id,films.dataset.player,nodeId);
       });
       play.dataset.episode=film.id;
       play.title='播放《'+film.title+'》 · 3D 剧场';

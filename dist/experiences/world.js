@@ -64,6 +64,7 @@
     pass:   [0x103451,0xffb16a,0xffc46d,[60,19,41],0xc8e1ff,0xa58376,0xc48047,0x31405c,0xffe6d2,4.15,1.15],
     gate:   [0x4e95ae,0xffdfac,0xffdda1,[-20,17,13],0xfff6eb,0x988385,0xb78c60,0x587787,0xffefcc,3.0,1.56],
     camp:   [0x131e42,0xc27e76,0xffb068,[-33,6,-80],0x9eb8ee,0x5b4756,0x726d43,0x313c5a,0x9a93a9,1.25,1.3],
+    pasture:[0x295a83,0xffeacd,0xffda92,[-55,36,29],0xe1eeff,0x827876,0xb29756,0x345675,0xfff8ec,3.0,1.6],
     escape: [0x23557e,0xf7bc86,0xffcf93,[68,19,-24],0xf7f2ed,0x8d7a8d,0xb68b55,0x465672,0xffecd2,3.3,1.55],
     oasis:  [0x3a86aa,0xffecc1,0xffedc3,[35,43,-4],0xdff5ff,0xb79d76,0xc19d6d,0x4a6c78,0xfffbeb,2.96,1.42],
     market: [0x439ab0,0xffe2b8,0xffdfaf,[-25,29,16],0xfcf2de,0xaf8a74,0xc49565,0x677a82,0xfff5ca,3.05,1.7],
@@ -142,7 +143,7 @@
   }
   function landscape(id,palette,rand) {
     const group=new T.Group();
-    const green=['gate','camp','oasis'].includes(id), snow=id==='snow', pass=id==='pass';
+    const green=['gate','camp','oasis','pasture'].includes(id), snow=id==='snow', pass=id==='pass';
     const rolling=['pass','snow','escape'].includes(id);
     const river=id==='oasis';
     const pathWidth=rolling?1.9:id==='gate'?5.5:3.4;
@@ -152,7 +153,7 @@
       const side=smoothstep(distance,pathWidth,pathWidth+12);
       const dune=smoothstep(distance,10,70)*(6+5*sin(.17*x+.064*z)+2*cos(.11*z-.06*x));
       if(river && x<-5) return -smoothstep(-x,5,9)*smoothstep(x,-23,-14)*1.6;
-      if(id==='market' || id==='hall' || id==='camp' && distance<15) return 0;
+      if(id==='market' || id==='hall' || id==='pasture' || id==='camp' && distance<15) return 0;
       return side*(.7+swell)*(rolling?1:.21)+(rolling?dune:0);
     };
     const dirt=C(palette[6]), verge=C(snow?0xf1f7fc:green?(id==='camp'?0x6f7240:0x8d9848):0xdeaa69);
@@ -258,7 +259,7 @@
     rim.position.set(2,3,5);
     scene.add(main,main.target,dome,new T.HemisphereLight(sky,bounce,fill),rim);
     if (!inside) {
-      scene.add(mountains(palette,rand,['pass','escape','snow','oasis'].includes(id)),landscape(id,palette,rand));
+      scene.add(mountains(palette,rand,['pass','escape','snow','oasis','pasture'].includes(id)),landscape(id,palette,rand));
     }
     if(inside||night){
       const lamp=new T.PointLight(inside?0xffbe69:0xff7a32,inside?27:29,12,1.75);
