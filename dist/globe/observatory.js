@@ -37,22 +37,10 @@
       }
     }
   }
-  function drawLimb(){
-    let fine='',major='';
-    for(let i=0;i<360;i++){
-      const a=i*Math.PI/180;
-      const point=r=>[(500+r*Math.cos(a)).toFixed(1),(500+r*Math.sin(a)).toFixed(1)].join(' ');
-      const path='M'+point(470)+'L'+point(i%30===0?491:i%5===0?481:475);
-      if(i%30===0)major+=path;else fine+=path;
-    }
-    $('graduations').setAttribute('d',fine);
-    $('bearings').setAttribute('d',major);
-  }
   const coordinate=(angle,positive,negative)=>Math.abs(angle).toFixed(2)+'° '+(angle<0?negative:positive);
   window.createAtlasInstruments=()=>{
-    const main=$('space').closest('main'),limb=$('limb'),sky=$('nightSky');
+    const main=$('space').closest('main'),sky=$('nightSky');
     let lastRadius=0,timer;
-    drawLimb();
     new ResizeObserver(()=>{
       clearTimeout(timer);
       timer=setTimeout(()=>drawSky(sky),sky.width===300?0:130);
@@ -76,8 +64,6 @@
         $('space').classList.toggle('closeup',zoom>1.06);
         if(radius===lastRadius)return;
         lastRadius=radius;
-        limb.style.opacity=String(Math.max(0,Math.min(1,(1.08-zoom)*14)));
-        if(zoom<1.08)limb.style.width=limb.style.height=radius/.45+'px';
         // Orthographic projection. Measure a great-circle arc across the centre.
         const length=[5000,3000,2000,1000,500,300,200,100,50,20,10].find(k=>2*radius*Math.sin(k/12742)<=108)||10;
         $('scaleText').textContent=length.toLocaleString('zh-CN')+' km';

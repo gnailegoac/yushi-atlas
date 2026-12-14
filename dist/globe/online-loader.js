@@ -208,7 +208,7 @@
       const viewName=params.get('view');
       const box=$('loadState'),message=$('loadMessage'),retry=$('retryLoad');
       const globe=online.globe=window.createAtlasGlobe({
-        canvas:$('earth'),overlay:$('overlay'),home:areas.world.camera,
+        canvas:$('earth'),overlay:$('overlay'),framing:$('mapFocus'),home:areas.world.camera,
         previewTexture:$('terrainPreview'),deferTextureUpgrades:true,
         texture:'./assets/geo/globe/earth.webp',detailTexture:'./assets/geo/globe/earth-asia.webp',
         avifTextures:{world:'./assets/geo/globe/earth.avif',detail:'./assets/geo/globe/earth-asia.avif'},

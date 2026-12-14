@@ -31,7 +31,8 @@ const regionPanel=window.createRegionPanel({
     const p=globe.project(...region.label);
     const outsideArea=!nearArea(area,...region.label);
     if(outsideArea){setArea('world');updateLink();}
-    if(outsideArea || !p.visible || p.x<0 || p.x>$('space').clientWidth || p.y<0 || p.y>$('space').clientHeight || globe.getView().zoom<1.55){
+    const {left,top,right,bottom}=focusBounds();
+    if(outsideArea || !p.visible || p.x<left || p.x>right || p.y<top || p.y>bottom || globe.getView().zoom<1.55){
       markView(null);globe.focus(...region.label,2.9,true);
     }
   },
@@ -49,16 +50,20 @@ function markView(name){
   for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===name));
 }
 function hideHit(){picked=null;$('hit').hidden=true;}
+function focusBounds(){
+  const box=$('mapFocus'),left=box.offsetLeft,top=box.offsetTop;
+  return {left,top,right:left+box.offsetWidth,bottom:top+box.offsetHeight};
+}
 function positionHit(){
   if(!picked||!globe)return;
   const el=$('hit'),s=$('space'),point=picked.anchor?globe.project(...picked.anchor):picked;
   if(!point||point.visible===false||point.x<0||point.x>s.clientWidth||point.y<0||point.y>s.clientHeight){el.hidden=true;return;}
   el.hidden=false;
-  const margin=6;
-  const x=point.x+12+el.offsetWidth>s.clientWidth-margin?point.x-el.offsetWidth-10:point.x+12;
-  const y=point.y-el.offsetHeight-10<margin?point.y+15:point.y-el.offsetHeight-10;
-  el.style.left=Math.max(margin,Math.min(s.clientWidth-el.offsetWidth-margin,x))+'px';
-  el.style.top=Math.max(margin,Math.min(s.clientHeight-el.offsetHeight-margin,y))+'px';
+  const {left,top,right,bottom}=focusBounds(),margin=6;
+  const x=point.x+12+el.offsetWidth>right-margin?point.x-el.offsetWidth-10:point.x+12;
+  const y=point.y-el.offsetHeight-10<top+margin?point.y+15:point.y-el.offsetHeight-10;
+  el.style.left=Math.max(left+margin,Math.min(right-el.offsetWidth-margin,x))+'px';
+  el.style.top=Math.max(top+margin,Math.min(bottom-el.offsetHeight-margin,y))+'px';
 }
 function showPick(p){
   channels.cancelRestore();
@@ -720,7 +725,7 @@ $('retryLoad').onclick=()=>globe.retryTextures();
 const early=window.ATLAS_ONLINE?.globe;
 globe=early||window.createAtlasGlobe({
   home:stations.world,
-  canvas:$('earth'),overlay:$('overlay'),
+  canvas:$('earth'),overlay:$('overlay'),framing:$('mapFocus'),
   previewTexture:document.getElementById('terrainPreview'),
   texture:'./assets/geo/globe/earth.webp',detailTexture:'./assets/geo/globe/earth-asia.webp',
   detailBounds:[75,15,135,55],frames,rivers:window.GLOBE_RIVERS,

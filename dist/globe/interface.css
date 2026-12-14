@@ -37,13 +37,13 @@ svg{width:19px;height:19px;display:inline-block;stroke:currentColor;stroke-width
 h2{margin:0;font-size:14px;line-height:1.4;font-weight:550;letter-spacing:.06em}
 main{position:relative;height:100%;min-height:0;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 65% 44%,#173353,#081529 51%,#040a15 100%)}
 #nightSky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.space{position:absolute;inset:var(--header) var(--east) var(--track) var(--west)}
+.space{position:absolute;inset:0}
+/* Only the camera's framing follows the controls. The map itself is edge to edge. */
+#mapFocus{position:absolute;inset:var(--header) var(--east) var(--track) var(--west);pointer-events:none}
 .space canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:transparent}
 #earth{touch-action:none;-webkit-tap-highlight-color:transparent;cursor:grab;outline-offset:-3px}
 #earth:active{cursor:grabbing}
 #overlay{pointer-events:none}
-#limb{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#efd8a8;stroke-width:1;stroke-linecap:butt;opacity:0}
-#graduations{opacity:.48}#bearings{stroke-width:1.8}
 #loadState,#toast{position:absolute;left:50%;transform:translateX(-50%);padding:9px 16px;background:#0c1c30ed;border:1px solid var(--edge-light);border-radius:20px;color:var(--ink);pointer-events:none;text-align:center;max-width:95%;width:max-content;z-index:5;font-size:13px}
 #loadState{top:52%}#toast{bottom:var(--track)}
 #retryLoad{pointer-events:auto;text-decoration:underline;text-underline-offset:3px;margin-left:8px;padding:3px 5px;color:var(--accent)}

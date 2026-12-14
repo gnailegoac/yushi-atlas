@@ -9,7 +9,7 @@ const source=readFileSync(join(__dirname,'../dist/globe/globe.js'),'utf8');
 
 // Keep the real projection, scheduling, clipping and collision algorithms.
 // Only the two canvas backends and the browser's event loop are simulated.
-function harness(t,{width=1110,height=840,ratio=1,obstacles=[]}={}){
+function harness(t,{width=1110,height=840,ratio=1,obstacles=[],framing}={}){
   const pending=new Map(),mutations=[],labels=[],strokes=[];
   let sequence=0,measurements=0;
   class Path2D{
@@ -55,7 +55,7 @@ function harness(t,{width=1110,height=840,ratio=1,obstacles=[]}={}){
     getComputedStyle:el=>({visibility:el.visibility||'visible'}),
   });
   const globe=window.createAtlasGlobe({
-    canvas,overlay,home:[0,0,1],previewTexture:{width:32,height:16},deferTextureUpgrades:true,
+    canvas,overlay,framing,home:[0,0,1],previewTexture:{width:32,height:16},deferTextureUpgrades:true,
   });
   function tick(time=10){
     const jobs=[...pending.values()];pending.clear();
@@ -85,6 +85,33 @@ test('globe stays centered and an off-centre wheel zoom preserves the geographic
     assert.ok(p.visible&&Math.hypot(p.x-x,p.y-y)<1e-6,'fixed anchor at '+[lon,lat]);
     assert.ok(globe.getView().zoom>zoom);
   }
+});
+
+test('an inset camera keeps a full-size tablet canvas and an anchored zoom as controls move',t=>{
+  const bounds={left:320,top:74,width:604,height:604};
+  const {globe,canvas,overlay}=harness(t,{width:1024,height:768,ratio:2,framing:{getBoundingClientRect:()=>bounds}});
+  const v=globe.getView();
+  assert.deepEqual([v.width,v.height,v.cx,v.cy],[1024,768,622,376]);
+  assert.ok(v.radius>290&&v.radius<302);
+  assert.deepEqual([overlay.width,overlay.height,canvas.width,canvas.height],[2048,1536,2048,1536]);
+  for(const zoom of [1,1.8,2.8]){
+    globe.focus(50,29,zoom,false);
+    const x=485,y=305,point=globe.unproject(x,y);
+    canvas.send('wheel',{clientX:x,clientY:y,deltaY:-140,deltaMode:0});
+    const p=globe.project(point.lon,point.lat);
+    assert.ok(p.visible&&Math.hypot(p.x-x,p.y-y)<1e-6);
+  }
+  globe.focus(106,34,2.8,false);
+  for(const [x,y] of [[12,384],[1012,384],[512,10],[512,758]]){
+    const point=globe.unproject(x,y);
+    assert.ok(point);
+    const p=globe.project(point.lon,point.lat);
+    assert.ok(p.visible&&Math.hypot(p.x-x,p.y-y)<1e-6);
+  }
+  Object.assign(bounds,{left:0,top:0,width:1024,height:768});
+  globe.resize();
+  const center=globe.project(106,34);
+  assert.ok(Math.hypot(center.x-512,center.y-384)<1e-6);
 });
 
 test('moving terrain resolution adapts to sustained slow frames and recovers on release or cancellation',t=>{

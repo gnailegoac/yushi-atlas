@@ -87,15 +87,20 @@
         thumbnailRegions.delete(target);
       }
     },{root,rootMargin:'70px 0px'});
-    const sheetSize = new ResizeObserver(() => {
-      if (root.classList.contains('openCompact')) {
+    function measureSheet() {
+      if (root.classList.contains('openCompact') && opener.offsetWidth) {
         root.closest('main').style.setProperty('--sheet-height',root.offsetHeight+'px');
       }
+    }
+    // The camera frame is also observed. Change its inset outside resize delivery.
+    const sheetSize = new ResizeObserver(() => {
+      if (root.classList.contains('openCompact')) requestAnimationFrame(measureSheet);
     });
     sheetSize.observe(root);
     let frame, selected = null, enabled = true, area='world', limit=24;
     function openCompact(open) {
       root.classList.toggle('openCompact',open);
+      if(open) measureSheet();
       opener.setAttribute('aria-expanded',String(open));
     }
     function visitRegion(region) {

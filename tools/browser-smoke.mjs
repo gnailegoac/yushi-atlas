@@ -76,5 +76,42 @@ try{
     console.log(width+'x'+height+' OK '+url);
     await context.close();
   }
+  if(!offline){
+    const p=await browser.newPage({viewport:{width:768,height:1024},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+    p.on('pageerror',e=>faults.push(e.message));
+    await p.addInitScript(()=>{
+      Object.defineProperty(navigator,'platform',{value:'MacIntel'});
+      Object.defineProperty(navigator,'maxTouchPoints',{value:5});
+      Object.defineProperty(navigator,'connection',{value:{saveData:true,addEventListener(){}}});
+    });
+    await p.goto(url,{waitUntil:'domcontentloaded'});
+    await p.waitForFunction(()=>window.GLOBE_HISTORY&&document.querySelector('#loadState').hidden&&!document.querySelector('.rail').inert);
+    assert.equal(await p.locator('#limb,#graduations,#bearings').count(),0);
+    const checkMap=async()=>{
+      const {width,height}=p.viewportSize();
+      await p.waitForFunction(()=>{
+        const v=window.ATLAS_ONLINE.globe.getView(),r=document.querySelector('#mapFocus').getBoundingClientRect();
+        return v.width===innerWidth&&v.height===innerHeight&&Math.abs(v.cx-r.left-r.width/2)<1&&Math.abs(v.cy-r.top-r.height/2)<1;
+      });
+      for(const id of ['#earth','#overlay'])assert.deepEqual(await p.locator(id).boundingBox(),{x:0,y:0,width,height});
+      const v=await p.evaluate(()=>window.ATLAS_ONLINE.globe.getView());
+      if(v.zoom===1){
+        const r=await p.locator('#mapFocus').boundingBox();
+        assert.ok(v.radius*2<=Math.min(r.width,r.height));
+      }
+    };
+    await checkMap();
+    await p.tap('#regionsOpen');await checkMap();
+    await p.tap('#regionClose');await checkMap();
+    await p.selectOption('#viewMenu','china');
+    await p.waitForFunction(()=>window.ATLAS_ONLINE.globe.getView().zoom>2);
+    await checkMap();
+    await p.setViewportSize({width:1024,height:768});await checkMap();
+    await p.tap('#focusMap');await checkMap();
+    await p.tap('#focusMap');await checkMap();
+    await p.setViewportSize({width:768,height:1024});await checkMap();
+    await p.close();
+    console.log('Tablet rotation, map edges and controls OK '+url);
+  }
   assert.deepEqual(faults,[]);
 }finally{await browser.close();}

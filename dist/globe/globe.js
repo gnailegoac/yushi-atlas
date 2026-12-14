@@ -24,13 +24,13 @@
   // Write premultiplied colors so the page background shows through the WebGL canvas.
   const fs = [
     'precision highp float;',
-    'uniform sampler2D world,detail; uniform vec2 resolution; uniform vec3 E,N,F;',
+    'uniform sampler2D world,detail; uniform vec2 centerPx; uniform vec3 E,N,F;',
     'uniform float radius,hasDetail,detailMercator,zoom,pixelRatio; uniform vec4 detailExtent;',
     'const float PI = 3.14159265359;',
     'vec4 premultiply(vec3 rgb,float alpha){return vec4(rgb*alpha,alpha);}',
     'float merc(float lat){return log(tan(0.7853981634+lat*0.00872664626));}',
     'void main(){',
-    ' vec2 p=(gl_FragCoord.xy-resolution*.5)/radius;',
+    ' vec2 p=(gl_FragCoord.xy-centerPx)/radius;',
     ' float d=length(p); float dx=(d-1.)*radius;',
     ' if(dx>=36.*pixelRatio){gl_FragColor=vec4(0.);return;}',
     ' if(d>=1.){float t=dx/pixelRatio;float a=.34*exp(-t/2.6)+.1*exp(-t/9.);gl_FragColor=premultiply(vec3(.31,.69,1.),a);return;}',
@@ -78,7 +78,7 @@
     const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
     const a=gl.getAttribLocation(pg,'pos');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-    const u=Object.fromEntries(['world','detail','resolution','E','N','F','radius','hasDetail','detailMercator','detailExtent','zoom','pixelRatio'].map(name=>[name,gl.getUniformLocation(pg,name)]));
+    const u=Object.fromEntries(['world','detail','centerPx','E','N','F','radius','hasDetail','detailMercator','detailExtent','zoom','pixelRatio'].map(name=>[name,gl.getUniformLocation(pg,name)]));
     const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);
     let dh=false, detailSpec;
     function makeTexture(unit) {
@@ -111,7 +111,7 @@
     }
     let drawnWidth=0,drawnHeight=0;
     function draw(v,c) {
-      gl.viewport(0,0,el.width,el.height);gl.uniform2f(u.resolution,el.width,el.height);gl.uniform1f(u.radius,v.radius*el.width/v.width);
+      gl.viewport(0,0,el.width,el.height);gl.uniform2f(u.centerPx,v.cx*el.width/v.width,(v.height-v.cy)*el.height/v.height);gl.uniform1f(u.radius,v.radius*el.width/v.width);
       gl.uniform1f(u.pixelRatio,el.width/v.width);
       gl.uniform3fv(u.E,c.e);gl.uniform3fv(u.N,c.n);gl.uniform3fv(u.F,c.f);
       gl.uniform1f(u.zoom,v.zoom);gl.uniform1f(u.hasDetail,dh?1:0);
@@ -146,15 +146,16 @@
       const w=Math.max(1,Math.round(el.width*scale)),h=Math.max(1,Math.round(el.height*scale));
       if(tiny.width!==w||tiny.height!==h){tiny.width=w;tiny.height=h;buffer=t.createImageData(w,h);}
       if(!buffer)buffer=t.createImageData(w,h);
+      const cx=v.cx*w/v.width,cy=v.cy*h/v.height;
       const data=buffer.data;data.fill(0);const r=v.radius*w/v.width,src=v.zoom<1.9?sources[0]?.overview:sources[0],detail=sources[1];
       const west=detail?.spec.bounds[0],south=detail?.spec.bounds[1],east=detail?.spec.bounds[2],north=detail?.spec.bounds[3];
       const mercator=detail?.spec.projection==='mercator';
       const merc=lat=>Math.log(Math.tan(Math.PI*.25+lat*RAD*.5));
       const top=mercator?merc(north):0,span=mercator?top-merc(south):1;
-      for(let y=Math.max(0,Math.floor(h/2-r));y<Math.min(h,Math.ceil(h/2+r));y++){
-        const sy=(h*.5-y-.5)/r,xr=Math.sqrt(Math.max(0,1-sy*sy))*r;
-        for(let x=Math.max(0,Math.floor(w/2-xr));x<Math.min(w,Math.ceil(w/2+xr));x++){
-          const sx=(x+.5-w*.5)/r,sz=Math.sqrt(Math.max(0,1-sx*sx-sy*sy));
+      for(let y=Math.max(0,Math.floor(cy-r));y<Math.min(h,Math.ceil(cy+r));y++){
+        const sy=(cy-y-.5)/r,xr=Math.sqrt(Math.max(0,1-sy*sy))*r;
+        for(let x=Math.max(0,Math.floor(cx-xr));x<Math.min(w,Math.ceil(cx+xr));x++){
+          const sx=(x+.5-cx)/r,sz=Math.sqrt(Math.max(0,1-sx*sx-sy*sy));
           const gx=c.e[0]*sx+c.n[0]*sy+c.f[0]*sz,gy=c.n[1]*sy+c.f[1]*sz,gz=c.e[2]*sx+c.n[2]*sy+c.f[2]*sz;
           const lon=Math.atan2(gz,gx)*DEG,lat=Math.asin(clamp(gy,-1,1))*DEG;
           const k=4*(y*w+x),light=(.38+.71*Math.max(0,-.38*sx+.39*sy+.839*sz))*(1-.07*clamp((v.zoom-1.3)/1.6,0,1));
@@ -179,7 +180,8 @@
   }
 
   function createAtlasGlobe(options) {
-    const {canvas,overlay}=options;
+    const {canvas,overlay,framing}=options;
+    let focusWidth=1,focusHeight=1;
     let {onMove=noop,onPick=noop}=options;
     let onTerrainSettled=options.onTerrainSettled;
     const home=options.home||[50,29,1];
@@ -309,8 +311,10 @@
       const depth=dot(center,cam.f),spread=extent(half,cam.f);
       if(depth+spread<0)return 0;
       if(depth-spread<0)return -1;
-      if(Math.abs(dot(center,cam.e))-extent(half,cam.e)>(view.cx+4)/view.radius ||
-         Math.abs(dot(center,cam.n))-extent(half,cam.n)>(view.cy+4)/view.radius)return 0;
+      const x=view.cx+dot(center,cam.e)*view.radius,dx=extent(half,cam.e)*view.radius;
+      if(x+dx< -4||x-dx>view.width+4)return 0;
+      const y=view.cy-dot(center,cam.n)*view.radius,dy=extent(half,cam.n)*view.radius;
+      if(y+dy< -4||y-dy>view.height+4)return 0;
       return 1;
     }
     function regionPath(region){
@@ -764,10 +768,16 @@
       redrawBase ||= base;queuedMove ||=move;
       if(!pending&&!canceled)pending=requestAnimationFrame(display);
     }
+    // Use the free space around the whole globe while keeping regional presets
+    // at the same geographic scale. Wheel and pinch use this same projection.
+    function radiusAt(zoom){
+      const extra=framing ? .04*Math.min(zoom,Math.max(0,2-zoom)) : 0;
+      return Math.min(focusWidth,focusHeight)*(.45*zoom+extra);
+    }
     function apply(lon,lat,zoom){
       projectionVersion++;
       view.lon=wrap(lon);view.lat=clamp(lat,-89.6,89.6);view.zoom=clamp(zoom,.76,15);
-      view.radius=Math.min(view.width,view.height)*.45*view.zoom;cam=camera(view.lon,view.lat);queue(true,true);
+      view.radius=radiusAt(view.zoom);cam=camera(view.lon,view.lat);queue(true,true);
     }
     function resize(){
       blocks=null;
@@ -777,7 +787,12 @@
       if(canvas.width!==rw||canvas.height!==rh){canvas.width=rw;canvas.height=rh;}
       if(presentation&&(surface.width!==rw||surface.height!==rh)){surface.width=rw;surface.height=rh;}
       if(overlay.width!==rw||overlay.height!==rh){overlay.width=rw;overlay.height=rh;}
-      Object.assign(view,{width:w,height:h,cx:w*.5,cy:h*.5});apply(view.lon,view.lat,view.zoom);
+      // Keep the camera clear of floating controls, but draw to every edge.
+      const box=framing?.getBoundingClientRect(),origin=box&&canvas.getBoundingClientRect();
+      focusWidth=box?.width||w;focusHeight=box?.height||h;
+      const cx=box?box.left-origin.left+focusWidth*.5:w*.5;
+      const cy=box?box.top-origin.top+focusHeight*.5:h*.5;
+      Object.assign(view,{width:w,height:h,cx,cy});apply(view.lon,view.lat,view.zoom);
     }
     function stop(){
       clearTimeout(wheelStop);
@@ -883,7 +898,7 @@
     function drag(dx,dy){apply(view.lon-dx*DEG/view.radius/Math.max(.22,Math.cos(view.lat*RAD)),view.lat+dy*DEG/view.radius,view.zoom);}
     function zoomAt(x,y,factor){
       const before=unproject(x,y),zoom=clamp(view.zoom*factor,.76,15);
-      const radius=view.radius*zoom/view.zoom;
+      const radius=radiusAt(zoom);
       const sx=(x-view.cx)/radius,sy=(view.cy-y)/radius,r2=sx*sx+sy*sy;
       if(!before||r2>=1){apply(view.lon,view.lat,zoom);return;}
       // Solve the inverse orthographic projection for the camera latitude.
@@ -952,6 +967,7 @@
       e.preventDefault();
     });
     const ro=new ResizeObserver(resize);ro.observe(canvas);
+    if(framing)ro.observe(framing);
     const elementResize=new ResizeObserver(invalidateObstacles);
     const elementChange=new MutationObserver(invalidateObstacles);
     for(const el of obstacles){
@@ -966,10 +982,10 @@
       if(!detail||view.zoom<1.7)return false;
       // Sample the primary map area. On wide monitors the peripheral strip
       // beyond the focused region should not initiate a regional download.
-      const width=Math.min(view.width,view.height*1.6);
+      const width=Math.min(focusWidth,focusHeight*1.6);
       let samplesInside=0;
       for(let row=0;row<5;row++)for(let col=0;col<7;col++){
-        const p=unproject(view.cx+width*((col+.5)/7-.5),view.height*(row+.5)/5);
+        const p=unproject(view.cx+width*((col+.5)/7-.5),view.cy+focusHeight*((row+.5)/5-.5));
         if(p&&p.lon>bounds[0]&&p.lon<bounds[2]&&p.lat>bounds[1]&&p.lat<bounds[3]){
           if(++samplesInside>=2)return true;
         }
