@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="./globe/sidebar.css?v=9b2db559">
 <link rel="stylesheet" href="./globe/year-dial.css?v=5f9109cd">
 <link rel="stylesheet" href="./globe/theme.css?v=caa2df54">
-<link rel="stylesheet" href="./globe/channels.css?v=019f7629">
+<link rel="stylesheet" href="./globe/channels.css?v=8c37d81f">
 <link rel="stylesheet" href="./globe/map-tools.css?v=dce3563d">
 <script defer src="./globe/milestones.js?v=106d2dc8" type="application/x-atlas-script"></script>
 <script defer src="./globe/civilization-events.js?v=b3a98c32" type="application/x-atlas-script"></script>
@@ -17,7 +17,7 @@
 <script defer src="./globe/person-tracks.js?v=c979c427" type="application/x-atlas-script"></script>
 <script defer src="./globe/world-navigation.js?v=e508cf4b" type="application/x-atlas-script"></script>
 <script defer src="./globe/channel-catalog.js?v=1aba7c73" type="application/x-atlas-script"></script>
-<script defer src="./globe/channels.js?v=cdfc3411" type="application/x-atlas-script"></script>
+<script defer src="./globe/channels.js?v=153edb85" type="application/x-atlas-script"></script>
 <script defer src="./atlas-data.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/annual-boundaries.js?v=bd7cbc6c" type="application/x-atlas-script"></script>
 <script defer src="./globe/qin-boundaries.js?v=564a0021" type="application/x-atlas-script"></script>
@@ -49,11 +49,11 @@
 <script defer src="./globe/ruler-facts.js?v=18a28a46" type="application/x-atlas-script"></script>
 <script defer src="./globe/polity-info.js?v=1dccb85d" type="application/x-atlas-script"></script>
 <script defer src="./globe/year-dial.js?v=36fd8f81" type="application/x-atlas-script"></script>
-<script defer src="./globe/region-panel.js?v=d5ea775d" type="application/x-atlas-script"></script>
+<script defer src="./globe/region-panel.js?v=6f239281" type="application/x-atlas-script"></script>
 <script defer src="./assets/geo/globe/hydro.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/world-physical.js?v=39fdc9d1" type="application/x-atlas-script"></script>
 <script defer src="./globe/globe.js?v=47f265a6" type="application/x-atlas-script"></script>
-<script defer src="./globe/interface.js?v=bc1f153f" type="application/x-atlas-script"></script>
+<script defer src="./globe/interface.js?v=5f616768" type="application/x-atlas-script"></script>
 </head><body>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="i-orbit" viewBox="0 0 36 36"><circle cx="18" cy="18" r="12.5"/><ellipse cx="18" cy="18" rx="15.8" ry="6" transform="rotate(-37 18 18)"/><path d="M17 5.6c4.4 3.8 7.6 13.9 5.2 22.9"/></symbol>
@@ -87,23 +87,6 @@
     <button type="button" data-channel="event" aria-label="事件频道" aria-pressed="false"><i class="channelSymbol event" aria-hidden="true"></i>事件</button>
     <button type="button" id="channelsOpen" aria-label="频道目录" aria-haspopup="dialog" aria-controls="channelDialog">目录<svg aria-hidden="true"><use href="#i-next"/></svg></button>
   </nav>
-  <section id="episodeList" data-path="./experiences/index.html" aria-label="可播放的 3D 剧场" hidden>
-    <button type="button" class="episode" data-episode="chibi" data-kind="war" data-scope="huaxia" data-story="red-cliffs-campaign" data-chronicle="孙权、刘备联军在赤壁击退曹军" aria-label="播放赤壁之战，3D 剧场，1 分 30 秒">
-      <strong>赤壁之战</strong>
-      <small>公元 208 年至 209 年</small>
-      <span aria-hidden="true"><svg class="experienceIcon" viewBox="0 0 12 12"><path d="M3 1.5 10.5 6 3 10.5z"/></svg>3D 剧场</span>
-    </button>
-    <button type="button" class="episode" data-episode="galileo" data-kind="person" data-scope="world" data-story="galileo" data-nodes="galileo-telescope galileo-jupiter" aria-label="播放伽利略的星空，3D 剧场，1 分 30 秒">
-      <strong>伽利略的星空</strong>
-      <small>1609 年至 1610 年</small>
-      <span aria-hidden="true"><svg class="experienceIcon" viewBox="0 0 12 12"><path d="M3 1.5 10.5 6 3 10.5z"/></svg>3D 剧场</span>
-    </button>
-    <button type="button" class="episode" data-episode="zhang-qian" data-kind="event" data-scope="huaxia" data-story="zhang-qian-mission" data-chronicle="张骞从长安首次出使西域" aria-label="播放张骞初使西域，3D 剧场，1 分 30 秒">
-      <strong>张骞初使西域</strong>
-      <small>约前 138 年至前 126 年</small>
-      <span aria-hidden="true"><svg class="experienceIcon" viewBox="0 0 12 12"><path d="M3 1.5 10.5 6 3 10.5z"/></svg>3D 剧场</span>
-    </button>
-  </section>
   <section class="regionPanel" id="regionPanel" aria-label="历史节点与疆域资料">
     <div class="regionTop"><h2 id="regionHeading">本年疆域</h2><span id="regionCount"></span><button id="regionBack" hidden aria-label="返回本年疆域" title="返回本年疆域"><svg><use href="#i-prev"/></svg></button><button class="compactClose" id="regionClose" aria-label="关闭疆域资料"><svg><use href="#i-close"/></svg></button></div>
     <div id="channelContent" hidden></div>
@@ -135,6 +118,13 @@
     <div class="toolPresets" role="group" aria-label="地形近看"><button data-view="nile">尼罗河谷<svg aria-hidden="true"><use href="#i-arrow"/></svg></button><button data-view="andes">安第斯山脉<svg aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
   </section>
 </dialog>
+<script id="channelFilms" type="application/json" data-player="./experiences/index.html">
+[
+  {"id":"chibi","title":"赤壁之战","tracks":["red-cliffs-campaign"]},
+  {"id":"galileo","title":"伽利略的星空","tracks":["galileo"]},
+  {"id":"zhang-qian","title":"张骞初使西域","tracks":["zhang-qian","zhang-qian-mission"]}
+]
+</script>
 <dialog id="channelDialog" aria-labelledby="channelTitle">
   <div class="dialog-head"><h2 id="channelTitle" tabindex="-1">频道目录</h2><button data-close aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
   <div id="channelIndexTabs" role="group" aria-label="浏览频道">

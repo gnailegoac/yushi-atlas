@@ -12,15 +12,15 @@
 
 ## 历史现场
 
-在左侧年份拨盘下方打开相应频道，点影片旁的「3D 剧场」，再点「播放现场」。任意年份均可进入，片头底部可切换影片。
+打开「目录」，在人物、战争或事件列表中点名称旁的「3D 剧场」，再点「播放现场」。点名称本身仍会展开历史节点。在地图上点张骞、伽利略等有影片的人物，详情里也能播放。片头底部可切换影片。
 
 | 频道 | 影片 | 观看视角 |
 | --- | --- | --- |
 | 战争 | [赤壁之战](https://gnailegoac.github.io/yushi-atlas/experiences/?event=chibi) | 跟随船员走上甲板，见证从江陵到赤壁的风云变幻。 |
 | 人物 | [伽利略的星空](https://gnailegoac.github.io/yushi-atlas/experiences/?event=galileo) | 在帕多瓦的露台观察月面与木星，借轨道示意看懂连续几夜的发现。 |
-| 事件 | [张骞初使西域](https://gnailegoac.github.io/yushi-atlas/experiences/?event=zhang-qian) | 跟随使团从长安出发，走过草原、绿洲和大夏的市集。 |
+| 人物、事件 | [张骞初使西域](https://gnailegoac.github.io/yushi-atlas/experiences/?event=zhang-qian) | 跟随使团从长安出发，走过草原、绿洲和大夏的市集。 |
 
-每部影片分五章，全长 90 秒。「声音」菜单可分别开关普通话解说、原创配乐和环境声。旁白由 Kokoro 提前合成，字幕与声音同步。场景与虚构随员均为艺术创作，史料手记中附有各章依据与参考链接。
+每部影片分五章，全长 90 秒。「声音」菜单可分别开关普通话解说、原创配乐和环境声。三部影片各用一种声线，普通话旁白由 Qwen3-TTS 按章合成，字幕跟随实际语速切换。场景与虚构随员均为艺术创作，史料手记中附有各章依据与参考链接。
 
 播放时可切换视角、拖动环看、用滚轮或双指缩放。空格键控制播放，左右方向键前后跳转五秒。史料手记里可下载[三部影片离线版](https://gnailegoac.github.io/yushi-atlas/experiences/offline.html)，用支持 WebGL 和 Web Audio 的浏览器打开。扩展与离线地图分别打包，首次打开地球时无需加载影片或声音。
 

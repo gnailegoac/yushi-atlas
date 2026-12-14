@@ -109,12 +109,10 @@
           centre.x-=.53;
           break;
         case 'escape':rig(-116+t*8.8,5+t*1.7,5.9+t*.58,1.55);break;
-        case 'oasis':
-          if(t<6)rig(14-t*2.4,6-t*.78,13.4-t*.94,2.72);
-          else rig(-115+(t-6)*14.1,1.2+(t-6),5.53+.21*(t-6),1.84);
-          break;
+        case 'oasis':rig(14-t*2.4,6-t*.78,13.4-t*.94,2.72);break;
         case 'river':
-          rig(70+t*6,9+t*2.7,4.45+t*.72,1.08);
+          if(t<6)rig(70+t*6,9+t*2.7,4.45+t*.72,1.08);
+          else rig(134+(t-6)*2.7,12+(t-6)*3.1,7.4+(t-6)*1.45,1.29);
           centre.set(-.1,0,0);
           break;
         case 'market':

@@ -77,6 +77,20 @@ test('each player control has one target and the offline film embeds its entire 
 for(const film of env.atlasEpisodes){
 test(film.id+' maps every film time to a chapter with a caption and a bounded shot',()=>{
   assert.equal(film.duration,90);
+  for(const [i,chapter] of film.chapters.entries()){
+    const {cues,lines}=chapter;
+    assert.equal(cues.length,lines.length+1);
+    assert.ok(cues[0]>=0 && cues.at(-1)<=film.length);
+    const at=t=>film.locate(i*film.length+t);
+    for(let j=0;j<lines.length;j++){
+      assert.ok(cues[j+1]-cues[j]>1,'allow time to read '+lines[j]);
+      const during=at(cues[j]+.01);
+      assert.equal(during.line,j);
+      assert.ok(during.speaking);
+    }
+    if(cues[0]>.05)assert.equal(at(0).speaking,false);
+    if(cues.at(-1)<17.98)assert.equal(at(cues.at(-1)+.01).speaking,false);
+  }
   for(let t=0;t<=film.duration;t+=.25){
     const {start,end,chapter,line,seconds}=film.locate(t);
     assert.ok(film.chapters[chapter].lines[line]);

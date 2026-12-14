@@ -23,7 +23,7 @@ const regionPanel=window.createRegionPanel({
   highlight:(region,seats)=>globe.setSelectedRegion(region,seats),
   enableRegions:()=>document.querySelector('[data-layer="regions"]').click(),
   channelState:()=>channels,
-  locateEvent, addExperience,
+  locateEvent,
   locate:region=>{
     if(!region.label)return;
     const p=globe.project(...region.label);
@@ -35,7 +35,7 @@ const regionPanel=window.createRegionPanel({
   },
 });
 const channels = window.createAtlasChannels({
-  params:yearLink.searchParams, applyYear, updateLink, addExperience, openExperience,
+  params:yearLink.searchParams, applyYear, updateLink, openExperience,
   setMarkers:markers=>globe.setChannelMarkers(markers),
   focusLocation:node=>goView(node.area,[...node.location,3.2],false),
   showPanel:()=>regionPanel.showEvents(),
@@ -152,27 +152,13 @@ function locateEvent(event){
 }
 const mapTools=$('mapToolsDialog');
 $('mapToolsOpen').onclick=()=>mapTools.showModal();
-// The standalone atlas retains all channels but has no separate film player.
-const episodes=$('episodeList');
-function openExperience(id){
+function openExperience(id,path){
   // A year or channel change may still be waiting for the share URL debounce.
   if(shareTimer){clearTimeout(shareTimer);saveLink();}
-  const url=new URL(episodes.dataset.path,location.href);
+  const url=new URL(path,location.href);
   url.searchParams.set('event',id);
   url.searchParams.set('return',location.pathname+location.search+location.hash);
   location.assign(url.href);
-}
-function addExperience(parent,item){
-  if(!episodes)return;
-  const film=Array.from(episodes.children).find(({dataset})=>dataset.nodes ?
-    dataset.nodes.split(' ').includes(item.id) :
-    dataset.chronicle===item.title || item.tracks?.some(track=>track.id===dataset.story));
-  if(!film || !film.hidden)return;
-  const button=addLine(parent,'button','进入 3D 剧场');
-  button.type='button';
-  button.className='enterExperience';
-  button.prepend(film.querySelector('.experienceIcon').cloneNode(true));
-  button.onclick=()=>openExperience(film.dataset.episode);
 }
 $('areaSelect').onchange=e=>{
   const area=e.target.value||'world';

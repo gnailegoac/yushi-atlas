@@ -16,14 +16,14 @@
     element.onclick = handler;
     return element;
   }
-  window.createAtlasChannels = ({params,applyYear,focusLocation,showPanel,refreshPanel,setMarkers,updateLink,addExperience,openExperience}) => {
+  window.createAtlasChannels = ({params,applyYear,focusLocation,showPanel,refreshPanel,setMarkers,updateLink,openExperience}) => {
     let catalog = window.ATLAS_CHANNELS;
     const enabled = new Set((params.get('channels') || '').split(',').filter(k => Object.hasOwn(names,k)));
     const content = document.getElementById('channelContent');
     const panel = document.getElementById('regionPanel');
     const modal = document.getElementById('channelDialog');
     const indexBody = document.getElementById('channelIndexBody');
-    const films = document.getElementById('episodeList');
+    const films = document.getElementById('channelFilms');
     const toggles = document.querySelectorAll('.channelBar [data-channel]');
     const tabs = document.querySelectorAll('#channelIndexTabs [data-index-kind]');
     const scopeButtons = document.querySelectorAll('#channelIndexScopes [data-index-scope]');
@@ -32,21 +32,25 @@
     let linkedNode = enabled.size ? params.get('node') : null;
     const linkedTrack = params.get('track');
 
-    // A film belongs to a channel but remains playable outside its historical years.
-    if (films) {
-      function play(event) {
-        const episode = event.target.closest('[data-episode]');
-        if (!episode) return;
-        if (modal.open) modal.close();
-        openExperience(episode.dataset.episode);
-      }
-      films.addEventListener('click',play);
-      indexBody.addEventListener('click',play);
+    // An occurrence can belong to several biographies and a war. Only the
+    // selected track owns its films. The standalone map omits the manifest.
+    const byTrack = new Map();
+    if (films) for (const film of JSON.parse(films.textContent)) {
+      for (const id of film.tracks) byTrack.set(id,film);
     }
-    function updateFilms() {
-      if (!films) return;
-      for (const film of films.children) film.hidden = !enabled.has(film.dataset.kind);
-      films.hidden = !films.querySelector('[data-episode]:not([hidden])');
+    function appendFilm(parent,track,detail=false) {
+      const film = byTrack.get(track.id);
+      if (!film) return;
+      const play = action('','playEpisode',()=>{
+        if (modal.open) modal.close();
+        openExperience(film.id,films.dataset.player);
+      });
+      play.dataset.episode=film.id;
+      play.title='播放《'+film.title+'》 · 3D 剧场';
+      play.setAttribute('aria-label',play.title);
+      play.append(el('span','','3D 剧场'));
+      if (detail) play.append(el('strong','',film.title));
+      parent.append(play);
     }
 
     function cancelRestore() {
@@ -102,7 +106,8 @@
     }
     function chooseRoute(node,preferred) {
       const choices = visibleTracks(node);
-      return choices.includes(preferred) ? preferred : choices[0];
+      // Match the person-first wording of a label shared with another channel.
+      return choices.includes(preferred) ? preferred : choices.find(t=>t.kind==='person') || choices[0];
     }
     function openNode(node,track) {
       const id = ++request;
@@ -171,10 +176,10 @@
       const heading = el('h3','channelTitle',node.title);
       heading.tabIndex=-1;
       content.append(meta,heading);
+      appendFilm(content,route,true);
       const single = route.kind==='event' && route.nodes.length===1;
       if (!single) drawRoute(node);
       content.append(el('p','channelDetail',node.detail));
-      addExperience?.(content,node);
       if (node.chronicle?.politySite) {
         const site = node.chronicle.politySite;
         content.append(el('p','channelNote',site.name+' · '+site.place));
@@ -219,7 +224,6 @@
     function draw() {
       const nodes = yearNodes(year);
       for (const toggle of toggles) toggle.setAttribute('aria-pressed',String(enabled.has(toggle.dataset.channel)));
-      updateFilms();
       content.replaceChildren();
       content.hidden = !enabled.size;
       panel.classList.toggle('channelFocused',!!selected);
@@ -257,12 +261,6 @@
       indexBody.replaceChildren();
       indexBody.setAttribute('aria-label',scopes[scope]+names[kind]+'目录');
       indexBody.scrollTop = 0;
-      for (const film of films?.children || []) {
-        if (film.dataset.kind !== kind || film.dataset.scope !== scope) continue;
-        const shortcut=film.cloneNode(true);
-        shortcut.hidden=false;
-        indexBody.append(shortcut);
-      }
       if (!catalog) { showLoadState(indexBody); return; }
       const inScope = tracks.filter(track=>track.scope === scope).sort((a,b)=>a.nodes[0].year-b.nodes[0].year);
       for (const track of inScope) {
@@ -272,10 +270,16 @@
         }
         const first = track.nodes[0], last = track.nodes[track.nodes.length-1];
         const range = first.year === last.year ? (track.nodes.every(n=>n.approximate)?'约':'')+date(first.year) : nodeDate(first)+' – '+nodeDate(last);
-        const row = action('','channelRow indexTrack',()=>indexNodes(track));
-        row.dataset.track=track.id;
-        if (track === route) row.setAttribute('aria-current','true');
-        row.append(el('strong','',track.name),el('span','channelRowMeta',range+' · '+track.nodes.length+' 个节点'));
+        const row = el('div','channelRow indexTrack');
+        const name = action('','trackName',()=>indexNodes(track));
+        const meta = range+' · '+track.nodes.length+' 个节点';
+        name.dataset.track=track.id;
+        name.setAttribute('aria-label',track.name+'，'+meta);
+        if (track === route) name.setAttribute('aria-current','true');
+        name.append(el('strong','',track.name));
+        row.append(name);
+        appendFilm(row,track);
+        row.append(el('span','channelRowMeta',meta));
         indexBody.append(row);
       }
       if (!inScope.length) indexBody.append(el('p','channelEmpty','尚未收录'+scopes[scope]+names[kind]+'。'));

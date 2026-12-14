@@ -167,7 +167,9 @@
     } else if(!scrubbing && playing)syncAudio();
   }
   function updateText(shot) {
-    const line=shot.chapter*3+shot.line;
+    // A location can change during a spoken phrase, and each chapter has
+    // its own number of cues. Refresh both labels on either boundary.
+    const line=shot.index+'-'+(shot.speaking ? shot.line : 'gap');
     if(currentLine!==line){
       currentLine=line;
       const chapter=chapters[shot.chapter];
@@ -175,7 +177,7 @@
       $('chapter').textContent=chapter.title;
       $('date').textContent=chapter.date;
       $('location').querySelector('span').textContent=shot.place;
-      $('caption').textContent=chapter.lines[shot.line];
+      $('caption').textContent=shot.speaking ? chapter.lines[shot.line] : '';
       $('next').title=shot.chapter===chapters.length-1?'片尾':'下一章';
       $('next').setAttribute('aria-label',$('next').title);
       sound.setScene(chapter.id);

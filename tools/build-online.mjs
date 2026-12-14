@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildBoundaryBuckets } from './build-boundary-buckets.mjs';
@@ -65,7 +65,16 @@ export function buildOnline(outputDir) {
     const hash=createHash('sha256').update(read('experiences/'+file)).digest('hex').slice(0,12);
     return attr+'="./'+file+'?v='+hash+'"';
   });
-  writeFileSync(path.join(films,'index.html'),player);
+  // A revised recording must not get paired with captions from another cut.
+  const audio={};
+  for (const file of readdirSync(path.join(dist,'experiences/audio'))) {
+    if (!file.endsWith('.mp3')) continue;
+    const bytes=readFileSync(path.join(dist,'experiences/audio',file));
+    const hash=createHash('sha256').update(bytes).digest('hex').slice(0,12);
+    audio[file.slice(0,-4)]='./audio/'+file+'?v='+hash;
+  }
+  writeFileSync(path.join(films,'index.html'),player.replace('</head>',
+    '<script>window.ATLAS_AUDIO='+JSON.stringify(audio)+'</script>\n</head>'));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
