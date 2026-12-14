@@ -16,7 +16,7 @@
     const hero=role==='hero', woman=role==='wife', trader=role==='merchant';
     const group = new T.Group();
     group.name = 'envoy-'+role;
-    const vertices=[], colors=[], indices=[], weights=[], bones=[], updates=[];
+    const vertices=[], colors=[], normals=[], finish=[], indices=[], weights=[], bones=[], updates=[];
     const phase = (seed*2.413)%tau;
     const dark=0x271e21, hair=trader?0x422d26:0x221e22, gilt=0xdda963, pale=0xf6d69a;
     const leather=0x583326, hide=0x894b32, boot=0x322829, scarlet=0xb83024;
@@ -42,7 +42,14 @@
     const root=joint(null,[0,0,0]);
     const trunk=joint(root,[0,0,0]);
     const torso=joint(trunk,P(0,0,0));
-    function vertex(b,p,c) {
+    // Smooth each curved surface in its own bind space. End caps, stitched
+    // edges and adjacent parts keep their separate vertex normals.
+    const bodyTone=hero?0x9f5031:[0x643f34,0xbe8154,0x503934,0xcfaf88][Math.abs(seed|0)%4];
+    const brass=rgb(gilt),coat=rgb(bodyTone),silks=[rgb(main),rgb(trim),rgb(0xc02c24),rgb(0x911b1c)];
+    function vertex(b,p,c,normal) {
+      if(normal)normals.push(normal.x,normal.y,normal.z);
+      else normals.push(0,0,0);
+      finish.push(c===brass?3:c===coat?2:silks.includes(c)?1:0);
       vertices.push(p.x,p.y,p.z);
       colors.push(c.r,c.g,c.b);
       indices.push(b.slot,0,0,0);
@@ -57,24 +64,29 @@
       const direction=axis==='y'?point(0,1,0):axis==='z'?point(0,0,1):point(...axis).normalize();
       const v=direction.clone().cross(Math.abs(direction.x)<.95?point(1,0,0):point(0,1,0)).normalize();
       const u=v.clone().cross(direction);
-      let last,prev;
+      let last,prev,previousNormals;
       sections.forEach(([x,y,z,rx,ry=rx,band=c,bone=b],i)=>{
-        const center=point(x,y,z), ring=[];
+        const center=point(x,y,z), ring=[], ringNormals=[];
+        const before=sections[Math.max(0,i-1)],after=sections[Math.min(i+1,sections.length-1)];
+        const lengthwise=point(after[0]-before[0],after[1]-before[1],after[2]-before[2]);
         for(let k=0;k<n;k++) {
           const a=tau*k/n;
           ring.push(center.clone().addScaledVector(u,rx*cos(a)).addScaledVector(v,ry*sin(a)));
+          const along=lengthwise.clone().addScaledVector(u,(after[3]-before[3])*cos(a))
+            .addScaledVector(v,((after[4]??after[3])-(before[4]??before[3]))*sin(a));
+          ringNormals.push(u.clone().multiplyScalar(-rx*sin(a)).addScaledVector(v,ry*cos(a)).cross(along).normalize());
         }
         const color=rgb(band);
         for(let k=0;k<n;k++) {
           const j=(k+1)%n;
           if(!i) triangle(bone,band,center,ring[j],ring[k]);
           else {
-            vertex(prev,last[k],color); vertex(prev,last[j],color); vertex(bone,ring[k],color);
-            vertex(prev,last[j],color); vertex(bone,ring[j],color); vertex(bone,ring[k],color);
+            vertex(prev,last[k],color,previousNormals[k]); vertex(prev,last[j],color,previousNormals[j]); vertex(bone,ring[k],color,ringNormals[k]);
+            vertex(prev,last[j],color,previousNormals[j]); vertex(bone,ring[j],color,ringNormals[j]); vertex(bone,ring[k],color,ringNormals[k]);
           }
           if(i===sections.length-1) triangle(bone,band,center,ring[k],ring[j]);
         }
-        last=ring;prev=bone;
+        last=ring;prev=bone;previousNormals=ringNormals;
       });
     }
     function rod(b,c,start,end,r,tip=r,n=6) {
@@ -85,7 +97,9 @@
       const template=ellipsoids[+smooth], color=rgb(c);
       for(let i=0;i<template.count;i++){
         const a=rx*template.getX(i), d=ry*template.getY(i), e=rz*template.getZ(i);
-        vertex(b,point(x+a,y+d*cos(tilt)-e*sin(tilt),z+e*cos(tilt)+d*sin(tilt)),color);
+        const ny=d/(ry*ry),nz=e/(rz*rz);
+        const normal=point(a/(rx*rx),ny*cos(tilt)-nz*sin(tilt),nz*cos(tilt)+ny*sin(tilt)).normalize();
+        vertex(b,point(x+a,y+d*cos(tilt)-e*sin(tilt),z+e*cos(tilt)+d*sin(tilt)),color,normal);
       }
     }
     function line(b,c,path,r) {
@@ -99,7 +113,7 @@
       b.scale.y=vector.length()/length;
       b.quaternion.setFromUnitVectors(down,vector.normalize());
     }
-    const bodyTone=hero?0x9f5031:[0x643f34,0xbe8154,0x503934,0xcfaf88][Math.abs(seed|0)%4];
+
     const mane=hero?0x392221:0x2c2423;
     let neck, skull;
     if(riding) {
@@ -110,13 +124,13 @@
         [0,1.061,-.042,.371,.366],[0,1.098,.22,.318,.322],
         [0,1.134,.476,.345,.325],[0,1.122,.641,.312,.306],
         [0,1.129,.777,.216,.232],[0,1.142,.825,.105,.142]
-      ],'z',14);
+      ],'z',hero?26:16);
       neck=joint(trunk,[0,1.21,-.53]);
       loft(neck,bodyTone,[
         [0,1.153,-.533,.29,.30],[0,1.337,-.647,.252,.311],
         [0,1.524,-.762,.189,.268],[0,1.704,-.909,.134,.191],
         [0,1.776,-.985,.115,.119]
-      ],[0,.81,-.58],12);
+      ],[0,.81,-.58],hero?20:14);
       loft(neck,mane,[
         [0,1.404,-.303,.07,.11],[0,1.513,-.464,.081,.127],
         [0,1.676,-.601,.073,.137],[0,1.805,-.786,.068,.124],
@@ -132,7 +146,7 @@
         [0,1.621,-1.134,.143,.173],[0,1.552,-1.189,.112,.115],
         [0,1.448,-1.277,.093,.094],[0,1.39,-1.317,.103,.099,mane],
         [0,1.348,-1.338,.078,.058,dark]
-      ],[0,-.774,-.633],12);
+      ],[0,-.774,-.633],hero?20:14);
       for(const s of sides){
         oval(skull,bodyTone,.088*s,1.596,-1.07,.075,.134,.12,-.56,true);
         // Dark eyes set in the cheek plane, soft nostrils and the inside of each ear.
@@ -491,7 +505,7 @@
         [.491,.006,.235],[.415,.153,.26],[.219,.181,.271],[.052,.194,.282],
         [-.13,.262,.302],[-.32,.342,.321],[-.546,.387,.375],[-.563,.396,.376],[-.591,.404,.378]
       ];
-      const count=14;
+      const count=32;
       let last;
       rows.forEach(([y,z,width],i)=>{
         const f=i/(rows.length-1), row=[];
@@ -511,7 +525,8 @@
           row.push({b,v:point(...P(width*u,y+f*.053*u*u,z+depth))});
         }
         if(i)for(let k=0;k<count;k++){
-          const c=rgb(i===rows.length-2?0xec934d:k===0||k===count-1||i===rows.length-1?shadow:silk);
+          const c=rgb(i===rows.length-2||k===1||k===count-2?0xf5b65d:
+            k===0||k===count-1||i===rows.length-1?shadow:silk);
           for(const p of [last[k],last[k+1],row[k],row[k],last[k+1],row[k+1]])vertex(p.b,p.v,c);
         }
         last=row;
@@ -524,7 +539,41 @@
     geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
     vertices.length=colors.length=indices.length=weights.length=0;
     geometry.computeVertexNormals();
-    const material=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.83,side:T.DoubleSide});
+    const normal=geometry.attributes.normal;
+    for(let i=0;i<normals.length;i+=3){
+      if(normals[i]||normals[i+1]||normals[i+2])normal.setXYZ(i/3,normals[i],normals[i+1],normals[i+2]);
+    }
+    geometry.setAttribute('finish',new T.Uint8BufferAttribute(finish,1));
+    normals.length=finish.length=0;
+    const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.82,side:T.DoubleSide});
+    // Surface detail is anchored to the undeformed mesh so the cloth weave
+    // follows the rider rather than sliding over it during a camera move.
+    material.onBeforeCompile=shader=>{
+      const varying='varying vec3 weave; varying float textile;\n';
+      shader.vertexShader=varying+'attribute float finish;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nweave=position; textile=finish;');
+      shader.fragmentShader=varying+shader.fragmentShader
+        .replace('#include <color_fragment>',[
+          '#include <color_fragment>',
+          'if(textile>.5 && textile<2.5){',
+          '  vec2 p=vec2(weave.x+weave.z,weave.y+.23*weave.z);',
+          '  float fiber=1.-smoothstep(.002,.008,length(fwidth(p)));',
+          '  vec2 thread=sin(p*vec2(1530.,1990.));',
+          '  float fold=sin(weave.x*92.+weave.z*57.+sin(weave.y*16.)*.72);',
+          '  float stain=sin(weave.x*46.+weave.z*32.)*sin(weave.y*60.+weave.z*71.);',
+          '  diffuseColor.rgb*=1.+(textile<1.5?.089*fold:.047*stain)+fiber*.074*thread.x*thread.y;',
+          '}'
+        ].join('\n'))
+        .replace('#include <roughnessmap_fragment>',[
+          '#include <roughnessmap_fragment>',
+          'roughnessFactor=textile>2.5?.29:textile>1.5?.54:roughnessFactor;'
+        ].join('\n'))
+        .replace('#include <opaque_fragment>',[
+          'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);',
+          'outgoingLight+=vec3(.125,.086,.051)*rim*(textile>.5?1.:.4);',
+          '#include <opaque_fragment>'
+        ].join('\n'));
+    };
     const mesh=new T.SkinnedMesh(geometry,material);
     mesh.castShadow=mesh.receiveShadow=true;
     mesh.add(root);

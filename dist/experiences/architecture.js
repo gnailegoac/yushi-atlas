@@ -8,6 +8,104 @@
   const sides = [-1, 1];
   const plus = (p, dx, dy, dz) => [p[0] + dx, p[1] + dy, p[2] + dz];
 
+  // Three spatial scales in one repeatable tile. The CPU copy survives a
+  // chapter change, the GPU copy belongs to one set, even in the offline film.
+  let grain;
+  function surfaceTile() {
+    const n=256;
+    if (!grain) {
+      let seed=303391;
+      const random=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+      const field=Float32Array.from({length:n*n},random);
+      grain=new Uint8Array(n*n*4);
+      function sample(x,y,period) {
+        const u=x/period, v=y/period, ix=Math.floor(u), iy=Math.floor(v);
+        const mask=n/period-1;
+        const at=(i,j)=>field[(j&mask)*n+(i&mask)];
+        let a=u-ix, b=v-iy;
+        a=a*a*(3-2*a); b=b*b*(3-2*b);
+        return (1-b)*((1-a)*at(ix,iy)+a*at(ix+1,iy))+b*((1-a)*at(ix,iy+1)+a*at(ix+1,iy+1));
+      }
+      for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+        const i=y*n+x;
+        grain[4*i]=255*(sample(x,y,64)*.45+sample(x,y,32)*.26+sample(x,y,16)*.18+sample(x,y,8)*.11);
+        grain[4*i+1]=255*(sample(x,y,4)*.44+sample(x,y,2)*.28+field[i]*.28);
+        grain[4*i+2]=255*field[i];
+        grain[4*i+3]=255;
+      }
+    }
+    const texture=new THREE.DataTexture(grain,n,n);
+    texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+    texture.generateMipmaps=true;
+    texture.minFilter=THREE.LinearMipmapLinearFilter;
+    texture.magFilter=THREE.LinearFilter;
+    texture.needsUpdate=true;
+    return texture;
+  }
+
+  // The workshops batch thousands of coloured faces. Project in the local
+  // plane of each face so rammed earth, lacquer, wool and silk retain their
+  // scale and relief as the viewer moves, without one draw call per object.
+  window.finishSilkRoadSet=function(set) {
+    const surfaces=new Set();
+    set.traverse(m=>{
+      if(m.isMesh && m.material.isMeshStandardMaterial && m.material.vertexColors)surfaces.add(m.material);
+    });
+    if (!surfaces.size)return set;
+    const tile=surfaceTile();
+    let left=surfaces.size;
+    for (const material of surfaces){
+      material.addEventListener('dispose',()=>{if(!--left)tile.dispose();});
+      material.onBeforeCompile=shader=>{
+        shader.uniforms.wearTile={value:tile};
+        shader.vertexShader='varying vec3 objectPoint; varying vec2 fiberPlane;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          objectPoint=position;
+          vec3 axis=abs(normal);
+          fiberPlane=axis.y>max(axis.x,axis.z)?position.xz:(axis.z>axis.x?position.xy:position.zy);
+        `);
+        shader.fragmentShader='uniform sampler2D wearTile; varying vec3 objectPoint; varying vec2 fiberPlane;\n'+shader.fragmentShader
+          .replace('#include <color_fragment>',`
+            #include <color_fragment>
+            vec3 pigment=diffuseColor.rgb;
+            float saturation=max(pigment.r,max(pigment.g,pigment.b))-min(pigment.r,min(pigment.g,pigment.b));
+            float cloth=max(smoothstep(.14,.32,pigment.r-pigment.g*2.9),smoothstep(.015,.14,pigment.b-pigment.r));
+            float felt=smoothstep(.28,.64,pigment.g);
+            float loam=(1.-max(cloth,felt))*smoothstep(.11,.42,pigment.r);
+            float timber=(1.-cloth)*(1.-smoothstep(.06,.26,pigment.r));
+            vec3 grain=texture2D(wearTile,fiberPlane*.245).rgb-.5;
+            vec3 flecks=texture2D(wearTile,fiberPlane*1.37+grain.r*.037).rgb-.5;
+            vec2 along=fiberPlane*vec2(2.8,.18)+.18*grain.r;
+            float veins=texture2D(wearTile,along).g-.5;
+            float wash=texture2D(wearTile,fiberPlane*.049).r-.5;
+            float weather=wash*.76+grain.r*.31+grain.g*.45+flecks.r*.35+flecks.g*.34;
+            float coarse=smoothstep(.12,.35,-grain.y-.4*flecks.x);
+            float chips=smoothstep(.15,.42,grain.g+flecks.b*.35);
+            vec2 weave=cos(320.*fiberPlane+3.*grain.r)*(1.-smoothstep(vec2(.002),vec2(.014),fwidth(fiberPlane)));
+            float spun=.09*(weave.x+weave.y)+.38*flecks.b+.17*grain.g;
+            float seam=sin(23.*objectPoint.y+1.7*grain.r+.27*flecks.r);
+            float strata=smoothstep(.66,1.,seam)*(1.-smoothstep(.024,.16,fwidth(objectPoint.y)));
+            float wear=weather*(.21+.73*loam+.24*felt)+timber*(.51*veins+.28*flecks.r);
+            wear+=loam*(.17*chips-.28*coarse-.09*strata)+max(cloth,felt)*spun;
+            float stain=smoothstep(.08,.95,objectPoint.y+.36*grain.r);
+            diffuseColor.rgb*=max(.4,1.+wear)*mix(.6,1.,stain);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.215,.118),(.04+.055*coarse)*(1.-stain)+.045*loam);
+            diffuseColor.rgb*=1.-.07*saturation;
+          `)
+          .replace('#include <roughnessmap_fragment>',`
+            #include <roughnessmap_fragment>
+            roughnessFactor=clamp(roughnessFactor-.34*timber+.19*grain.g-.11*cloth,.4,1.);
+          `)
+          .replace('#include <normal_fragment_maps>',`
+            #include <normal_fragment_maps>
+            float bump=grain.g+.52*flecks.g;
+            normal=normalize(normal+vec3(dFdx(bump),dFdy(bump),0.)*(.11+.54*loam+.23*felt));
+          `);
+      };
+    }
+    return set;
+  };
+
   // Batch all opaque surfaces directly. Even the tilework and lattice cast
   // shadows in a single draw call. Colors are stored in linear light.
   function workshop() {

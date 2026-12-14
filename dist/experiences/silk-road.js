@@ -105,17 +105,52 @@
     }
   }
 
+  // The inner crown keeps its volume against the light. The little sprays
+  // around it have individual silhouettes and catch sunlight at different angles.
+  function foliage(p) {
+    const points=[], rgb=[];
+    function spray(x,y,z,w,h,d,tone,count) {
+      const core=lump(p,x,y,z,w*.77,h*.77,d*.77,0xffffff);
+      core.material=core.material.clone();
+      core.material.color.copy(tone).multiplyScalar(.73);
+      for(let i=0;i<count;i++){
+        const a=i*2.4+rand(-.29,.26), lift=rand(-1,1);
+        const r=rand(.74,1.09)*Math.sqrt(1-lift*lift);
+        const u=Math.cos(a),v=Math.sin(a), k=w*rand(.12,.235);
+        const px=x+u*w*r, py=y+lift*h, pz=z+v*d*r;
+        const c=tone.clone().multiplyScalar(rand(.72,1.55)+.29*lift);
+        points.push(px-v*k,py,pz+u*k,px+v*k,py+.4*k,pz-u*k,
+          px+u*k*1.63,py+k*(.74+1.42*lift),pz+v*k*1.63);
+        for(let n=0;n<3;n++)rgb.push(c.r,c.g,c.b);
+      }
+    }
+    function finish() {
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+      geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+      mesh(p,geo,0xffffff,0,0,0);
+    }
+    return {spray,finish};
+  }
   function poplar(p, x, z, h) {
     const a = rand(-.28, .28);
     const deep = pick([0x49542b, 0x415835, 0x415235, 0x5d602d]);
     const light = pick([0x889043, 0x7b863d, 0x6c893c, 0x989245]);
-    rod(p, [x, 0, z], [x+a, h*.71, z], h*.021, 0x806248);
-    lump(p, x, h*.51, z, h*.138, h*.33, h*.115, deep);
-    lump(p, x+a, h*.733, z, h*.094, h*.292, h*.093, light);
-    for (const side of [-1,1]) {
-      lump(p, x+side*h*.073, rand(.45,.6)*h, z+h*.045, h*.069, h*.225, h*.09,
-        side === 1 ? light : 0x687339).rotation.z = -side*.21;
+    const shoulder=rand(.34,.45), spread=rand(.069,.113);
+    // Keep the layout of houses and orchards independent of leaf density.
+    const layoutSeed=seed, leaves=foliage(p);
+    rod(p,[x,-.32,z],[x+a,h*.76,z],h*.017,0x725038);
+    rod(p,[x+a,h*.74,z],[x+a*1.4,h*.96,z],h*.009,wood);
+    for(let j=0;j<13;j++){
+      const angle=j*2.4+a, f=j/12, y=h*(shoulder+f*(.94-shoulder));
+      const r=h*(.36+.72*Math.sin(1.23+f*1.9)), w=spread*r;
+      const dx=x+a*y/(h*.76), px=dx+w*Math.cos(angle), pz=z+w*Math.sin(angle);
+      rod(p,[dx,y-.137*h,z],[px,y,pz],h*(.0081-.004*f),wood);
+      const tone=new T.Color(deep).lerp(new T.Color(light),.19+.64*f+rand(-.12,.16));
+      leaves.spray(px,y,pz,w*1.16,.125*r,w,tone,57);
     }
+    leaves.finish();
+    seed=layoutSeed;
   }
 
   // Stepped mud-brick homes, deep-set openings and projecting roof timbers.
@@ -184,6 +219,7 @@
 
   function arbor(p, x, z, w, yaw) {
     const trellis = group(p, x, 0, z, yaw);
+    const vines=foliage(trellis);
     for (const side of [-1,1]) {
       for (let i = 0; i <= 3; i++) {
         post(trellis, (i/3-.5)*w, 1.15, side*1.1, .081, 2.4, wood);
@@ -193,11 +229,14 @@
     for (let i = -w/2; i <= w/2; i += .66) {
       box(trellis, i, 2.35, 0, .094, .09, 3, wood);
       for (const side of [-1, 0, 1]) {
-        lump(trellis, i, rand(2.23, 2.47), side, .77, rand(.28,.5), .76,
-          pick([0x73853d, 0x9b993b, 0x526732, 0x697b33]));
+        const py=rand(2.23,2.47), h=rand(.28,.5);
+        const c=pick([0x73853d, 0x9b993b, 0x526732, 0x697b33]), saved=seed;
+        vines.spray(i,py,side,.77,h,.76,new T.Color(c),32);
+        seed=saved;
       }
       lump(trellis, i+.21, 1.89, 1.38, .12, .225, .151, pick([0x532c42, 0x743c48]));
     }
+    vines.finish();
   }
 
   window.makeOasis = function () {
@@ -515,37 +554,241 @@
     }
   }
 
-  // Two empty stretches of the corridor frame the journey. The second time
-  // we see the same rammed-earth outposts, travellers pass in both directions.
-  window.makeFrontier = function () {
-    const edge=new T.Group();
-    for (const [x,z,s] of [[-9,-4,1],[16,-54,.81],[-31,-102,.68],[13,42,.85]]) {
-      const tower=group(edge,x,0,z,.14);
-      tower.scale.setScalar(s);
-      const earth=drum(tower,0,2,0,3.4,5.2,10,0xb2784a,4);
-      earth.rotation.y=Math.PI/4;
-      for(let i=0;i<8;i++){
-        const layer=drum(tower,0,6.95-i*.67,0,3.43+i*.12,3.46+i*.12,.16,0xcb915c,4);
-        layer.rotation.y=Math.PI/4;
-      }
-      box(tower,0,7.15,0,5.36,.36,5.36,wood);
-      for (const side of [-1,1]){
-        for(const j of [-2.1,0,2.1]){
-          post(tower,side*2.1,8.5,j,.124,2.5,pine);
-          box(tower,side*2.1,7.69,j,2.08,.77,1.1,0xca905f).rotation.y=Math.PI/2;
-          box(tower,j,7.69,side*2.1,2.08,.77,1.1,0xc28a58);
-        }
-        box(tower,0,9.94,side*1.52,6.7,.22,3.45,0x453432).rotation.x=side*.31;
-        box(tower,0,9.39,side*3.13,7,.25,.17,wood);
-      }
-      box(tower,0,10.52,0,7.06,.28,.33,ebony);
-      post(tower,3.04,7.55,2.14,.076,7.8,wood);
-      box(tower,3.04,10.14,2.66,.045,1.82,1.06,red);
-      box(tower,3.04,10.83,2.66,.052,.08,1.07,gold);
+  // Signal stations along the road. Tapered lifts share a weathered envelope.
+  // The upper gallery is open, with a stair, joists and a planked parapet.
+  function outpost(p,x,y,z,scale,yaw,close,stairs=true) {
+    const station=group(p,x,y,z,yaw);
+    station.scale.setScalar(scale);
+    const levels=close?23:10;
+    for(let j=0;j<levels;j++){
+      const v=j/levels, step=10/levels;
+      const width=5.72-2.29*v+rand(-.045,.045);
+      const layer=drum(station,0,-3+(j+.5)*step,0,width-2.29/levels,width+.024,step+.01,
+        pick([0xad754b,0xb27b50,0xb58055,0xb57c4e]),4);
+      layer.rotation.y=TAU/8;
     }
-    return window.mergeStatic(edge);
+    for(const sign of [-1,1]){
+      const eave=group(station,0,10.6,0);
+      eave.rotation.x=sign*.35;
+      box(eave,0,0,1.73*sign,7.4,.19,3.6,0x493529);
+      box(eave,0,-.095,sign*3.49,7.64,.31,.185,0x3a2722);
+      box(eave,0,.04,sign*3.53,7.73,.068,.16,0x946544);
+      if(close)for(let j=-12;j<=12;j++){
+        box(eave,j*.299,.115,sign*1.73,.11,.108,3.68,pick([0x5a4134,0x694f39,0x735337]));
+        if(j%2===0)box(eave,j*.299,-.203,sign*1.78,.15,.24,3.8,wood);
+      }
+      for(const side of [-1,1]){
+        const gable=group(station,0,0,0,side===1?0:Math.PI/2);
+        const line=group(gable,0,0,sign*2.6);
+        box(line,0,6.71,0,5.23,.24,.22,0x664129);
+        box(line,0,7.02,0,5.82,.31,.62,wood);
+        box(line,0,7.83,0,5.39,.15,.21,0x573521);
+        box(line,0,7.36,0,5.43,.14,.18,pine);
+        box(line,0,9.39,0,5.98,.22,.28,0x502a20);
+        for(let j=-2;j<=2;j++){
+          const at=j*1.26;
+          box(line,at,7.47,0,.136,.872,.152,0x573720);
+          if(j%2===0){
+            box(line,at,8.35,0,.214,2.36,.208,wood);
+            box(line,at,9.21,0,.58,.22,.49,0x954729);
+            box(line,at,9.36,0,.78,.132,.85,ebony);
+          }
+          if(close){
+            box(line,at,6.82,0,.26,.24,1.06,ebony);
+            if(j!==2)for(const k of [0,1,2]){
+              box(line,at+.22+.397*k,7.516,0,.338,.51,.087,pick([0x95704e,0x9b7658,0xb08a5e]));
+            }
+          }
+        }
+        if(close)for(let j=0;j<5;j++){
+          const dy=j*1.17+1.26;
+          for(const a of [-1,1]){
+            box(line,a*1.64,dy,sign*(.94-.163*dy),.126,.122,.214,0x64412c);
+          }
+        }
+      }
+    }
+    box(station,0,10.71,0,7.91,.24,.27,ebony);
+    box(station,0,10.863,0,7.82,.076,.32,pine);
+    box(station,0,6.98,0,5.53,.23,5.53,wood);
+    if(!close)return;
+    if(!stairs)return;
+    const ladder=group(station,1.22,.13,4.47);
+    ladder.rotation.x=-.244;
+    for(const dx of [-.42,.42])post(ladder,dx,2.68,0,.081,10.92,wood);
+    for(let i=0;i<19;i++)box(ladder,0,.21+i*.36,.06,1.087,.098,.123,pine);
+    for(let i=0;i<26;i++){
+      const size=rand(.163,.55);
+      lump(station,rand(-3.71,3.61),-.18,rand(3.2,3.65),size,rand(.31,.68),size*.73,pick(stone));
+    }
+  }
+
+  function pennant(parent,x,y,z,s) {
+    const cloth=group(parent,x,y,z,.55), strands=[];
+    cloth.scale.setScalar(s);
+    post(cloth,0,-2.5,0,.066,5.16,wood);
+    drum(cloth,0,.12,0,.04,.109,.261,0xbe8446);
+    const count=24;
+    for(const [low,high,color] of [[0,.085,ebony],[.085,.166,gold],[.166,.885,red],[.885,.946,gold],[.946,1,ebony]]){
+      const plane=new T.PlaneGeometry(1,1,count,1);
+      const m=new T.Mesh(plane,new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:1}));
+      m.castShadow=true;
+      cloth.add(m);
+      strands.push({plane,low,high});
+    }
+    return t=>{
+      for(const {plane,low,high} of strands){
+        const pos=plane.attributes.position;
+        for(let j=0;j<2;j++)for(let i=0;i<=count;i++){
+          const u=i/count,v=j?high:low;
+          const phase=u*8.2-3.4*t+v*.56;
+          const wave=u*(.32*Math.sin(phase)+.11*Math.cos(phase*1.9));
+          pos.setXYZ(j*(count+1)+i,u*3.2-.39*u**8*(1-Math.abs(v*2-1)),
+            -v*1.335-u*.4+wave*.51,.08*v+wave);
+        }
+        pos.needsUpdate=true;
+        plane.computeVertexNormals();
+      }
+    };
+  }
+
+  window.makeFrontier=function(){
+    seed=4728;
+    const edge=new T.Group();
+    outpost(edge,-9,0,-4,1,.14,true);
+    outpost(edge,-31,5,-102,.64,-.29,false);
+    outpost(edge,15,.48,48,.71,-.24,false);
+    // A dilapidated adobe enclosure, broken at irregular intervals.
+    for(let j=0;j<19;j++){
+      const x=-13-j*1.8,z=-5.86-j*.72,h=rand(1.21,2.37)+.18*j;
+      const wall=group(edge,x,-2,z,-.38);
+      box(wall,0,(h+2)/2,0,1.99,h+2,1.63,pick([0xa0683b,0xa86e40,0xb57f4e]));
+      for(let k=0;k<4;k++){
+        box(wall,-.72+.48*k,h+2.05,0,.51,rand(.25,.69),1.54,pick(clay)).rotation.z=rand(-.074,.061);
+      }
+      if(j%3===0)box(wall,0,(h+2)/2,.82,.72,h+2.1,.42,0x9f6b40).rotation.x=-.113;
+    }
+    for(const [x,z,w] of [[-16,1,5.38],[-21,-.32,4.14],[-24.7,-4.44,2.84]]){
+      const hut=group(edge,x,.09,z,-.43);
+      box(hut,0,.13,0,w,4.181,3.58,0xb17b4e);
+      box(hut,0,2.26,0,w+.46,.24,4.01,0x795135);
+      box(hut,-.51,.93,1.82,1.21,1.88,.19,0x372824);
+      for(let i=0;i<8;i++)box(hut,w*(i/8-.45),2.11,1.96,.15,.15,.68,ebony);
+    }
+    window.mergeStatic(edge);
+    edge.userData.animate=pennant(edge,-6.39,11.81,-2.27,.79);
+    return edge;
   };
 
+  window.makeSilkPass=function(){
+    seed=471;
+    const valley=new T.Group();
+    outpost(valley,44,7.4,9.6,.76,-.38,true,false);
+    outpost(valley,66,9,-5,.66,-.59,false);
+    window.mergeStatic(valley);
+    valley.userData.animate=pennant(valley,42.82,16.64,7.11,.76);
+    return valley;
+  };
+
+  window.makeRiverVillage=function(){
+    seed=581;
+    const village=new T.Group();
+    for(let i=0;i<8;i++){
+      house(village,rand(-41,-32),-22+i*6.34,rand(5,6.3),rand(2.7,4.5),5.58,
+        Math.PI/2+rand(-.15,.15),false);
+    }
+    for(let i=0;i<11;i++)poplar(village,rand(-29,-24),-18+rand(-.9,.97)+i*4.22,rand(5.5,9.6));
+    for(let i=0;i<4;i++){
+      const ox=-5.21-i*1.8;
+      for(const z of [4.55,6.05])post(village,ox,-.14,z,.096,1.57,wood);
+      for(let j=0;j<7;j++)box(village,ox-j*.257,.153,5.3,.24,.134,1.94,pick([wood,pine,0x8d6852]));
+    }
+    for(const z of [4.55,6.05]){
+      box(village,-8.65,.041,z,7.431,.19,.153,wood);
+      post(village,-12.15,-.14,z,.096,1.57,wood);
+    }
+    return window.mergeStatic(village);
+  };
+
+  // Build one inhabited oasis across the valley. The high terraces and
+  // courtyards share the same construction palette as the chapter sets.
+  window.journeySettlement=function(land,road,height,stream){
+    seed=7219;
+    const city=new T.Group(), gateX=road(-34);
+    for(const sign of [-1,1]){
+      const x=gateX+sign*16;
+      box(city,x,2.5,-34,24,5.1,3.3,0xbd8350);
+      box(city,x,5.12,-34,24,.41,3.51,0xe2a76e);
+      for(let j=0;j<13;j++)box(city,x+j*1.9-11.5,5.63,-32.76,1.07,.71,.84,0xd99962);
+      for(const dx of [7,19,28]){
+        tower(city,gateX+sign*dx,-34,dx===7?6.51:4.38,dx===7?10.5:rand(7.51,9.84));
+      }
+      for(let i=0;i<6;i++){
+        const z=-38-i*6.31;
+        box(city,gateX+sign*28,2.47,z,3.17,5.1,6.34,0xbd8350);
+        if(i%2===1)tower(city,gateX+sign*28,z,4.93,rand(6.3,9.84));
+        for(let k=0;k<3;k++){
+          const cx=gateX+sign*(6.78+6.72*k);
+          house(city,cx,z-2,rand(5.1,6.3),rand(3.21,6.81)+.78*i,5.62,rand(-.098,.098),false);
+        }
+      }
+    }
+    for(let i=0;i<6;i++){
+      tower(city,gateX-13+i*6,-74+rand(-4,4),rand(5.1,7.3),rand(10,18));
+    }
+    box(city,gateX,6.67,-34.21,10.5,2.81,4.7,0xd29561);
+    box(city,gateX,5.41,-34,10.66,.33,4.86,wood);
+    box(city,gateX,8.21,-34,10.68,.29,5.1,0xecbe92);
+    for(let j=-3;j<=3;j++)box(city,gateX+j*1.27,6.82,-31.82,.51,1.22,.34,ebony);
+    // Two lines of stalls approach the gate. Keep the middle of the lane
+    // clear for the procession, including where the road curves towards it.
+    const bazaar=group(city,gateX,0,-24);
+    for(const side of [-1,1]){
+      const dx=side*7.6;
+      for(let i=0;i<3;i++){
+        const j=(i+(side<0?1:0))%4;
+        const booth=group(bazaar,dx,0,-3.7+i*4.91,-side*1.39);
+        awning(booth,4.69,j);
+        box(booth,0,.44,.15,3.61,.86,1.29,wood);
+        box(booth,0,.88,.15,3.78,.12,1.37,cloths[j][0]);
+        for(let k=-2;k<=2;k++){
+          vessel(booth,.72*k,.96,.11,.226,.513+rand(.08,.26),pick(glaze));
+        }
+      }
+      for(let j=0;j<3;j++){
+        const frame=group(city,gateX+side*(9.73+j*4),0,-30.18,-side*.1);
+        awning(frame,3.93,(j+(side>0?2:0))%4);
+      }
+      const palace=group(city,gateX+side*7,0,-30.75);
+      carpet(palace,0,6.07,0,1.68,4.92,side<0?1:0);
+      for(const z of [-1.23,3.57])post(bazaar,7*side,2.67,z,.078,5.38,wood);
+    }
+    overhead(bazaar,-1.23,5.36,0);
+    overhead(bazaar,3.57,5.36,1);
+    for(let i=0;i<32;i++){
+      const z=rand(-78,-12),x=stream(z)+(i%2?1:-1)*rand(4.5,8.3);
+      poplar(city,x,z,rand(4.5,10));
+    }
+    for(let i=0;i<16;i++){
+      const z=rand(-30,-11),x=road(z)+rand(8.71,25.1);
+      poplar(city,x,z,rand(4.5,10));
+    }
+    for(let i=0;i<14;i++){
+      const z=rand(-62,-14);
+      house(city,stream(z)-rand(11,20),z,rand(4,6),rand(3.4,6),5.62,rand(-.9,.3),false);
+    }
+    const towers=new T.Group();
+    for(const [x,z,k] of [[24,4,1.16],[-21,12,.84],[44,-7,.72]]){
+      outpost(towers,x,height(x,z)-.84,z,k,-.21,true,false);
+    }
+    // Cull the town independently of the watchtowers during the side view.
+    const built=new T.Group();
+    built.add(window.mergeStatic(city),window.mergeStatic(towers));
+    land.add(window.finishSilkRoadSet(built));
+    const flags=[pennant(land,26.32,height(24,4)+13.13,6.80,1.42)];
+    for(const s of [-1,1])flags.push(pennant(land,gateX+7*s,14.13,-33.21,1.35));
+    return t=>flags.forEach(flag=>flag(t));
+  };
   window.makeWusun = function () {
     seed=671;
     const meadow=new T.Group();
@@ -621,50 +864,106 @@
   }
 
   function flames(camp) {
-    const fire = group(camp,-3,0,0);
-    // One instanced mesh for all the tongues. Each leans and narrows to its own tip.
-    const geo = new T.CylinderGeometry(.01, 1, 1, 6, 4);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i)+.5, k = .88+Math.sin(y*Math.PI)*.6;
-      pos.setXYZ(i, k*pos.getX(i)+y*Math.sin(y*6.5)*.51, y, k*pos.getZ(i));
-    }
-    const draw = new T.InstancedMesh(geo, new T.MeshBasicMaterial({toneMapped:false}), 12);
-    draw.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    draw.frustumCulled = false;
-    fire.add(draw);
-    const tongue = new T.Object3D();
-    for (let i = 0; i < 12; i++) {
-      draw.setColorAt(i, new T.Color([0xff6023, 0xff9823, 0xffdf72, 0xffac34][i%4]));
-    }
-    const specks = new T.BufferGeometry();
-    const xyz = new T.BufferAttribute(new Float32Array(42), 3).setUsage(T.DynamicDrawUsage);
-    specks.setAttribute('position', xyz);
-    const sparks = new T.Points(specks, new T.PointsMaterial({
-      color: 0xffad42, size: .033, toneMapped: false
+    const fire=group(camp,-3,0,0);
+    const time={value:0};
+    // Integrate light and smoke through a small volume. The logs remain 3D,
+    // and the same turbulent field is visible from either side of the hearth.
+    const volume=new T.BoxGeometry(1.96,3.4,1.96).translate(0,1.7,0);
+    const shader=new T.ShaderMaterial({
+      uniforms:{time}, transparent:true, depthWrite:false,
+      vertexShader:`
+        varying vec3 localPoint;
+        varying vec3 eye;
+        void main(){
+          localPoint=position;
+          eye=cameraPosition-modelMatrix[3].xyz;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        uniform float time;
+        varying vec3 localPoint;
+        varying vec3 eye;
+        float hash(vec2 p) {
+          vec3 h=fract(p.xyx*vec3(.1031,.103,.0973));
+          h+=dot(h,h.yzx+33.33);
+          return fract((h.x+h.y)*h.z);
+        }
+        float noise(vec2 p){
+          vec2 g=floor(p), f=fract(p);
+          f=f*f*(3.-2.*f);
+          return mix(mix(hash(g),hash(g+vec2(1.,0.)),f.x),
+                     mix(hash(g+vec2(0.,1.)),hash(g+vec2(1.,1.)),f.x), f.y);
+        }
+        void main(){
+          vec3 ray=normalize(localPoint-eye);
+          vec3 back=vec3(0.,1.7,0.)+sign(ray)*vec3(.98,1.7,.98);
+          vec3 dist=(back-localPoint)/(ray+vec3(.00001));
+          float stepSize=min(dist.x,min(dist.y,dist.z))/14.;
+          vec3 emission=vec3(0.);
+          float alpha=0.;
+          for(int i=0;i<14;i++) {
+            vec3 p=localPoint+ray*(float(i)+.5)*stepSize;
+            float y=p.y-.14;
+            vec2 d=p.xz-vec2(.14+.096*sin(2.7*y-time*2.8),.065*cos(3.5*y-time*4.2))*y;
+            float r=length(d);
+            if(r>.75||y<0.)continue;
+            float rise=y-1.38*time;
+            float flow=noise(vec2(5.8*d.x+2.7*d.y,2.8*rise));
+            float gust=noise(vec2(8.3*d.y-4.1*d.x+flow,4.3*rise));
+            float flicker=noise(vec2(12.9*d.x,6.5*rise+2.1*gust));
+            float body=.55-r-.35*y+(flow-.5)*.33+(gust-.5)*.25+(flicker-.5)*.153;
+            float heat=smoothstep(-.05,.39,body);
+            float fuel=smoothstep(-.083,.113,body)*smoothstep(0.,.11,y);
+            float smoke=.52*max(.0,.71-r)*smoothstep(.41,.82,gust)*(1.-smoothstep(1.,3.,y));
+            vec3 color=mix(vec3(1.,.112,.015),vec3(1.,.548,.067),smoothstep(0.,.63,heat));
+            color=mix(color,vec3(1.,.961,.658),smoothstep(.53,.92,heat));
+            float opacity=(1.-alpha)*(1.-exp(-(fuel*7.9+smoke)*stepSize));
+            emission+=opacity*mix(vec3(.39,.31,.26),color,smoothstep(0.,.15,fuel));
+            alpha+=opacity;
+            if(alpha>.986)break;
+          }
+          if(alpha<.002)discard;
+          gl_FragColor=vec4(emission/alpha,alpha);
+          #include <colorspace_fragment>
+        }`
+    });
+    const flame=new T.Mesh(volume,shader);
+    // The emissive field itself never casts a shadow over the fire ring.
+    flame.renderOrder=1;
+    fire.add(flame);
+    const specks=new T.BufferGeometry();
+    const xyz=new T.BufferAttribute(new Float32Array(84),3).setUsage(T.DynamicDrawUsage);
+    specks.setAttribute('position',xyz);
+    const sparks=new T.Points(specks,new T.ShaderMaterial({
+      transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+      vertexShader:`
+        varying float heat;
+        void main(){
+          vec4 view=modelViewMatrix*vec4(position,1.);
+          heat=1.-smoothstep(.4,2.1,position.y);
+          gl_Position=projectionMatrix*view;
+          gl_PointSize=clamp(34.*heat/(-view.z),1.,6.);
+        }`,
+      fragmentShader:`
+        varying float heat;
+        void main(){
+          float spot=1.-smoothstep(0.,.5,length(gl_PointCoord-.5));
+          gl_FragColor=vec4(1.,.54,.14,spot*heat);
+        }`
     }));
-    sparks.frustumCulled = false;
+    sparks.renderOrder=2;
+    sparks.frustumCulled=false;
     fire.add(sparks);
     function animate(t) {
-      for (let i = 0; i < draw.count; i++) {
-        const a = TAU*i/9, r = i < 9 ? .224 : .051;
-        const phase = i*2.41+t*(6.73+i*.172);
-        const h = (i < 9 ? .512 : .887) + .173*Math.sin(phase)+.102*Math.sin(t*14+i);
-        tongue.position.set(Math.sin(a)*r, .193, Math.cos(a)*r);
-        tongue.scale.set(.161,h,.148);
-        tongue.rotation.set(.163*Math.cos(phase), a, .208*Math.sin(phase*.63)-.125);
-        tongue.updateMatrix();
-        draw.setMatrixAt(i, tongue.matrix);
+      time.value=t;
+      for(let i=0;i<xyz.count;i++){
+        const life=(t*(.62+.036*(i%9))+i*.382)%1;
+        xyz.setXYZ(i,life*.51+.31*Math.sin(21*i+t*3),.39+life*1.79,.26*Math.cos(i*2+t*2));
       }
-      draw.instanceMatrix.needsUpdate = true;
-      for (let i = 0; i < xyz.count; i++) {
-        const life = (t*.754 + i*.382)%1;
-        xyz.setXYZ(i, life*.41+.238*Math.sin(21*i+t*3), .51+life*1.596, .238*Math.cos(i*2+t*2));
-      }
-      xyz.needsUpdate = true;
+      xyz.needsUpdate=true;
     }
     animate(0);
-    camp.userData.animate = animate;
+    camp.userData.animate=animate;
   }
 
   window.makeCamp = function () {

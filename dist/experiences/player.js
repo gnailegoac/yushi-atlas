@@ -56,18 +56,30 @@
   const view={yaw:0,pitch:0,zoom:1,follow:false};
   let world, currentStage, currentLine, playhead=0, idle=0, last=0;
   let screen='cover',playing=false,dirty=true,hold=false,scrubbing=false;
-  let ambience=false,loadingTimer;
+  let ambience=false,loadingTimer,journey;
   let downTime=0,quietAt=Infinity,toastTimer,frames=0,totalFrameTime=0,scale=1;
   // Some WebKit compositors stop presenting after reallocating a live WebGL
   // canvas. Keep its backing store, including across rotation. The CSS viewport
   // and the camera projection still use the current display aspect ratio.
   const fixedBuffer=/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg\//.test(navigator.userAgent);
-  let sized=false;
+  let sized=false,liveScale=1,finish=fixedBuffer?null:createFilmFinish(renderer);
+  function clean(on) {
+    dirty=true;
+    body.classList.toggle('clean',on);
+    $('clean').setAttribute('aria-pressed',String(on));
+    if(on){
+      $('clean').blur();
+      showMessage('轻点画面或按 H 键恢复界面');
+    }else{
+      $('toast').hidden=true;
+      wake();
+    }
+  }
   function resize() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w || !h)return;
     if(!sized || !fixedBuffer){
-      const ratio=Math.min(devicePixelRatio,1.8,Math.sqrt((fixedBuffer?1650000:2350000)/(w*h)))*scale;
+      const ratio=Math.min(devicePixelRatio,2,Math.sqrt((fixedBuffer?1650000:2560000)/(w*h)))*scale;
       renderer.setDrawingBufferSize(w,h,ratio);
       sized=true;
     }
@@ -92,11 +104,11 @@
   }
   const enabled=id=>$(id).getAttribute('aria-pressed')==='true';
   function syncAmbience(active) {
-    const on=active && enabled('ambience');
+    const on=active && (screen==='cover'?enabled('nature'):enabled('ambience'));
     sound.setPaused(!on);
     if(on && !ambience){
       ambience=true;
-      sound.enable(chapters[locate(playhead).chapter].id).then(ok=>{ambience=ok;});
+      sound.enable(screen==='cover'?journey.scene:chapters[locate(playhead).chapter].id).then(ok=>{ambience=ok;});
     }
   }
   function syncAudio() {
@@ -115,7 +127,7 @@
         $('toast').hidden=false;
       },600);
     } else score.stop();
-    syncAmbience(active);
+    syncAmbience(active || (screen==='cover' && !hold && !document.hidden));
   }
   function setPlaying(state) {
     if(!state && playing && screen==='film'){
@@ -143,6 +155,8 @@
     control('camera',label);
   }
   function changeScreen(value) {
+    if(enabled('clean'))clean(false);
+    if(screen==='cover' && value!=='cover')journey.settle();
     screen=body.dataset.screen=value;
     $('exit').hidden=value==='cover';
     currentLine=undefined;
@@ -153,7 +167,7 @@
   function cover() {
     changeScreen('cover');
     all('#entries button').forEach((button,i)=>button.setAttribute('aria-current',String(i===entryIndex)));
-    idle=0;
+    sound.setScene(journey.scene);
     playhead=0;
     setPlaying(false);
   }
@@ -197,25 +211,29 @@
   }
   function draw() {
     const shot=locate(playhead);
-    const stage=screen==='cover'?event.cover:shot.stage;
+    const stage=screen==='cover'?'journey':shot.stage;
     if(stage!==currentStage) {
       world?.dispose();
-      world=build(renderer,stage);
+      world=screen==='cover'?journey.create(renderer):build(renderer,stage);
       currentStage=stage;
+      frames=totalFrameTime=0;
       resetCamera();
       last=0;
     }
-    if(screen==='cover')sound.setScene('cover');
     if(screen==='film')updateText(shot);
     if(screen==='film' && playing && !scrubbing && $('mix').hidden && playhead>=quietAt && !body.classList.contains('quiet')){
       if(!body.querySelector('.player :focus-visible,header :focus-visible'))body.classList.add('quiet');
     }
-    body.classList.toggle('introduce',shot.seconds<3.7);
+    body.classList.toggle('introduce',screen==='film' && shot.seconds<3.7);
     const fade=screen==='film' && playing && !scrubbing && !reduced ?
       1-clamp(Math.min(shot.seconds,shot.end-playhead)/.36,0,1):0;
     $('fade').style.opacity=fade*.84;
     world.pose(screen==='cover'?idle:shot.seconds,camera,view);
-    renderer.render(world.scene,camera);
+    if(finish && scale===1){
+      if(!finish.render(world.scene,camera))finish=null;
+    }
+    if(!finish || scale!==1)renderer.render(world.scene,camera);
+    if(screen==='cover' && !enabled('clean'))journey.locate(world,camera);
     dirty=false;
   }
   function frame(now) {
@@ -226,24 +244,41 @@
         playhead=score.time ?? playhead+Math.min(dt,.5);
         if(playhead>=duration)seek(duration);
         dirty=true;
-      } else if(screen==='cover' && !reduced) {
-        idle+=Math.min(dt,.2);
-        dirty=true;
+      } else if(screen==='cover') {
+        // Hidden tabs and open dialogs reset last. User-started simulations
+        // should advance in real seconds even when the GPU skips a frame.
+        journey.tick(dt);
+        if(!reduced || view.advancing){idle+=view.advancing?dt:Math.min(dt,.2);dirty=true;}
       }
       if(dirty){
-        if(!fixedBuffer && dt && (playing || screen==='cover') && scale>.65){
-          totalFrameTime+=dt;
-          if(++frames===32) {
-            if(totalFrameTime>1.65){scale*=.8;resize();}
+        // Never let a demanding shot permanently reduce the detail of a
+        // paused frame. Discard timing spikes across seeks and scene cuts.
+        const rolling=playing && !score.waiting && !scrubbing || screen==='cover' && !reduced;
+        if(!fixedBuffer && rolling && dt){
+          totalFrameTime+=Math.min(dt,.25);
+          frames++;
+          // React to sustained overload within the first few frames. Require
+          // a longer period of headroom before enabling the finishing pass.
+          const avg=totalFrameTime/frames;
+          if(frames>=6 && avg>.095 || frames>=24 && avg>.045){
+            liveScale=Math.max(.68,liveScale-.16);
+            frames=totalFrameTime=0;
+          } else if(frames>=60){
+            if(avg<.0225)liveScale=Math.min(1,liveScale+.16);
             frames=totalFrameTime=0;
           }
+        }
+        const nextScale=rolling || scrubbing?liveScale:1;
+        if(scale!==nextScale){
+          if(scale===1)finish?.dispose();
+          scale=nextScale;resize();
         }
         draw();
       }
     }
     requestAnimationFrame(frame);
   }
-  for(const id of ['title','era','dates','hook'])$(id).textContent=event[id];
+  $('era').textContent=event.era;
   all('.ending .era,.ending h2,.ending p,.ending small').forEach((node,i)=>node.textContent=event.ending[i]);
   $('historicalNote').textContent=event.note;
   for(const [label,url] of event.sources){
@@ -251,24 +286,21 @@
     ref.href=url;ref.textContent=label;ref.target='_blank';ref.rel='noopener noreferrer';
     $('references').append(ref);
   }
-  for(const item of episodes) {
-    const link=new URL(location.href);
-    link.searchParams.set('event',item.id);
-    if(item!==event)link.searchParams.delete('node');
-    const entry=document.createElement('a');
-    entry.innerHTML='<strong></strong><small></small><svg><use href="#play"/></svg>';
-    entry.href=link.href;
-    entry.querySelector('strong').textContent=item.title;
-    entry.querySelector('small').textContent=item.era+'　'+item.dates;
-    if(item===event){
-      entry.setAttribute('aria-current','page');
-      entry.onclick=e=>{e.preventDefault();$('library').close();};
-    }
-    $('films').append(entry);
-  }
+  journey=setupJourney({event,episodes,view,reduced,reset:resetCamera,
+    refresh:()=>{dirty=true;},soundscape:id=>sound.setScene(id)});
+  $('zoomIn').onclick=()=>adjust(.84);
+  $('zoomOut').onclick=()=>adjust(1.19);
+  $('recenter').onclick=resetCamera;
+  $('nature').hidden=!(window.AudioContext || window.webkitAudioContext);
+  $('nature').onclick=()=>{
+    const on=!enabled('nature');
+    $('nature').setAttribute('aria-pressed',String(on));
+    control('nature',on?'关闭环境声':'开启环境声',on?'volume':'mute');
+    syncAmbience(on);
+  };
   $('duration').textContent=$('total').textContent=clock(duration);
   $('time').max=duration;
-  if(entryIndex>0){
+  if(entryIndex>=0){
     const entry=chapters[entryIndex];
     $('fromNode').hidden=false;
     $('fromNode').querySelector('span').textContent=entry.date+'　从「'+entry.title+'」看起';
@@ -311,7 +343,7 @@
       const dialog=$(button.dataset.open);
       dialog.showModal();
       dialog.scrollTop=0;
-      const current=screen==='cover'?entryIndex:locate(playhead).chapter;
+      const current=screen==='cover'?(entryIndex>=0?entryIndex:chapters.findIndex(c=>c.id===journey.scene)):locate(playhead).chapter;
       if(current>=0 && (dialog.id==='chapters' || (dialog.id==='sources' && screen!=='end'))){
         const entry=$(dialog.id==='chapters'?'entries':'extracts').children[current];
         const offset=dialog.id==='chapters'?Math.max(80,(dialog.clientHeight-entry.offsetHeight)/2):80;
@@ -333,6 +365,7 @@
   $('toggle').onclick=()=>setPlaying(!playing);
   $('next').onclick=()=>seek((locate(playhead).chapter+1)*length);
   $('reset').onclick=resetCamera;
+  $('clean').onclick=()=>clean(!enabled('clean'));
   $('camera').onclick=()=>cameraMode(!view.follow);
   $('time').onpointerdown=()=>{scrubbing=true;syncAudio();wake();};
   $('time').oninput=e=>seek(+e.target.value);
@@ -380,6 +413,13 @@
     return Math.max(1,Math.hypot(p.x-q.x,p.y-q.y));
   }
   function adjust(factor=1) {
+    if(screen==='cover'){
+      if(journey.traveling)return;
+      view.yaw=clamp(view.yaw,-36,36);
+      view.pitch=clamp(view.pitch,-12,12);
+      view.zoom=clamp(view.zoom*factor,.72,1.4);
+      dirty=true;return;
+    }
     view.zoom=clamp(view.zoom*factor,.61,1.53);
     view.pitch=clamp(view.pitch,-22,47);
     const limit={market:58,hall:40,audience:40,camp:73}[currentStage];
@@ -397,7 +437,7 @@
   };
   canvas.onpointermove=e=>{
     const point=fingers.get(e.pointerId);
-    if (!point)return;
+    if(!point || screen==='cover' && journey.traveling)return;
     const dx=e.clientX-point.x,dy=e.clientY-point.y;
     const before=fingers.size===2?distance():null;
     if(dx || dy)downTime=0;
@@ -410,7 +450,10 @@
     }
   };
   canvas.onpointerup=e=>{
-    if(downTime && performance.now()-downTime<450 && screen==='film' && e.pointerType==='mouse')setPlaying(!playing);
+    if(downTime && performance.now()-downTime<450){
+      if(enabled('clean'))clean(false);
+      else if(screen==='film' && e.pointerType==='mouse')setPlaying(!playing);
+    }
     fingers.delete(e.pointerId);
     downTime=0;
   };
@@ -424,12 +467,23 @@
   document.addEventListener('keydown',e=>{
     if(hold || e.metaKey || e.altKey || e.ctrlKey)return;
     wake();
+    if(screen!=='end' && e.code==='KeyH' && !e.repeat){clean(!enabled('clean'));return;}
     if(e.key==='Escape'){
+      if(enabled('clean')){clean(false);return;}
       if(!$('mix').hidden){mix(false);$('audio').focus();}
       else if(!$('reset').hidden)resetCamera();
-      else if(screen!=='cover')cover();
+      else if(screen!=='cover'){cover();return;}
     }
-    if(screen!=='film' || e.target.tagName==='INPUT')return;
+    if(e.target.tagName==='INPUT')return;
+    if(screen==='cover'){
+      if(e.key==='ArrowRight')journey.step(1);
+      if(e.key==='ArrowLeft')journey.step(-1);
+      if(e.key==='+' || e.key==='=')adjust(.84);
+      if(e.key==='-')adjust(1.19);
+      if(e.key==='Escape')resetCamera();
+      return;
+    }
+    if(screen!=='film')return;
     if(e.code==='Space' && !e.target.closest('button,a')){
       e.preventDefault();setPlaying(!playing);
     }
@@ -443,7 +497,7 @@
     e.preventDefault();setPlaying(false);
     showMessage('三维画面暂时中断，正在恢复');
   });
-  canvas.addEventListener('webglcontextrestored',()=>{resize();dirty=true;});
+  canvas.addEventListener('webglcontextrestored',()=>{finish?.dispose();resize();dirty=true;});
   resize();
   cover();
   draw();

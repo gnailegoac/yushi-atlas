@@ -14,6 +14,96 @@
     return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   }
 
+  // The workshop uses batched geometry. Project the surface grain in local
+  // space so it follows a moving instrument without a UV seam at every join.
+  window.finishGalileoSet=(scene,noise)=>{
+    scene.traverse(object=>{
+      const mat=object.material;
+      if(!mat?.isMeshStandardMaterial)return;
+      const finish=mat.userData.finish || (mat.metalness>.45?'iron':'mixed');
+      mat.customProgramCacheKey=()=>'padua-v2-'+finish;
+      mat.onBeforeCompile=shader=>{
+        shader.uniforms.speckle={value:noise};
+        shader.vertexShader='varying vec3 modelPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\n modelPoint=position;');
+        shader.fragmentShader=`
+          varying vec3 modelPoint;
+          uniform sampler2D speckle;
+          float grain(vec2 uv){
+            return dot(texture2D(speckle,uv)-.5,vec4(.72,.51,.26,.17));
+          }
+        `+shader.fragmentShader
+        .replace('#include <color_fragment>',`
+          #include <color_fragment>
+          vec3 P=modelPoint;
+          vec2 uv=P.xz+P.y*vec2(.635,.941);
+          vec4 pits=texture2D(speckle,uv*3.9);
+          float grit=dot(pits-.5,vec4(.54,.43,.37,.41));
+          float clouds=grain(uv*.22);
+          vec3 C=diffuseColor.rgb;
+          // The timber stock and red leather are stained in separate baths.
+          float timber=step(C.g,C.r*.35)*step(C.b,C.g*.64)*step(.031,C.r)*step(C.r,.43);
+          float varnish=step(C.g,C.r*.083)*step(.13,C.r);
+          float g=grain(vec2(uv.x*.09,uv.y*1.14+.05*clouds));
+          float veins=sin(uv.y*327.+16.*g+6.*clouds);
+          float wood=clamp(timber-varnish,0.,1.);
+          float brass=0.;
+          #ifdef PADUA_BRASS
+            brass=1.;wood=0.;
+          #endif
+          #ifdef PADUA_IRON
+            brass=1.;
+          #endif
+          #ifdef PADUA_MIXED
+            brass=step(.5,C.r)*step(.151,C.g)*step(C.g,.492)*step(C.b,.169);
+          #endif
+          float mottle=1.+.39*clouds+.22*grit;
+          #ifdef PADUA_STONE
+            mottle+=.22*grain(uv*1.29);
+          #endif
+          float worn=clamp(mottle-.095*varnish,.48,1.4);
+          float oak=.87+.115*veins+.28*g+.125*grit;
+          diffuseColor.rgb*=mix(worn,oak,wood);
+          // Texture on the near objects fades naturally through mip levels.
+          float etch=smoothstep(.12,.31,grit)*brass;
+        `)
+        .replace('#include <roughnessmap_fragment>',`
+          #include <roughnessmap_fragment>
+          roughnessFactor=clamp(mix(roughnessFactor-.105*wood,.283+.17*etch,brass)+.14*grit,.17,1.);
+        `)
+        .replace('#include <metalnessmap_fragment>',`
+          #include <metalnessmap_fragment>
+          metalnessFactor=mix(metalnessFactor,.64,brass);
+        `)
+        .replace('#include <normal_fragment_maps>',`
+          #include <normal_fragment_maps>
+          normal=normalize(normal+(pits.rgb-.5)*mix(.092,.039,brass));
+        `)
+        .replace('#include <opaque_fragment>',`
+          // Warm window reflections, a cool sky and a dark horizon give the
+          // polished steel and lathed brass an environment even inside the loggia.
+          vec3 E=normalize(vViewPosition);
+          vec3 R=inverseTransformDirection(reflect(-E,normal),viewMatrix);
+          float rim=pow(1.-clamp(dot(E,normal),0.,1.),3.);
+          float daylight=smoothstep(-.1,.52,R.y);
+          float arch=smoothstep(.08,.14,R.y)*(1.-smoothstep(.69,.8,R.y));
+          float windowLight=arch*smoothstep(.23,.55,-R.z)*
+            smoothstep(.21,.32,abs(sin(8.*R.x)));
+          vec3 reflection=mix(vec3(.12,.045,.023),vec3(.32,.52,.79),daylight);
+          reflection+=vec3(1.28,1.01,.67)*windowLight;
+          reflection*=.81+.23*grit;
+          #ifdef PADUA_IRON
+            outgoingLight+=reflection*(.109+.425*rim)+vec3(.024,.02,.014)*grit;
+          #else
+            outgoingLight+=brass*sqrt(max(C,vec3(0.)))*reflection*(.31+.6*rim);
+          #endif
+          #include <opaque_fragment>
+        `);
+      };
+      mat.defines={...mat.defines,['PADUA_'+finish.toUpperCase()]:1};
+    });
+  };
+
   // One indexed mesh per finish. The surface of revolution also works
   // around arbitrary axes, e.g. the tube and its concentric ornaments.
   function batch(){
@@ -127,6 +217,18 @@
       for(const [x,y,size] of [[-.35,.43,.18],[.49,-.34,.066]]){
         const p=(u,v)=>at(t+d*.00062,(x+u*size)*r,(y+v*size)*r);
         glints.face(0xcbe4ef,p(-1,0),p(.1,.69),p(.91,.34),p(-.19,-.38));
+      }
+    }
+    // Fine longitudinal seams in the leather sleeve and chasing at each end.
+    for(const sign of [-1,1]){
+      for(const angle of [-.55,.55]){
+        const edge=t=>at(t,sign*.0422*cos(angle),.0422*sin(angle));
+        body.rod(0x591f14,edge(.184),edge(.847),.0011,4);
+      }
+      for(let j=0;j<38;j++){
+        const a=.24+j*.014;
+        const edge=t=>at(t,sign*.0421,-.0008);
+        metal.rod(0xd89f4d,edge(a),edge(a+.006),.00063,4);
       }
     }
     const center=at(.51), z=center[2], y=center[1];
@@ -299,7 +401,9 @@
       }
     }
     body.box(ruby,x,1.015,.449,.017,.002,.094);
-    page.paint(room,{map:manuscript(),roughness:.89});
+    const leaf=page.paint(room,{map:manuscript(),roughness:.89});
+    leaf.castShadow=false;
+    leaf.receiveShadow=false;
     for(const [i,tint] of [wine,0x224e4b].entries()){
       const X=-.765+i*.043,Y=1+i*.084,Z=-.289+i*.017,W=.451-.052*i;
       for(const dy of [.005,.079])body.box(tint,X,Y+dy,Z,W,.01,.352);
@@ -352,7 +456,7 @@
     metal.turn(gold,x,1.016,z,[[0,.013],[.012,.013],[.017,.009,rim],[.019,0]],12);
   }
 
-  const candleX=-.45,candleZ=.223;
+  const candleX=-.666,candleZ=.336;
   function candlestick(body,metal){
     const x=candleX,z=candleZ;
     metal.turn(bronze,x,1,z,[[0,0],[0,.109],[.011,.121,gold],[.026,.114],[.036,.098],
@@ -373,8 +477,18 @@
       [.043,.009,0xfff7ac],[.074,.001,0xff9c39]],16);
     const flame=fire.paint(room,{},true);
     flame.position.set(x,1.407,z);
-    const glow=new T.PointLight(0xffbb66,2.3,3.5,1.72);
+    const glow=new T.PointLight(0xffae56,2.3,3.5,1.82);
     glow.position.set(x,1.449,z);
+    // The wick is fixed. Only brightness changes, so the six faces need one
+    // render per cut. Keep the wax itself outside the shadow near plane.
+    glow.castShadow=true;
+    glow.shadow.mapSize.set(256,256);
+    glow.shadow.camera.near=.098;
+    glow.shadow.camera.far=3.5;
+    glow.shadow.camera.updateProjectionMatrix();
+    glow.shadow.autoUpdate=false;
+    glow.shadow.needsUpdate=true;
+    glow.shadow.normalBias=.0018;glow.shadow.bias=-.0034;
     const halo=new Uint8Array(64*64*4);
     for(let i=0;i<4096;i++){
       const d=Math.hypot((i%64)-31.5,Math.floor(i/64)-31.5)/32;
@@ -387,8 +501,8 @@
     room.add(glow,sprite);
     return t=>{
       const flicker=1+.051*sin(11.2*t)+.042*sin(15.13*t)+.029*cos(31*t);
-      glow.intensity=2.5*flicker;
-      sprite.scale.setScalar(.497*flicker);
+      glow.intensity=2.9*flicker;
+      sprite.scale.setScalar(.64*flicker);
       flame.rotation.z=.14*sin(4.34*t)+.082*cos(12*t);
       flame.scale.y=flicker;
     };
@@ -429,12 +543,22 @@
   // Keep the roofline beneath the optical axis. Beyond the parapet the
   // houses recede in broken rings, with a separate unlit batch for windows.
   function skyline(room){
-    const city=batch(),lights=batch(),random=randomNumbers(1545);
+    const city=batch(),lights=batch(),random=randomNumbers(1545),flares=[];
     const plaster=[0xc2977c,0xd4aa7d,0xa1796a,0xb78464,0x997474], stone=0xc8a087;
     const roof=[0x804137,0x93492c,0x713735,0x995343];
     function windowGlass(p,x,y,w,h,lit){
-      const batch=lit?lights:city, color=lit?(random()<.33?0xffce89:0xe0944f):0x1c222f;
-      batch.face(color,p(x-w,y),p(x+w,y),p(x+w,y+h),p(x-w,y+h));
+      const batch=lit?lights:city, color=lit?(random()<.42?0xffdfa3:0xf69340):0x14161b;
+      const loc=p(x,y+h/2);
+      // Deep window surrounds and thin cross-mullions in the glass.
+      const frame=0x402e27;
+      for(const d of [-1,1])city.rod(frame,p(x+d*w,y),p(x+d*w,y+h),.045,4);
+      city.rod(stone,p(x-w-.071,y),p(x+w+.071,y),.064,5);
+      for(const d of [-1,1]){
+        const a=x+.021*d,b=x+(w-.021)*d;
+        batch.face(color,p(a,y),p(b,y),p(b,y+h*.61),p(a,y+h*.61));
+        batch.face(color,p(a,y+h*.642),p(b,y+h*.642),p(b,y+h),p(a,y+h));
+      }
+      if(lit)flares.push(loc[0]*.977,loc[1],loc[2]*.977);
       if(w>.22){
         for(let k=0;k<5;k++){
           const q=i=>p(x+w*cos(i*PI/5),y+h+w*sin(i*PI/5));
@@ -449,10 +573,19 @@
       for(const s of [-1,1]){
         const u=x-w*.5-.13,v=x+w*.5+.13,k=z+s*(d*.5+.18);
         city.face(tile,[u,y,k],[v,y,k],[v,ridge,z],[u,ridge,z]);
+        if(Math.hypot(x,z)<32){
+          for(let j=0;j<13;j++){
+            const a=mix(u,v,j/13);
+            city.rod(0x582f29,[a,y,k],[a,ridge,z],.038,4);
+          }
+          city.rod(0xd49a76,[u,ridge,z],[v,ridge,z],.082,5);
+        }
         const a=x+s*w*.5;
         city.face(stone,[a,y,z-d*.5],[a,ridge,z],[a,y,z+d*.5]);
       }
       city.box(0x6c4338,x,y-.09,z,w+.25,.2,d+.26);
+      city.box(0xc5836d,x,y-.25,z,w+.106,.149,d+.14);
+      city.box(0xb29381,x,y-2.561,z,w+.142,.117,d+.141);
       if(random()>.57){
         city.box(0xa37362,x+w*.24,ridge-.26,z-.51,.49,1.8,.55);
         city.box(stone,x+w*.24,ridge+.53,z-.51,.65,.21,.71);
@@ -481,6 +614,8 @@
             windowGlass(front,.868*i,y+.02,.304,1.18,true);
             const [a,b,c]=front(.868*i-.4,y+.8);
             city.box(stone,a,b,c,.15,1.97,.15);
+            city.box(stone,a,b+.75,c,.23,.184,.23);
+            city.box(stone,a,b-.72,c,.227,.175,.227);
           }
         }
         const u=x+d*1.68;
@@ -515,12 +650,30 @@
       }
       city.turn(stone,x,y+1.03*r,z,[[0,.13*r],[.28,.145*r],[.9,.145*r],[.96,.2*r],[1.34,.04],[1.84,.024]],12);
     }
-    tower(-9,-26,3.8);tower(23,-15,2.2);tower(-28,13,1.9);tower(8,37,3.8);
+    tower(-10,-29,3.8);tower(23,-15,2.2);tower(-28,13,1.9);tower(8,37,3.8);
     dome(11,-32,2.64,3.67);dome(6.7,-29,1.33,2.26);dome(15.7,-30,1.17,2.42);
     dome(-34,-13,2,3.74);dome(21,17,1.12,3.2);
-    const distant=city.paint(room,{roughness:.95,color:0x8e9dc2});
+    const distant=city.paint(room,{roughness:.95,color:0x6b80a4});
+    distant.material.userData.finish='stone';
     distant.castShadow=distant.receiveShadow=false;
-    lights.paint(room,{color:0xe3c5a6},true);
+    lights.paint(room,{color:0xffe8bd,fog:false},true);
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(flares,3));
+    room.add(new T.Points(geo,new T.ShaderMaterial({
+      transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+      vertexShader:`
+        void main(){
+          vec4 p=modelViewMatrix*vec4(position,1.);
+          gl_Position=projectionMatrix*p;
+          gl_PointSize=clamp(2350./max(.01,-p.z),8.,165.);
+        }`,
+      fragmentShader:`
+        void main(){
+          float r=length(gl_PointCoord-.5);
+          gl_FragColor=vec4(1.,.156,.0057,.355*exp(-r*10.));
+          #include <colorspace_fragment>
+        }`
+    })));
   }
 
   // Soft contact under props keeps the scene grounded with shadows disabled.
@@ -534,7 +687,7 @@
     map.magFilter=T.LinearFilter;map.needsUpdate=true;
     const spot=(x,z,w,h,y=1.001)=>areas.face(0x000000,
       [x-w,y,z-h],[x-w,y,z+h],[x+w,y,z+h],[x+w,y,z-h],[[0,0],[0,1],[1,1],[1,0]]);
-    spot(0,.08,.274,.274);spot(-.45,.223,.204,.204);spot(.888,-.503,.14,.14);
+    spot(0,.08,.274,.274);spot(candleX,candleZ,.204,.204);spot(.888,-.503,.14,.14);
     spot(.48,-.259,.34,.34);
     spot(.54,.23,.434,.331);spot(-.765,-.29,.389,.316);
     for(const x of [-.936,.936])for(const z of [-.48,.48])spot(x,z,.218,.218,.002);
@@ -551,11 +704,11 @@
     candlestick(body,metal);
     const stone=batch();
     terrace(stone);
-    stone.paint(room,{roughness:.91});
+    stone.paint(room,{roughness:.91}).material.userData.finish='stone';
     skyline(room);
     contact(room);
     body.paint(room,{roughness:.81});
-    metal.paint(room,{roughness:.32,metalness:.41});
+    metal.paint(room,{roughness:.32,metalness:.41}).material.userData.finish='brass';
     grain.paint(room,{map:woodMap(),roughness:.63});
     glints.paint(room,{},true);
     return room;
@@ -564,6 +717,7 @@
   // The same terrace appears on the cover and in two chapters. Keep the CPU
   // geometry and drawings between cuts. Only the candle is time-dependent.
   let pattern;
+  window.galileoWorkshop={batch,skyline,woodMap,manuscript};
   window.makeObservatory=function makeObservatory(){
     if(!pattern)pattern=rooftop();
     const room=pattern.clone();

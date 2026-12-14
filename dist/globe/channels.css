@@ -30,7 +30,7 @@
 }
 .playEpisode span {display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
 .playEpisode span::before {
-  content:'';width:0;height:0;border-block:4px solid transparent;border-inline-start:6px solid currentColor;
+  content:'';width:7px;height:7px;border:1px solid currentColor;transform:rotate(45deg);background:radial-gradient(circle,currentColor 1px,transparent 1.5px);
 }
 #channelContent .playEpisode {
   width:100%;flex-wrap:wrap;gap:4px 10px;min-height:42px;padding:7px 6px;margin:1px 0 5px;border-radius:7px;

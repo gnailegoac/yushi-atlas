@@ -3,6 +3,33 @@
   const T=THREE, {sin,cos,PI}=Math, {lerp,smoothstep,clamp}=T.MathUtils;
   const V=(...p)=>new T.Vector3(...p);
 
+  // A staggered skein of river birds gives the ridges a sense of scale.
+  // The flock and both sets of wing joints are sampled from absolute time.
+  function birds(scene){
+    const geometry=new T.BufferGeometry(),count=12;
+    const points=new T.BufferAttribute(new Float32Array(count*6*3),3).setUsage(T.DynamicDrawUsage);
+    geometry.setAttribute('position',points);
+    const flock=new T.Mesh(geometry,new T.MeshBasicMaterial({color:0x28262a,side:T.DoubleSide}));
+    flock.frustumCulled=false;
+    scene.add(flock);
+    return t=>{
+      const clock=t%66;
+      for(let i=0;i<count;i++){
+        const n=Math.floor((i+1)/2),z=-37+(i%2?1:-1)*n*2.4+sin(i*2);
+        const x=-17-n*2.08+4.1*clock+.35*cos(1.33*i);
+        const y=16.1+.67*sin(t*.73+i)+n*.37+.16*cos(i*3);
+        const angle=.64*sin(7*t+i*2.31)*(.5+.5*cos(i+t*1.31))-.09;
+        for(let j=0;j<2;j++){
+          const side=j?1:-1,k=i*6+j*3;
+          points.setXYZ(k,x+.25,y,z);
+          points.setXYZ(k+1,x-.32,y,z);
+          points.setXYZ(k+2,x-.2+.14*side,y+.86*sin(angle),z+side*1.02*cos(angle));
+        }
+      }
+      points.needsUpdate=true;
+    };
+  }
+
   function harbor(scene){
     const gate=makeHanGate();
     gate.rotation.y=PI/2;
@@ -52,7 +79,7 @@
     const flight=id==='changban', council=id==='alliance', camp=id==='jiangling', night=id==='divide';
     const world=flight||council||camp
       ?createWorld(renderer,flight?'oasis':council?'hall':'camp',237)
-      :createRiver(renderer,night?'blaze':'mist');
+      :createRiver(renderer,night?'lanterns':'mist');
     const {scene}=world, updates=[];
     const wood=0x543324,bronze=0xc39558,red=0x813729,tile=0x303c47;
     const lights=[],plumes=[];
@@ -316,7 +343,7 @@
     function barge(side,x,z,speed,small=false){
       const hull=makeRiverShip({side,small,seed:updates.length+1});
       scene.add(hull);
-      if(speed>.3)world.attachWake(hull,small);
+      world.attachWake(hull,small,Math.abs(speed)>.3);
       const yaw=speed<0?PI:0;
       const phase=random()*5;
       const crew=actor(side,.52,small?.85:1.65,small?-.79:-4.3,.35);
@@ -523,7 +550,7 @@
         if(part===1){eye.set(-7+9*s,3+s*4,2-4*s);target.set(43,6.4,-26);}
         if(part===2){eye.set(-3+6*s,15+24*s,47+24*s);target.set(0,8,-32-6*s);}
       }else{
-        if(part===0){eye.set(11-s*16,17-5*s,35-s*8);target.set(-42,6,-4);}
+        if(part===0){eye.set(-3-s*14,17-6*s,47-s*8);target.set(-44,5,-5);}
         if(part===1){eye.set(-22-5*s,2.55+.81*s,4.57-s);target.set(-43,4.57,0);}
         if(part===2){eye.set(-6+4*s,3.2+4*s,z+14+3*s);target.set(-15,4,z-4);}
       }
@@ -562,6 +589,9 @@
     const cover=id==='sunset',night=id==='blaze';
     const world=createRiver(renderer,cover?'fleet':id);
     const {scene}=world, fleet=[];
+    const flight=cover||id==='fleet'||id==='dawn'?birds(scene):null;
+    const horizon=makeHorizonSails(id==='dawn'?'south':'north',cover?20:night?23:26);
+    scene.add(horizon);
     const port=id==='dawn'?harbor(scene):null;
     const rain=id==='mist'?rainfall(scene):null;
     // Anchors and speeds are in metres and seconds. State is evaluated from
@@ -570,7 +600,7 @@
       const seed=fleet.length+1;
       const hull=makeRiverShip({side,small,seed});
       scene.add(hull);
-      if(speed>.35)world.attachWake(hull,small);
+      world.attachWake(hull,small,speed>.35);
       const people=[];
       for(let i=0;i<crew;i++){
         const actor=createEnvoy({role:i%3===2?'escort':side,riding:false,seed:seed*7+i});
@@ -578,11 +608,12 @@
           [-1.23,1.65,-4.47],[1.35,1.65,-5.78],[.96,1.65,-2.22],[-1.44,1.65,2.4]
         ][i]));
         actor.rotation.y=(i%2?-.4:.4);
+        actor.scale.setScalar(.95+.079*Math.abs(cos(seed+i*1.73)));
         hull.add(actor);people.push(actor);
       }
       let flame;
       if(lightStart!==undefined){
-        flame=makeFirelight(seed);
+        flame=makeFirelight(seed,world.noise);
         flame.position.y=1.65;
         hull.add(flame);
       }
@@ -592,8 +623,8 @@
         hull.rotation.set(.014*sin(q),yaw+.012*cos(q*.62),.025*sin(q*1.32),'YXZ');
         hull.userData.animate(t);
         people.forEach((actor,i)=>{
-          actor.userData.animate(t,0,.12+.1*sin(q+i));
-          actor.rotation.y=(i%2?-.42:.4)+.26*sin(q*.4+i);
+          actor.userData.animate(t,0,.09+.26*Math.pow(.5+.5*sin(q*.81+i*2.92),3));
+          actor.rotation.y=[-.83,.65,1.73,-1.48][i]+.3*sin(q*.44+i);
         });
         if(flame)flame.userData.animate(t,smoothstep(t,lightStart,lightStart+3.2));
       }
@@ -603,10 +634,11 @@
     let lead;
     if(cover || id==='fleet'){
       const speed=cover?0:1.55, front=cover?0:16;
-      lead=add(cover?'south':'north',4,front,.53,speed,false,4);
-      for(const [x,z] of [[-18,-7],[1,-35],[29,-16],[-31,-41],[37,21],[41,-46],[-26,26]])
-        add('north',x,z,.43,speed,false,1);
-      add('south',-6,-10,.62,cover?0:1.4,true,1);
+      lead=add(cover?'south':'north',4,front,cover?2.28:.53,speed,false,4);
+      const group=cover?[[-35,3],[-20,-23],[38,-24],[-42,-43],[34,15],[59,-43],[6,-65]]:
+        [[-18,-7],[1,-35],[29,-16],[-31,-41],[37,21],[41,-46],[-26,26]];
+      for(const [x,z] of group)add('north',x,z,.45+.21*sin(x),speed,false,1);
+      add('south',cover?-13:-6,-11,.62,cover?0:1.4,true,1);
     }else if(id==='banks'){
       lead=add('south',0,19,.14,1.14,false,4);
       add('south',17,13,.14,1.18,false,2);
@@ -642,6 +674,8 @@
     const eye=V(),target=V(),arm=V();
     function pose(t,camera,view){
       fleet.forEach(ship=>ship.update(t));
+      flight?.(t);
+      horizon.position.set(1.3*sin(t*.13),.085*cos(t*.56),1.8*sin(t*.21));
       port?.userData.animate(t);
       const p=lead.position;
       const part=Math.min(2,Math.floor(t/6)),s=clamp((t-part*6)/6,0,1);
@@ -652,26 +686,26 @@
         target.set(...look).add(p);
       }
       if(cover){
-        relative([-11+1.4*sin(t*.13),3.85+.43*cos(t*.11),25+1.5*cos(t*.15)],[-1,5.46,0]);
-        shift=.175*(1-narrow);
+        relative([-11+1.83*sin(t*.11),3.4+.33*cos(t*.15),26.9+1.25*cos(t*.12)],[-.25,5.84,0]);
+        shift=.196*(1-narrow);
       }else if(id==='fleet'){
-        if(part===0)relative([-26+s*8,15-s*9,31-s*6],[0,5.1,-4]);
-        if(part===1)relative([10+s*3,2.4+s*2,-8-s*7],[0,4,-2]);
-        if(part===2)relative([-9-3*s,3.9,1-6*s],[0,2.7,-4]);
+        if(part===0)relative([-20+s*4,18-s*9,43-s*8],[1,5.3,-10]);
+        if(part===1)relative([13+s*5,1.52+s*1.59,-16-s*7],[0,4.67,-2]);
+        if(part===2)relative([-16-4*s,4.6+s*2.8,-1-11*s],[1.8,4.1,-3]);
       }else if(id==='banks'){
-        if(part===0)relative([15-7*s,6-s*3.1,17-s*6],[0,4,-5]);
-        if(part===1)relative([-4-3*s,16-4*s,5],[1,4.7,-25]);
+        if(part===0)relative([14-4*s,5-s*2.21,25-s*6],[.6,5.6,-6]);
+        if(part===1)relative([-10-5*s,22-6*s,13],[1,4.7,-25]);
         if(part===2)relative([-8+2*s,2.1+s*2,-14],[1,5.5,-48]);
       }else if(night){
-        if(part===0)relative([-9+4*s,5.3+s*1.6,-2],[0,3,-26]);
-        if(part===1){eye.set(11-s*6,2+s*1.6,6-6*s);target.set(-4,5.1,-19);}
-        if(part===2){eye.set(-13+s*17,6+s*9,5+s*5);target.set(-1,5.4,-21);}
+        if(part===0)relative([-10+4*s,4.3+s*1.4,-2],[0,3.4,-26]);
+        if(part===1){eye.set(12-s*6,1.6+s*1.63,10-3*s);target.set(-3,5.3,-19);}
+        if(part===2){eye.set(-18+s*14,6+s*12,8+s*15);target.set(-1,5.7,-21);}
       }else if(rain){
         if(part===0)relative([17-5*s,3.2,18-5*s],[0,4,0]);
-        if(part===1)relative([-6.7-.77*s,3.36+.2*s,-8+6*s],[-.7,2.98,-4.2]);
+        if(part===1)relative([-9.8-1.23*s,4.13+.62*s,-13+6*s],[-.7,3.74,-3.2]);
         if(part===2)relative([3+s*7,9+s*10,25+s*7],[-2,3,-9]);
       }else{
-        if(part===0)relative([12,7+s*6,12-s*8],[-25,4,-2]);
+        if(part===0)relative([21,14+s*7,25-s*8],[-29,6,-4]);
         if(part===1)relative([-11+5*s,3.2+.6*s,-23+s],[0,5,-1]);
         if(part===2)relative([8+10*s,10+s*16,23+s*19],[0,3,-12]);
       }

@@ -154,8 +154,8 @@
   }
   function studio(scene,k,id,animate){
     const court=id==='trial',darkRoom=court||id==='dialogue',late=id==='arcetri';
-    const wall=darkRoom?0x86634d:0xd9ac78,floor=darkRoom?0x64423b:0xab6e4d;
-    const cover=court?red:late?green:0x9b3920;
+    const wall=darkRoom?0x74554f:0xd8b288,floor=darkRoom?0x583735:0x997159;
+    const cover=court?0x721a20:late?green:id==='padua'?0x1a4344:0x7b261d;
     // A loggia with deep coffers, round arches and inset stone capitals.
     k.box(floor,0,-.152,0,15,.28,17);
     for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++){
@@ -182,17 +182,41 @@
     k.box(marble,0,.601,-5.26,14,.076,.75);
     for(let i=-2;i<=2;i++){
       const x=i*3.16;
-      k.post(stone,x,1.67,-5.26,.258,3.34,.195,14);
+      k.post(stone,x,1.67,-5.26,.258,3.34,.195,24);
       for(const y of [.14,.38,3.13,3.31])k.box(marble,x,y,-5.26,.657,.16,.71);
+      for(const y of [.71,.79,2.921,2.998])k.post(marble,x,y,-5.26,y>2?.252:.29,.067,y>2?.267:.287,24);
+      for(let j=0;j<=10;j++){
+        const a=PI*j/10;
+        k.bar(0xc6a079,[x+.243*cos(a),.796,-5.26+.243*sin(a)],
+          [x+.204*cos(a),2.928,-5.26+.204*sin(a)],.015,5);
+      }
       if(i===2)continue;
       for(let j=0;j<16;j++){
         const a=PI*(j+.5)/16;
         k.box(j%2?marble:stone,x+1.58+1.53*cos(a),3.3+1.53*sin(a),-5.26,.43,.309,.79+.003*(j%2)).rotation.z=a;
+        for(const r of [1.296,1.779]){
+          const p=t=>[x+1.58+r*cos(t),3.3+r*sin(t),-4.851];
+          k.bar(j%2?stone:marble,p(PI*j/16),p(PI*(j+1)/16),.054);
+        }
       }
       if(darkRoom){
         k.box(cover,x+1.58,2.48,-5.49,2.74,4.93,.18);
         for(let j=0;j<10;j++)k.post(j%2?cover:0x752623,x+.33+j*.276,2.47,-5.31,.125,4.94,.157,8);
         for(const s of [-1,1])k.box(gold,x+1.58+s*1.128,2.48,-5.13,.039,4.6,.009);
+        // A braid follows the actual fall of the velvet over the archivolt.
+        const cord=(u,offset)=>[x+.304+2.55*u,3.661+1.123*(2*u-1)**2+offset,-5.043];
+        for(let j=0;j<24;j++){
+          const a=j/24,b=(j+1)/24;
+          for(const offset of [0,.096])k.bar(gold,cord(a,offset),cord(b,offset),.014,5);
+          if(j%2)k.bar(brass,cord(a,0),cord(a,-.113),.011,5);
+        }
+      }else{
+        k.box(marble,x+1.58,.968,-5.26,2.774,.106,.316);
+        for(let j=1;j<10;j++){
+          const X=x+.146+j*.286;
+          k.post(marble,X,.795,-5.26,.069,.31,.046,9);
+          for(const y of [.681,.897])k.post(stone,X,y,-5.26,.096,.052,.096,8);
+        }
       }
     }
     if(!darkRoom){
@@ -232,9 +256,24 @@
       k.post(wood,x,.46,z,.097,.88,.064);
       for(const y of [.062,.15,.67,.73])k.post(oak,x,y,z,.114,.052);
     }
-    k.box(cover,0,.996,0,court?3.99:.86,.012,1.448);
-    k.box(cover,0,.766,.724,court?3.99:.86,.464,.02);
-    k.box(gold,0,.57,.739,court?3.99:.86,.016,.012);
+    const cloth=court?3.99:.86;
+    k.box(cover,0,.996,0,cloth,.012,1.448);
+    k.box(cover,0,.766,.724,cloth,.464,.02);
+    k.box(gold,0,.57,.739,cloth,.016,.012);
+    for(const sign of [-1,1]){
+      for(const offset of [.023,.061,.077]){
+        const x=sign*(cloth/2-offset);
+        k.box(offset>.07?brass:gold,x,1.003,0,.004,.001,1.448);
+        k.box(gold,x,.781,.736,.004,.443,.003);
+      }
+      for(let j=0;j<27;j++){
+        const x=sign*(cloth/2-.042);
+        const z=-.67+j*.051;
+        k.box(0xc99445,x,1.003,z,.012,.0013,.012).rotation.y=PI/4;
+      }
+    }
+    for(let i=0;i<cloth*31;i++)k.bar(i%2?brass:gold,
+      [-cloth/2+(i+.5)/31,.537,.725],[-cloth/2+(i+.5)/31,.49+.015*sin(1.47*i),.725],.0036,4);
     if(!late){
       book(k,-1.196,-.312,1,.449,.41,.091,green);
       book(k,-1.154,-.309,1.091,.387,.376,.088,red);
@@ -250,6 +289,22 @@
         for(const d of [-1,1])k.box(dark,x+d*.955,.264,z,.147,.526,.416);
       }
     }
+    // Local bounced light and soft contact underneath the props are visible
+    // even in shots parallel to the tabletop where a shadow map is grazing.
+    const shade=new T.MeshBasicMaterial({map:flareTexture(),transparent:true,opacity:.87,
+      color:0x140807,depthWrite:false});
+    const plane=new T.PlaneGeometry(1,1).rotateX(-PI/2);
+    function contact(x,z,w,d){
+      const patch=new T.Mesh(plane,shade);
+      patch.scale.set(w,1,d);patch.position.set(x,1.004,z);scene.add(patch);
+    }
+    if(id==='pisa'){
+      for(const sign of [-1,1])contact(sign*.29,.127,sign<0?.66:.88,sign<0?.51:.666);
+    }
+    if(id==='padua')contact(.672,-.049,1.29,1.03);
+    if(court)contact(.826,.047,1.18,1.041);
+    if(!late){contact(-1.196,-.312,.922,.858);contact(-.835,.315,.513,.434);}
+    contact(1.261,-.313,.572,.436);
   }
 
   function leaningTower(k){
@@ -264,6 +319,15 @@
         part.post(marble,2.818*sin(a),y+1.108,2.818*cos(a),.095,1.94,.082,6);
         part.box(stone,2.82*sin(a),y+1.938,2.82*cos(a),.282,.245,.31).rotation.y=a;
         part.box(dark,2.48*sin(a),y+.919,2.48*cos(a),.42,1.34,.051).rotation.y=a;
+        if(cos(a)>.0){
+          const arc=(u,r)=>[2.82*sin(a)+cos(a)*(.367-r*cos(u)),
+            y+1.61+r*sin(u),2.82*cos(a)-sin(a)*(.367-r*cos(u))];
+          for(let n=0;n<5;n++){
+            const start=n*PI/5,end=(n+1)*PI/5;
+            part.face(n%2?marble:stone,arc(start,.271),arc(start,.39),arc(end,.39),arc(end,.271));
+          }
+          part.post(stone,2.818*sin(a),y+1.59,2.818*cos(a),.129,.132,.159,8);
+        }
       }
     }
     part.post(marble,0,15.331,0,3.122,.329,3.153,40);
@@ -283,8 +347,8 @@
       k.post(wood,X,1.021,z,r*.935,.039,r*.73,32);
       k.post(brass,X,1.049,z,r*.747,.021,r*.81,32);
       k.ring(gold,X,1.06,z,r*.79,.0057);
-      const ball=new T.Mesh(new T.SphereGeometry(r,44,32),
-        new T.MeshStandardMaterial({color:0x59616a,metalness:.53,roughness:.295}));
+      const ball=new T.Mesh(new T.SphereGeometry(r,64,40),
+        new T.MeshStandardMaterial({color:0x373b43,metalness:.66,roughness:.327}));
       ball.position.set(X,1.051+r,z);
       ball.castShadow=ball.receiveShadow=true;
       scene.add(ball);
@@ -319,6 +383,13 @@
     const globe=kit();
     for(let i=0;i<3;i++)globe.ring(gold,0,0,0,.368,.011,0,i*PI/3);
     globe.ring(brass,0,0,0,.381,.023,1.24);
+    for(let i=0;i<72;i++){
+      const a=i*TAU/72;
+      globe.bar(i%6?brass:cream,[.351*cos(a),.351*sin(a),.006],
+        [.376*cos(a),.376*sin(a),.006],i%6?.0019:.0044,4);
+    }
+    globe.bar(gold,[0,-.401,0],[0,.401,0],.008);
+    globe.bar(brass,[0,0,0],[.291,0,0],.0053);
     globe.ball(green,0,0,0,.093);
     globe.ball(cream,.291,0,0,.036);
     const armillary=globe.finish(scene);armillary.position.set(x,1.687,z);
@@ -458,16 +529,17 @@
         varying vec3 p;
         varying vec4 reflected;
         void main(){
-          vec2 q=p.xz*vec2(.85,3.2);
+          vec2 q=p.xz*vec2(.85,2.4);
           vec3 a=sin(vec3(q.x+clock*.82,q.y-clock*1.97,q.y*.76+q.x*.52-clock));
           vec3 b=sin(vec3(q.x*3.3+clock+a.y,q.y*2.13+a.z-clock*2.1,q.y*4.+a.x+clock));
-          vec3 n=normalize(vec3(.056*(a.x+b.x)+.023*b.z,1.,.062*(a.y+a.z)+.043*(b.y+b.z)));
+          vec2 chop=sin(vec2(q.x*6.+4.*b.z-clock*3.4,q.y*5.+4.*b.y+clock*3.06));
+          vec3 n=normalize(vec3(.052*(a.x+b.x)+.029*b.z+.016*chop.x,1.,.068*(a.y+a.z)+.048*(b.y+b.z)+.031*chop.y));
           vec3 view=normalize(cameraPosition-p);
           vec2 st=.5+.5*reflected.xy/reflected.w;
           vec3 reflectedColor=texture2D(mirror,clamp(st+n.xz*vec2(.046,.18),.006,.994)).rgb;
           float sun=max(0.,dot(reflect(-view,n),normalize(vec3(-.41,.28,-1.))));
-          float edge=.24+.526*pow(1.-max(0.,dot(view,n)),2.);
-          vec3 col=mix(vec3(.029,.211,.27)*(1.+n.z),reflectedColor,edge);
+          float edge=.189+.482*pow(1.-max(0.,dot(view,n)),2.);
+          vec3 col=mix(vec3(.009,.136,.161)*(1.+n.z),reflectedColor,edge);
           col+=vec3(1.,.65,.25)*(.25*pow(sun,36.)+1.83*pow(sun,670.));
           gl_FragColor=vec4(col,1.);
           #include <colorspace_fragment>
@@ -665,9 +737,9 @@
   function daylight(scene,id,animate){
     const venue=id==='venice',night=id==='trial'||id==='dialogue',autumn=id==='arcetri';
     const noon=venue||id==='padua';
-    const haze=night?0x3c2427:noon?0xffe9c7:0xf7bf8c;
+    const haze=night?0x2a212b:venue?0xedceac:noon?0xc1d7db:0xfac89c;
     scene.background=new T.Color(haze);
-    scene.fog=new T.FogExp2(haze,venue?.0053:night?.038:.0195);
+    scene.fog=new T.FogExp2(haze,venue?.0078:night?.057:.0215);
     const skyMat=new T.ShaderMaterial({
       uniforms:{time:{value:0},top:{value:new T.Color(noon?0x326f9e:0x595e8b)},base:{value:new T.Color(haze)}},
       side:T.BackSide,depthWrite:false,
@@ -683,7 +755,7 @@
         uniform float time;
         void main(){
           vec3 d=normalize(ray);
-          float f=smoothstep(-.16,.86,d.y);
+          float f=smoothstep(-.059,.517,d.y);
           float sun=max(0.,dot(d,normalize(vec3(-.41,.28,-1.))));
           vec2 p=d.xz*3.3/(.12+abs(d.y))+vec2(time*.077,0.);
           float a=.5*sin(p.x+.95*cos(p.y*1.9))+.35*cos(1.7*p.y+p.x*.3)+.13*sin(p.y*6.-p.x*4.);
@@ -694,11 +766,11 @@
     });
     const sky=new T.Mesh(new T.SphereGeometry(310,28,18),skyMat);
     sky.frustumCulled=false;sky.renderOrder=-12;scene.add(sky);
-    const main=new T.DirectionalLight(noon?0xffe0a7:0xffc085,night?1.18:3.04);
-    const fill=new T.DirectionalLight(0xb1ccff,night?.37:.55);
-    const hemi=new T.HemisphereLight(night?0x9fadc6:0xffeddf,autumn?0xad7153:0x916a62,night?.7:1.38);
+    const main=new T.DirectionalLight(noon?0xffe0a7:0xffb36a,night?.72:3.66);
+    const fill=new T.DirectionalLight(0xaacfff,night?.36:.51);
+    const hemi=new T.HemisphereLight(night?0x738da9:0xc2d7ed,autumn?0xad7153:0x84665d,night?.62:1.12);
     // Window light from the open colonnade, with a colder fill from the nave.
-    main.position.set(venue?-9:-4,venue?23:7,venue?4:-19);
+    main.position.set(venue?-13:-6,venue?17:7,venue?-12:-19);
     fill.position.set(6,8,9);
     main.castShadow=!venue;
     if(!venue){
@@ -708,6 +780,12 @@
       main.shadow.bias=-.00051;main.shadow.normalBias=.009;
     }
     scene.add(main,fill,hemi);
+    if(night){
+      const shaft=new T.SpotLight(0xffdb9e,id==='trial'?71:37,12,.475,.76,1.84);
+      shaft.position.set(-3.26,4.916,1.05);
+      shaft.target.position.set(.18,1.18,id==='trial'?-.95:.082);
+      scene.add(shaft,shaft.target);
+    }
     const dust=new Float32Array(432*3);
     for(let i=0;i<dust.length;i+=3){
       dust[i]=5.7*sin(i*4.167);dust[i+1]=2.5+2.451*sin(i*9.013);dust[i+2]=4.43*cos(i*3.385);
@@ -715,13 +793,13 @@
     const grains=new T.BufferGeometry();
     grains.setAttribute('position',new T.BufferAttribute(dust,3));
     const specks=new T.Points(grains,new T.PointsMaterial({
-      size:.009,transparent:true,opacity:.42,color:0xffdf9a,depthWrite:false,blending:T.AdditiveBlending
+      size:.006,transparent:true,opacity:.27,color:0xffdf9a,depthWrite:false,blending:T.AdditiveBlending
     }));
     if(!venue)scene.add(specks);
     else {grains.dispose();specks.material.dispose();}
     animate.push(t=>{
       skyMat.uniforms.time.value=t;
-      main.position.x=(venue?-9:-4)+1.42*sin(.18*t);
+      main.position.x=(venue?-13:-6)+.43*sin(.18*t);
       specks.position.set(.434*sin(.31*t),.38*cos(.67*t),.28*sin(.221*t));
       specks.rotation.y=.052*t;
     });
@@ -744,12 +822,12 @@
     function frame(part,s,follow,aim){
       if(id==='pisa'){
         if(follow)aim([.22,1.54,1.42],[0,1.32,-.07]);
-        else if(part===0)aim([.456-.934*s,1.344+.213*s,1.448-.219*s],[0,1.23,.119]);
-        else if(part===1)aim([-1.413+1.46*s,2.09-.347*s,2.13+1.62*s],[0,1.265,-.088]);
-        else aim([-.815+.555*s,1.98+.13*s,1.903-2.61*s],[-5.93,3.142,-27]);
+        else if(part===0)aim([.512-.948*s,1.364+.178*s,1.523-.208*s],[.05,1.235,.119]);
+        else if(part===1)aim([-1.276+1.037*s,1.935-.361*s,2.081+1.296*s],[0,1.312,-.088]);
+        else aim([-.696+.423*s,1.992+.13*s,1.873-2.36*s],[-5.93,4.43,-27]);
       }else if(id==='padua'){
         if(follow)aim([-.231,1.987,.744],[-.21,1.035,.058]);
-        else if(part===0)aim([2.28-2.694*s,2.24-.37*s,5.17-1.347*s],[0,1.34,-.3]);
+        else if(part===0)aim([1.935-2.091*s,2.08-.377*s,4.727-1.158*s],[0,1.446,-.24]);
         else if(part===1)aim([-.527+.573*s,2.173-.283*s,.58],[-.253,1.041,.067]);
         else aim([1.493-.84*s,1.94-.511*s,1.673-.251*s],[.612,1.632,-.078]);
       }else if(id==='venice'){
@@ -766,7 +844,7 @@
         else aim([1.416-.891*s,1.88-.231*s,.925+.576*s],[.738-.342*s,1.451-.115*s,-.018]);
       }else if(id==='trial'){
         if(follow)aim([-.779,1.643,1.748],[0,1.32,-.45]);
-        else if(part===0)aim([-1.963+2.145*s,1.417+.37*s,6.075-1.834*s],[0,1.763,-1.285]);
+        else if(part===0)aim([-1.963+2.145*s,1.383+.277*s,6.075-2.378*s],[0,1.727,-1.285]);
         else if(part===1)aim([1.747-1.094*s,2.52-.621*s,2.319-.427*s],[0,1.19,-.1]);
         else aim([-.352+.665*s,1.875+.366*s,.894-.528*s],[0,1.061,.118]);
       }else{
@@ -783,7 +861,7 @@
           aim([-.04+1.12*q,1.533+.407*q,2.375+.333*q],[.077+.492*q,1.313,.181]);
         }
       }
-      return 40;
+      return id==='pisa'&&part===2&&!follow?45:40;
     }
     return {animate(t){for(const update of updates)update(t);},frame};
   };

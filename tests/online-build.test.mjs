@@ -19,6 +19,19 @@ test('cold links request channel data only for enabled channels or after first u
   assert.doesNotMatch(html,/\.mp3|ATLAS_AUDIO/);
   assert.match(player,/src="\.\/score\.js\?v=[a-f0-9]+"/);
   assert.match(player,/href="\.\/style\.css\?v=[a-f0-9]+"/);
+  const sets=JSON.parse(player.match(/const sets=(\{[^\n]+\});/)[1]);
+  assert.deepEqual(Object.keys(sets).sort(),['chibi','galileo','zhang-qian']);
+  assert.doesNotMatch(player,/<script defer src="\.\/(?:actors|world|planets|ships|player)\.js/);
+  for(const [id,set] of Object.entries(sets)){
+    assert.match(set,/^\.\/[a-z-]+-[a-f0-9]{16}\.js$/);
+    const js=readFileSync(path.join(dir,'experiences',set),'utf8');
+    assert.ok(gzipSync(js).length<95_000,id+' set size');
+    assert.ok(js.includes('window.setupJourney=') && js.includes('window.createFilmFinish='));
+    assert.equal(js.includes('window.createRiverJourney='),id==='chibi');
+    assert.equal(js.includes('window.createSilkJourney='),id==='zhang-qian');
+    assert.equal(js.includes('window.createStarJourney='),id==='galileo');
+    compileFunction(js);
+  }
   const readAsset=name=>readFileSync(path.join(dir,'boot',name));
   const payload=measurePayload(dir);
   assert.throws(()=>measurePayload(dir,[0]),/Unsupported year/);

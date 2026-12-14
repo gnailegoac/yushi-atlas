@@ -164,3 +164,38 @@ test(film.id+' sets contain animated 3D objects and a movable, deterministic cam
   }
 });
 }
+
+for(const film of env.atlasEpisodes){
+  test(film.id+' has independent, reversible 3D sightseeing and linked sources',()=>{
+    const T=env.THREE, route=env.journeyChart[film.id];
+    assert.equal(route.stops.length,3);
+    assert.equal(route.drawings.length,route.stops.length);
+    for(const [name,key,description] of route.stops){
+      assert.ok(name && description);
+      assert.ok(film.chapters.some(c=>c.id===key && c.quote),key);
+    }
+    const renderer={getPixelRatio:()=>1,capabilities:{maxTextureSize:2048}};
+    const world=route.create(renderer);
+    const camera=new T.PerspectiveCamera(40,16/9,.07,550);
+    function pose(step,phase=.35,yaw=0,zoom=1){
+      world.pose(1.5,camera,{step,phase,yaw,pitch:0,zoom,advancing:false});
+      camera.updateMatrixWorld();
+      world.scene.updateMatrixWorld();
+      const state=[...camera.matrixWorld.elements,...camera.projectionMatrix.elements];
+      for(let i=0;i<3;i++)state.push(...world.anchor(i).toArray());
+      assert.ok(state.every(Number.isFinite));
+      return state;
+    }
+    for(const aspect of [16/9,390/844]){
+      camera.aspect=aspect;
+      const start=pose(0);
+      for(let step=0;step<=2;step+=.25)pose(step,step/2,step*10-10,.89);
+      assert.notDeepEqual(start,pose(1));
+      assert.notDeepEqual(pose(2),pose(1));
+      assert.notDeepEqual(pose(1),pose(1,.35,15,.86));
+      assert.deepEqual(start,pose(0));
+    }
+    world.dispose();
+    assert.equal(world.scene.children.length,0);
+  });
+}

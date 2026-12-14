@@ -39,6 +39,7 @@
     }
     return texture(noise,256,256);
   }
+  window.galileoNoise=grain;
 
   // Rasterize impacts once on a longitude/latitude grid. Red carries signed
   // elevation; green records the albedo of the rim and excavated material.
@@ -110,19 +111,21 @@
 
   const vertexShader=`
     varying vec2 st;
-    varying vec3 sphere,eye;
+    varying vec3 sphere,eye,worldPoint;
     void main() {
       st=uv;
       sphere=normal;
       vec4 p=modelViewMatrix*vec4(position,1.);
       eye=-p.xyz;
+      worldPoint=(modelMatrix*vec4(position,1.)).xyz;
       gl_Position=projectionMatrix*p;
     }`;
   const common=`
     varying vec2 st;
-    varying vec3 sphere,eye;
+    varying vec3 sphere,eye,worldPoint;
     uniform sampler2D grain;
     uniform mat3 normalMatrix;
+    uniform vec3 sunlight;
     vec4 field(vec2 p) {return texture2D(grain,p)-.5;}
     float cloud(vec4 f) {return dot(f,vec4(.74,.46,.27,.18));}
     float oval(vec2 p,vec2 center,vec2 size) {
@@ -136,6 +139,8 @@
 
   const jupiter=common+`
     const float turn=6.2831853;
+    uniform vec4 moons[4];
+    uniform float days;
     // Twist the band coordinates around a planetographic oval while
     // preserving their continuity at the back meridian.
     vec2 swirl(vec2 p,vec2 center,vec2 size,float spin) {
@@ -152,9 +157,9 @@
     void main() {
       vec3 n=normalize(sphere);
       vec3 N=normalize(normalMatrix*n);
-      vec3 L=normalize(mat3(viewMatrix)*vec3(-.47,.37,.96));
+      vec3 L=normalize(mat3(viewMatrix)*sunlight);
       vec2 p=vec2((st.x-.5)*turn,n.y);
-      vec4 eddy=field(st*vec2(17.,10.));
+      vec4 eddy=field(st*vec2(17.,10.)+vec2(.0012*days*sin(13.*n.y),0.));
       vec4 wake=field(st*vec2(5.,3.)+.037*eddy.ba);
       vec2 redSpot=vec2(.18,-.37);
       vec2 q=p+vec2(.028,.008)*wake.rg+.003*eddy.rg;
@@ -167,7 +172,7 @@
       q=swirl(q,vec2(.56,-.57),vec2(.088,.036),-4.1);
 
       // Differential rotation stretches successively smaller eddies.
-      vec2 uv=vec2(q.x/turn,q.y*.53);
+      vec2 uv=vec2(q.x/turn+days*.00019*sin(q.y*14.),q.y*.53);
       vec4 drift=field(uv);
       uv+=vec2(.035,.016)*vec2(cloud(drift),cloud(drift.gbar));
       vec4 f=field(uv*vec2(2.,1.5));
@@ -184,7 +189,7 @@
       float graininess=cloud(field(uv*vec2(21.,17.)));
       float filament=.174*waves+.141*ripples+.068*graininess+.021*eddy.g;
       float curls=sin(125.*y+7.*waves+2.*f.r);
-      vec3 ivory=vec3(.965,.928,.844)+filament*.78;
+      vec3 ivory=vec3(.921,.89,.797)+filament*.89;
       vec3 ochre=mix(vec3(.61,.365,.244),vec3(.86,.63,.441),.51+.48*waves);
       ochre+=filament+.045*curls+.116*smoothstep(.12,.55,ripples+waves);
       vec3 color=mix(ivory,ochre,clamp(tinted*(.95+.33*waves),0.,1.));
@@ -209,9 +214,20 @@
       color=mix(color,ivory,.84*(1.-smoothstep(.38,1.47,whiteSpots+filament)));
       float mu=max(0.,dot(N,normalize(eye)));
       float direct=max(0.,dot(N,L));
-      color*=.18+.91*pow(direct,.54);
+      // Trace a ray toward the Sun through each moon's actual 3-D position.
+      // Occlusion vanishes on the far side, as does the soft penumbra.
+      float visibility=1.;
+      for(int i=0;i<4;i++){
+        vec3 ray=moons[i].xyz-worldPoint;
+        float dist=dot(ray,sunlight);
+        float shadow=length(ray-dist*sunlight);
+        float radius=moons[i].w;
+        float edge=.004+max(0.,dist)*.0035;
+        visibility*=1.-.948*step(.0,dist)*(1.-smoothstep(radius-edge,radius+edge,shadow));
+      }
+      color*=.065+visibility*.979*pow(direct,.534);
       color*=.76+.24*sqrt(mu);
-      color+=vec3(.36,.53,.70)*pow(1.-min(mu,1.),4.)*(.24+.65*direct);
+      color+=vec3(.45,.627,.81)*pow(1.-min(mu,1.),4.)*(.113+.79*direct);
       outputColor(color);
     }`;
 
@@ -236,7 +252,7 @@
     void main() {
       vec3 n=normalize(sphere);
       vec3 N=normalize(normalMatrix*n);
-      vec3 L=normalize(mat3(viewMatrix)*vec3(-.88,.33,.305));
+      vec3 L=normalize(mat3(viewMatrix)*sunlight);
       vec3 east=normalize(normalMatrix*vec3(n.z,0.,-n.x));
       vec3 north=cross(N,east);
       float polar=max(.14,length(n.xz));
@@ -270,14 +286,57 @@
         float rise=(heightAt(tc+ray*distanceToSample)-elevation)*rugged;
         blocked=max(blocked,smoothstep(.01,.26,rise/distanceToSample-base));
       }
-      float edge=smoothstep(-.052,.079,base+elevation*.009);
-      float diffuse=pow(direct,.51)*edge*(1.-.73*blocked);
-      float value=.84-.345*sea+.20*cloud(mottling)+.15*cloud(ground)+.13*cloud(dust)+.10*cloud(rock)+.09*cloud(gravel);
+      // Near sunrise high points can still see the solar disc while the
+      // lowland is below the horizon. The sun moves continuously in this cut.
+      float edge=smoothstep(-.039,.058,base+.029*elevation+.014*cloud(rock));
+      float diffuse=pow(direct,.49)*edge*(1.-.885*blocked);
+      float value=.803-.304*sea+.20*cloud(mottling)+.15*cloud(ground)+.13*cloud(dust)+.10*cloud(rock)+.09*cloud(gravel);
       value+=.21*albedo*rugged+.26*max(0.,albedo);
       vec3 lit=mix(vec3(1.05,1.032,.973),vec3(.985,1.,1.029),sea);
-      vec3 color=value*(lit*diffuse+vec3(.093,.112,.148)*(.8+.2*direct));
-      outputColor(color);
+      vec3 color=value*(lit*diffuse+vec3(.104,.131,.171)*(.8+.2*direct));
+      // Compress the sunlit peaks before the display pass. This keeps the
+      // impact rims visible near full phase, even on an 8-bit render target.
+      vec3 peaks=max(vec3(0.),color-.675);
+      outputColor(color-peaks+peaks/(1.+peaks*2.46));
     }`;
+
+  // The four bodies share lighting and projected shadows, with a different
+  // surface for each: sulfur plains, ice fractures, grooves and impact basins.
+  const satellite=common+`
+    uniform float kind;
+    void main(){
+      vec3 n=normalize(sphere),N=normalize(normalMatrix*n);
+      vec4 broad=field(st*vec2(1.,.74)),fine=field(st*vec2(5.,2.8));
+      float g=cloud(broad)+.366*cloud(fine),a=cloud(field(st*13.));
+      vec3 color;
+      if(kind<.5){
+        color=mix(vec3(.695,.33,.098),vec3(1.,.949,.643),smoothstep(-.41,.22,g));
+        color*=.383+.617*smoothstep(.01,.082,abs(g+.164));
+      }else if(kind<1.5){
+        color=mix(vec3(.85,.64,.46),vec3(.96,.938,.901),smoothstep(-.427,.14,g));
+        float crack=abs(sin(18.*n.y+4.*n.x+5.*broad.r));
+        color*=.746+.254*smoothstep(.014,.087,crack);
+      }else if(kind<2.5){
+        color=mix(vec3(.325,.29,.283),vec3(.813,.751,.673),smoothstep(-.191,.147,g));
+        color+=.088*sin(91.*n.y+11.*broad.r)+.21*a;
+      }else{
+        color=mix(vec3(.234,.216,.18),vec3(.693,.618,.511),smoothstep(-.293,.16,g));
+        color+=.44*smoothstep(.21,.37,cloud(fine))+.21*a;
+      }
+      vec3 L=normalize(mat3(viewMatrix)*sunlight);
+      float d=dot(worldPoint,sunlight);
+      vec3 ray=worldPoint-d*sunlight;
+      ray.y/=.942;
+      float lit=d<0.?smoothstep(1.793,1.867,length(ray)):1.;
+      float direct=max(0.,dot(normalize(N+.1*fine.rgb),L));
+      outputColor(color*(.078+lit*.98*pow(direct,.56)));
+    }`;
+  window.galileoSun=()=>new T.Vector3(-.72,.354,1.).normalize();
+  window.makeGalileanMoon=(i,radius,noise)=>{
+    const material=new T.ShaderMaterial({vertexShader,fragmentShader:satellite,
+      uniforms:{kind:{value:i},grain:{value:noise},sunlight:{value:window.galileoSun()}}});
+    return new T.Mesh(new T.SphereGeometry(radius,36,24),material);
+  };
 
   function limb(radius) {
     const material=new T.ShaderMaterial({
@@ -290,7 +349,8 @@
           float cosine=dot(N,normalize(eye));
           float intensity=clamp(10.*cosine*cosine,0.,1.);
           float sun=dot(N,normalize(mat3(viewMatrix)*vec3(-.47,.37,.96)));
-          gl_FragColor=vec4(.63,.78,1.,pow(intensity,4.)*(.075+.22*max(.0,sun)));
+          gl_FragColor=vec4(.362,.579,1.,pow(intensity,4.)*(.075+.22*max(.0,sun)));
+          #include <colorspace_fragment>
         }`
     });
     return new T.Mesh(new T.SphereGeometry(radius*1.055,128,64),material);
@@ -298,21 +358,48 @@
 
   window.makePlanet=(kind,radius)=>{
     const gas=kind==='jupiter';
-    const uniforms={grain:{value:grain()}};
+    const uniforms={grain:{value:grain()},sunlight:{value:gas?window.galileoSun():new T.Vector3(-.88,.33,.305)}};
+    if(gas){
+      uniforms.moons={value:Array.from({length:4},()=>new T.Vector4(0,0,0,0))};
+      uniforms.days={value:0};
+    }
     if(!gas)uniforms.relief={value:lunarRelief()};
     const surface=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:gas?jupiter:moon});
     surface.addEventListener('dispose',()=>{
-      for(const map of Object.values(uniforms))map.value.dispose();
+      uniforms.grain.value.dispose();uniforms.relief?.value.dispose();
     });
     // Shift the seam to the unseen far side so the front meridian has u=0.5.
-    const body=new T.Mesh(new T.SphereGeometry(radius,144,80,-PI/2),surface);
+    const detail=!gas && radius<3;
+    const geometry=new T.SphereGeometry(radius,detail?288:144,detail?160:80,-PI/2);
+    if(detail){
+      // Give the silhouette real relief on the lunar tracking shot. Read the
+      // same impact field as the fragment shader; don't deform the albedo alone.
+      const {position,uv}=geometry.attributes, rel=uniforms.relief.value.image;
+      const point=new T.Vector3();
+      for(let i=0;i<position.count;i++){
+        const u=(floor(uv.getX(i)*rel.width)+rel.width)%rel.width,y=min(rel.height-1,floor(uv.getY(i)*rel.height));
+        const height=(rel.data[4*(u+y*rel.width)]-128)/255;
+        point.fromBufferAttribute(position,i).multiplyScalar(1+.017*height);
+        position.setXYZ(i,point.x,point.y,point.z);
+      }
+    }
+    const body=new T.Mesh(geometry,surface);
     if(gas) {
       body.scale.y=.942;
       body.add(limb(radius));
     }
     const group=new T.Group();
     group.add(body);
-    group.userData.animate=t=>{body.rotation.y=t*(gas?.018:.007);};
+    group.userData.moons=uniforms.moons?.value;
+    if(!gas)group.userData.sun=uniforms.sunlight.value;
+    group.userData.animate=t=>{
+      body.rotation.y=t*(gas?.041:detail?.003:.00048);
+      if(gas)uniforms.days.value=t;
+      if(detail){
+        const sunrise=T.MathUtils.smoothstep(t,5.6,13.36);
+        uniforms.sunlight.value.set(-.88,.227,.118+.51*sunrise);
+      }
+    };
     return group;
   };
 })();

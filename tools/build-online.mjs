@@ -68,7 +68,53 @@ export function buildOnline(outputDir) {
   // earlier version cached. The atlas itself never requests these resources.
   const films=path.join(outputDir,'experiences');
   mkdirSync(films,{recursive:true});
-  const player=read('experiences/index.html').replace(/(src|href)="\.\/([\w.-]+\.(?:js|css))"/g,(_,attr,file)=>{
+  const byFilm={
+    'zhang-qian':['actors','architecture','silk-road','zhang-qian','silk-journey'],
+    chibi:['actors','architecture','ships','river','firelight','chibi','river-journey'],
+    galileo:['observatory','planets','studies','galileo','star-journey']
+  };
+  const shared=new Set(['world','stories','sound','journeys','cinema','player']);
+  const ordered=[];
+  const shellHTML=read('experiences/index.html').replace(/  <script defer src="\.\/([\w.-]+)\.js"><\/script>\n/g,(tag,name)=>{
+    if (name==='three.min'||name==='score')return tag;
+    if(!shared.has(name) && !Object.values(byFilm).some(parts=>parts.includes(name)))throw Error('Unassigned set script '+name);
+    ordered.push(name);
+    return '';
+  });
+  const scenes={};
+  for (const [id,parts] of Object.entries(byFilm)) {
+    const modules=ordered.filter(name=>shared.has(name)||parts.includes(name));
+    if (modules.length!==shared.size+parts.length)throw Error('Missing set scripts for '+id);
+    const code=modules.map(name=>read('experiences/'+name+'.js')).join('\n;\n');
+    const hash=createHash('sha256').update(code).digest('hex').slice(0,16);
+    const file=id+'-'+hash+'.js';
+    writeFileSync(path.join(films,file),code);
+    scenes[id]='./'+file;
+  }
+  // Preload only the requested set alongside Three.js. Wait for the shared
+  // deferred libraries and the document before initializing the viewer.
+  const bootstrap=`<script>
+    (()=>{
+      const sets=${JSON.stringify(scenes)};
+      const key=new URLSearchParams(location.search).get('event');
+      const src=Object.prototype.hasOwnProperty.call(sets,key)?sets[key]:sets['zhang-qian'];
+      const hint=document.createElement('link');
+      hint.rel='preload';hint.as='script';hint.href=src;
+      document.head.append(hint);
+      document.addEventListener('DOMContentLoaded',()=>{
+        const scene=document.createElement('script');
+        scene.src=src;
+        scene.onerror=()=>{
+          const boot=document.getElementById('boot');
+          boot.querySelector('p').textContent='场景载入中断，请检查网络。';
+          const retry=document.createElement('a');
+          retry.href=location.href;retry.textContent='重新加载';boot.append(retry);
+        };
+        document.head.append(scene);
+      },{once:true});
+    })();
+  </script>`;
+  const player=shellHTML.replace('</head>',bootstrap+'\n</head>').replace(/(src|href)="\.\/([\w.-]+\.(?:js|css))"/g,(_,attr,file)=>{
     const hash=createHash('sha256').update(read('experiences/'+file)).digest('hex').slice(0,12);
     return attr+'="./'+file+'?v='+hash+'"';
   });

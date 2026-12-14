@@ -47,9 +47,9 @@
         openExperience(film.id,films.dataset.player,nodeId);
       });
       play.dataset.episode=film.id;
-      play.title='播放《'+film.title+'》 · 3D 剧场';
+      play.title='探索《'+film.title+'》 · 3D 现场';
       play.setAttribute('aria-label',play.title);
-      play.append(el('span','','3D 剧场'));
+      play.append(el('span','','3D 现场'));
       if (detail) play.append(el('strong','',film.title));
       parent.append(play);
     }

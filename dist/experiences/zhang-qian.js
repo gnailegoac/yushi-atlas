@@ -10,10 +10,12 @@
     const world=createWorld(renderer,landscapes[id]||id,id.length*293);
     const {scene}=world, cast=[], moving=[];
     const sets={gate:'makeHanGate',camp:'makeCamp',oasis:'makeOasis',market:'makeMarket',hall:'makeHanHall',
+      pass:'makeSilkPass',river:'makeRiverVillage',
       frontier:'makeFrontier',home:'makeHanGate',secondGate:'makeHanGate',guests:'makeHanGate',
       hexi:'makeHerd',wusun:'makeWusun',audience:'makeHanHall',crossing:'makeFrontier'};
     if(sets[id]){
       const set=window[sets[id]]();
+      if(id!=='hexi')finishSilkRoadSet(set);
       scene.add(set);
       if(set.userData.animate)moving.push(set.userData.animate);
     }
@@ -149,9 +151,17 @@
       centre.copy(lead);
       switch(id){
         case 'frontier':
-          if(t<7){centre.x=-4;rig(-30+4*t,12-t,51-4.3*t,5.8-.41*t);}
-          else if(t<12)rig(130-t*3.8,4+t*.4,6.3-(t-7)*.48,1.71);
-          else rig(47-(t-12)*4.8,9+(t-12)*3,9+2.6*(t-12),1.46);
+          if(t<7){
+            // The outpost holds the left third while the riders come up
+            // the road. Ease the boom before handing off to the tracking shot.
+            const u=smoothstep(t,-1,8);
+            centre.x=-4.4+1.4*u;
+            centre.z-=8*(1-u);
+            rig(-24+24*u,7.2-4.5*u,42-22*u,4.96-2.6*u);
+            fov=37;
+          }
+          else if(t<12)rig(126-(t-7)*3.3,4.5,7.2-(t-7)*.32,1.82);
+          else rig(48-(t-12)*4.8,6+(t-12)*2.1,10+2.6*(t-12),1.74);
           break;
         case 'home':
           if(t<4.8)rig(-19+t*2.1,7+t*.85,5.9+t*.72,3.35);
@@ -195,11 +205,17 @@
           }
           break;
         case 'pass':
-          rig(-129+3*sin(t*.17),-6.6+sin(t*.18),7.1+.17*cos(.25*t),1.62);
-          shift=.217*(1-narrow);
+          // Leave the sun in the gap between the title and the standard.
+          // The vertical poster needs clear space underneath its rider.
+          rig(-139+2*sin(t*.14)+6*narrow,-4.1+.5*sin(t*.18),7.15+.18*cos(.21*t),1.65);
+          fov=36+3*narrow;
+          shift=.205*(1-narrow);
           break;
         case 'gate':
-          if(t<6)rig(-13+t*3,1+t*.5,43-t*5.9,10.8-1.42*t);
+          if(t<6){
+            const u=smoothstep(t,-.85,6.65);
+            rig(-19+24*u,2.5+2.2*u,54-42.5*u,10.65-8.67*u);
+          }
           else if(t<12)rig(49+(t-6)*8,2+(t-6)*1.45,6.8-.3*(t-6),1.69);
           else rig(-20-(t-12)*3,10+2.27*(t-12),8.8+(t-12)*1.5,1.63);
           break;
@@ -209,21 +225,21 @@
           centre.x-=.53;
           break;
         case 'escape':rig(-116+t*8.8,5+t*1.7,5.9+t*.58,1.55);break;
-        case 'oasis':rig(14-t*2.4,6-t*.78,13.4-t*.94,2.72);break;
+        case 'oasis':rig(24-t*4.3,10.6-t*1.12,19.65-t*1.51,4.15-.25*t);break;
         case 'river':
-          if(t<6)rig(70+t*6,9+t*2.7,4.45+t*.72,1.08);
+          if(t<6)rig(73+t*4.3,5.1+t*1.21,5.6+t*.63,1.21);
           else rig(134+(t-6)*2.7,12+(t-6)*3.1,7.4+(t-6)*1.45,1.29);
           centre.set(-.1,0,0);
           break;
         case 'market':
-          if(t<6)rig(-29+6.3*t,19-t*2.34,8.6-.74*t,1.16);
+          if(t<6)rig(-32+5.79*t,13-t*1.05,11.8-.96*t,1.92-.105*t);
           else if(t<12)rig(-53+5.3*(t-6),18-1.2*(t-6),3.13+.14*(t-6),1.21);
           else rig(52-4.2*(t-12),9.2+(t-12),3.56+.53*(t-12),1.19);
           centre.set(-.44,0,-.05);
           break;
         case 'snow':rig(140-t*4.5,6+t*2.8,6.25+t*1.35,1.83);break;
         case 'hall':
-          if(t<6)rig(-6+2*t,15-t,11-t*.96,1.64);
+          if(t<6)rig(-5+1.6*t,8-t*.4,13.1-t*1.12,2.19-.105*t);
           else rig(31-5*(t-6),9+1.04*(t-6),4.8+1.1*(t-6),1.46);
           break;
       }
