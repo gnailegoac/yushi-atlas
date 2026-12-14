@@ -10,13 +10,13 @@
 <link rel="stylesheet" href="./globe/year-dial.css?v=5f9109cd">
 <link rel="stylesheet" href="./globe/theme.css?v=caa2df54">
 <link rel="stylesheet" href="./globe/channels.css?v=917f7203">
-<link rel="stylesheet" href="./globe/map-tools.css?v=dce3563d">
+<link rel="stylesheet" href="./globe/map-tools.css?v=2d5e1543">
 <script defer src="./globe/milestones.js?v=106d2dc8" type="application/x-atlas-script"></script>
 <script defer src="./globe/civilization-events.js?v=b3a98c32" type="application/x-atlas-script"></script>
 <script defer src="./globe/war-tracks.js?v=4077f82e" type="application/x-atlas-script"></script>
 <script defer src="./globe/person-tracks.js?v=c979c427" type="application/x-atlas-script"></script>
 <script defer src="./globe/channel-catalog.js?v=2a54b403" type="application/x-atlas-script"></script>
-<script defer src="./globe/channels.js?v=23fd3355" type="application/x-atlas-script"></script>
+<script defer src="./globe/channels.js?v=f47d9411" type="application/x-atlas-script"></script>
 <script defer src="./atlas-data.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/annual-boundaries.js?v=bd7cbc6c" type="application/x-atlas-script"></script>
 <script defer src="./globe/qin-boundaries.js?v=564a0021" type="application/x-atlas-script"></script>
@@ -49,11 +49,11 @@
 <script defer src="./globe/ruler-facts.js?v=18a28a46" type="application/x-atlas-script"></script>
 <script defer src="./globe/polity-info.js?v=1dccb85d" type="application/x-atlas-script"></script>
 <script defer src="./globe/year-dial.js?v=36fd8f81" type="application/x-atlas-script"></script>
-<script defer src="./globe/region-panel.js?v=6f239281" type="application/x-atlas-script"></script>
+<script defer src="./globe/region-panel.js?v=d5ea775d" type="application/x-atlas-script"></script>
 <script defer src="./assets/geo/globe/hydro.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/world-physical.js?v=39fdc9d1" type="application/x-atlas-script"></script>
 <script defer src="./globe/globe.js?v=c0c86e40" type="application/x-atlas-script"></script>
-<script defer src="./globe/interface.js?v=6d37c064" type="application/x-atlas-script"></script>
+<script defer src="./globe/interface.js?v=67e13ae7" type="application/x-atlas-script"></script>
 </head><body>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="i-orbit" viewBox="0 0 36 36"><circle cx="18" cy="18" r="12.5"/><ellipse cx="18" cy="18" rx="15.8" ry="6" transform="rotate(-37 18 18)"/><path d="M17 5.6c4.4 3.8 7.6 13.9 5.2 22.9"/></symbol>
@@ -106,6 +106,10 @@
 <dialog id="mapToolsDialog" aria-label="地图工具" data-atlas-control>
   <div class="dialog-head"><div class="identity"><strong>舆时</strong><span>世界历史地球仪</span></div><button data-close aria-label="关闭地图工具"><svg><use href="#i-close"/></svg></button></div>
   <div class="toolActions">
+    <button id="experienceOpen" type="button" data-path="./experiences/index.html">
+      <svg class="experienceIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9V5h4m12 0h4v4m0 6v4h-4M6 19H2v-4M5 15l5-6 4 5 2-2 3 3"/><circle cx="16.5" cy="8.5" r="1.5" fill="currentColor" stroke="none"/></svg>
+      历史现场<small>选择事件</small><svg class="toolNext" aria-hidden="true"><use href="#i-next"/></svg>
+    </button>
     <button id="searchOpen" aria-haspopup="dialog" aria-controls="searchDialog"><svg aria-hidden="true"><use href="#i-search"/></svg>查找地名与政权<svg class="toolNext" aria-hidden="true"><use href="#i-next"/></svg></button>
     <button id="mobileSettings" aria-haspopup="dialog" aria-controls="layersDialog"><svg aria-hidden="true"><use href="#i-sliders"/></svg>地球图层<svg class="toolNext" aria-hidden="true"><use href="#i-next"/></svg></button>
     <button id="aboutOpen" aria-haspopup="dialog" aria-controls="aboutDialog"><svg aria-hidden="true"><use href="#i-info"/></svg>制图说明<svg class="toolNext" aria-hidden="true"><use href="#i-next"/></svg></button>

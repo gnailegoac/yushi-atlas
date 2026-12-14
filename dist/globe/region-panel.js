@@ -65,7 +65,7 @@
     return a;
   }
 
-  window.createRegionPanel = ({highlight, enableRegions, locate, locateEvent, channelState}) => {
+  window.createRegionPanel = ({highlight, enableRegions, locate, locateEvent, channelState, addExperience}) => {
     const root = document.getElementById('regionPanel');
     const list = document.getElementById('regionList'), details = document.getElementById('regionDetails');
     const heading = document.getElementById('regionHeading'), count = document.getElementById('regionCount');
@@ -128,6 +128,7 @@
           button.onclick = () => visitRegion(region);
           related.append(button);
         }
+        addExperience?.(related,event);
         if (related.childElementCount) article.append(related);
         section.append(article);
       }

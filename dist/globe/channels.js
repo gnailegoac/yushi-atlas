@@ -16,7 +16,7 @@
     element.onclick = handler;
     return element;
   }
-  window.createAtlasChannels = ({params,applyYear,focusLocation,showPanel,refreshPanel,setMarkers,updateLink}) => {
+  window.createAtlasChannels = ({params,applyYear,focusLocation,showPanel,refreshPanel,setMarkers,updateLink,addExperience}) => {
     let catalog = window.ATLAS_CHANNELS;
     const enabled = new Set((params.get('channels') || '').split(',').filter(k => Object.hasOwn(names,k)));
     const content = document.getElementById('channelContent');
@@ -177,6 +177,7 @@
         nav.append(button);
       }
       content.append(nav,el('p','channelDetail',node.detail));
+      addExperience?.(content,node);
       if (node.chronicle?.politySite) {
         const site = node.chronicle.politySite;
         content.append(el('p','channelNote',site.name+' · '+site.place));

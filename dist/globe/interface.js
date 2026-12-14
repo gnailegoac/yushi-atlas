@@ -23,7 +23,7 @@ const regionPanel=window.createRegionPanel({
   highlight:(region,seats)=>globe.setSelectedRegion(region,seats),
   enableRegions:()=>document.querySelector('[data-layer="regions"]').click(),
   channelState:()=>channels,
-  locateEvent,
+  locateEvent, addExperience,
   locate:region=>{
     if(!region.label)return;
     const p=globe.project(...region.label);
@@ -35,7 +35,7 @@ const regionPanel=window.createRegionPanel({
   },
 });
 const channels = window.createAtlasChannels({
-  params:yearLink.searchParams, applyYear, updateLink,
+  params:yearLink.searchParams, applyYear, updateLink, addExperience,
   setMarkers:markers=>globe.setChannelMarkers(markers),
   focusLocation:node=>goView(node.area,[...node.location,3.2],false),
   showPanel:()=>regionPanel.showEvents(),
@@ -152,6 +152,27 @@ function locateEvent(event){
 }
 const mapTools=$('mapToolsDialog');
 $('mapToolsOpen').onclick=()=>mapTools.showModal();
+// The standalone map has no companion site. Its build removes this entry.
+const experienceOpen=$('experienceOpen');
+if(experienceOpen)experienceOpen.onclick=()=>openExperience();
+function openExperience(event){
+  mapTools.close();
+  // A year or channel change may still be waiting for the share URL debounce.
+  if(shareTimer){clearTimeout(shareTimer);saveLink();}
+  const url=new URL(experienceOpen.dataset.path,location.href);
+  if(event)url.searchParams.set('event',event);
+  url.searchParams.set('return',location.pathname+location.search+location.hash);
+  location.assign(url.href);
+}
+function addExperience(parent,item){
+  if(!experienceOpen)return;
+  if(item.title!=='张骞从长安首次出使西域' && item.id!=='zhang-qian-yuezhi' && item.id!=='zhang-qian-report')return;
+  const button=addLine(parent,'button','进入历史现场');
+  button.type='button';
+  button.className='enterExperience';
+  button.prepend(experienceOpen.querySelector('.experienceIcon').cloneNode(true));
+  button.onclick=()=>openExperience('zhang-qian');
+}
 $('areaSelect').onchange=e=>{
   const area=e.target.value||'world';
   mapTools.close();
@@ -169,15 +190,17 @@ const yearDial=window.createYearDial(yearControl,{
   },
 });
 let shareTimer;
+function saveLink(){
+  shareTimer=undefined;
+  yearLink.searchParams.set('year',String(frame.year));
+  if(area==='world')yearLink.searchParams.delete('view');else yearLink.searchParams.set('view',area);
+  channels.writeParams(yearLink.searchParams);
+  if(yearLink.href!==location.href)window.history.replaceState(window.history.state,'',yearLink.href);
+}
 function updateLink(){
   if(!frame || !/^https?:$/.test(yearLink.protocol))return;
   clearTimeout(shareTimer);
-  shareTimer=setTimeout(()=>{
-    yearLink.searchParams.set('year',String(frame.year));
-    if(area==='world')yearLink.searchParams.delete('view');else yearLink.searchParams.set('view',area);
-    channels.writeParams(yearLink.searchParams);
-    if(yearLink.href!==location.href)window.history.replaceState(window.history.state,'',yearLink.href);
-  },400);
+  shareTimer=setTimeout(saveLink,400);
 }
 function updateDateCaption(){
   const local=areas[area].regional;

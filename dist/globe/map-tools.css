@@ -29,6 +29,23 @@
 .toolActions button {text-align:left;}
 .toolActions svg,.toolCamera svg,.toolArea svg,.toolPresets svg {color:var(--brass);width:16px;height:16px;}
 .toolActions .toolNext {margin-left:auto;width:13px;height:13px;color:var(--muted);}
+#experienceOpen,.enterExperience {
+  border:1px solid #bfa26866;border-radius:6px;color:var(--accent);
+  background:var(--finish-grain),linear-gradient(108deg,#494536,#2c362e 75%);
+  box-shadow:var(--button-shadow);
+}
+#experienceOpen {margin:2px 0 5px;padding-inline:7px;font-weight:600;letter-spacing:.07em;}
+#experienceOpen .experienceIcon {width:18px;height:18px;}
+#experienceOpen small {margin-left:auto;color:var(--type);font:400 11px/1.4 var(--ui);}
+#experienceOpen .toolNext {margin-left:0;color:inherit;}
+.enterExperience {
+  display:inline-flex;align-items:center;gap:6px;padding:0 10px;min-height:32px;
+  font:500 12px/1.4 var(--ui);letter-spacing:.04em;
+}
+.enterExperience .experienceIcon {width:16px;height:16px;}
+#channelContent .enterExperience {margin-bottom:8px;}
+#experienceOpen:hover,.enterExperience:hover {border-color:var(--brass);color:var(--ink);}
+@media(pointer:coarse) {.enterExperience {min-height:44px;}}
 .toolViews {border-top:1px solid var(--rail-rule);margin-top:8px;padding-top:12px;}
 .toolViews h2 {padding-inline:9px;font-size:11px;letter-spacing:.12em;color:var(--muted);}
 .toolCamera,.toolPresets {display:flex;align-items:center;justify-content:space-between;gap:8px;}

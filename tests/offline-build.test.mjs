@@ -11,6 +11,8 @@ test('the standalone atlas contains its deployment scripts, textures, font and l
   assert.equal([...html.matchAll(/<script>/gi)].length, expected);
   assert.doesNotMatch(html, /<script\b[^>]*(?:\bsrc=|atlas-boot|application\/x-atlas-script)/i);
   assert.doesNotMatch(html, /<link\b[^>]*\brel="(?:stylesheet|preload)"/i);
+  assert.match(entry, /<button\b[^>]*id="experienceOpen"[^>]*data-path="\.\/experiences\/index\.html"/);
+  assert.doesNotMatch(html, /<button\b[^>]*id="experienceOpen"|\.\/experiences\//);
   assert.doesNotMatch(html, /["']\.\/assets\/geo\/globe\/[^"']+\.webp["']/);
   assert.ok(html.includes('data:font/woff2;base64,'));
   assert.ok(!html.includes('window.globeElevation'), 'standalone map omits popup elevation grids');

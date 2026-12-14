@@ -6,6 +6,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildOnline } from './tools/build-online.mjs';
 import { buildOffline } from './tools/build-offline.mjs';
+import { buildExperience } from './tools/build-experience.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), 'dist');
 const built = mkdtempSync(join(tmpdir(), 'yushi-preview-'));
@@ -20,12 +21,12 @@ const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 
 const server = createServer(async (request, response) => {
   try {
     const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-    if (path === '/offline.html') {
+    if (path === '/offline.html' || path === '/experiences/offline.html') {
       response.writeHead(200, { 'Content-Type': types['.html'] });
-      response.end(buildOffline());
+      response.end(path === '/offline.html' ? buildOffline() : buildExperience());
       return;
     }
-    const name = path === '/' ? '/index.html' : path;
+    const name = path === '/' || path === '/experiences/' ? path + 'index.html' : path;
     const directory = name === '/index.html' || name.startsWith('/boot/') ? built : root;
     const file = resolve(directory, '.' + name);
     if (!file.startsWith(directory + sep) || !(await stat(file)).isFile()) throw new Error('Missing file');

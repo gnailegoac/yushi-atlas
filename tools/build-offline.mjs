@@ -62,6 +62,7 @@ export function buildOffline() {
   // Offline, the same tags supply the ordered list of scripts we embed below.
   html = html.replace(/<script\b[^>]*\bid=["']atlas-boot["'][^>]*>[\s\S]*?<\/script>/i, '');
   html = html.replace(/<p\b[^>]*\bid="offlineDownload"[^>]*>[\s\S]*?<\/p>/i, '');
+  html = html.replace(/<button\b[^>]*\bid="experienceOpen"[^>]*>[\s\S]*?<\/button>/i, '');
   html = html.replace(/<link\b[^>]*>/gi, tag => {
     const rel = tag.match(/\brel=["']([^"']+)["']/i)?.[1];
     const href = tag.match(/\bhref=["']([^"']+)["']/i)?.[1];
