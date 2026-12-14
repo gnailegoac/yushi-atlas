@@ -126,6 +126,14 @@ export function buildOnline(outputDir) {
     const hash=createHash('sha256').update(bytes).digest('hex').slice(0,12);
     audio[file.slice(0,-4)]='./audio/'+file+'?v='+hash;
   }
+  const archivalAudio=Object.fromEntries(Object.entries(audio).filter(([key])=>!key.endsWith('-foley')));
+  const media={};
+  for(const file of readdirSync(path.join(dist,'experiences/reels'))){
+    if(file!=='stage.js'&&!/\.(?:webp|mp4)$/.test(file))continue;
+    const bytes=readFileSync(path.join(dist,'experiences/reels',file));
+    const hash=createHash('sha256').update(bytes).digest('hex').slice(0,12);
+    media[file]='./reels/'+file+'?v='+hash;
+  }
   // Keep the archival interactive version on a separate entry point. Only the
   // cinema player loads on direct map links. Its effects are imported on demand.
   const theatre=read('experiences/index.html').replace(/(src|href)="\.\/([\w./-]+\.(?:js|css))"/g,(_,attr,file)=>{
@@ -133,9 +141,9 @@ export function buildOnline(outputDir) {
     return attr+'="./'+file+'?v='+hash+'"';
   });
   writeFileSync(path.join(films,'index.html'),theatre.replace('</head>',
-    '<script>window.ATLAS_AUDIO='+JSON.stringify(audio)+'</script>\n</head>'));
+    '<script>window.ATLAS_AUDIO='+JSON.stringify(audio)+';window.ATLAS_REELS='+JSON.stringify(media)+'</script>\n</head>'));
   writeFileSync(path.join(films,'interactive.html'),player.replace('</head>',
-    '<script>window.ATLAS_AUDIO='+JSON.stringify(audio)+'</script>\n</head>'));
+    '<script>window.ATLAS_AUDIO='+JSON.stringify(archivalAudio)+'</script>\n</head>'));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {

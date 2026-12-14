@@ -527,5 +527,8 @@ export function createSpace(T,renderer){
     for(const resource of [...materials,...geometries,...textures,plate])resource.dispose();
     scene.clear();display.clear();
   }
-  return {draw,dispose,ready:Promise.all(pending)};
+  const ready=Promise.all(pending).then(results=>{
+    if(results.includes(false))throw Error('Missing astronomical texture');
+  });
+  return {draw,dispose,ready};
 }

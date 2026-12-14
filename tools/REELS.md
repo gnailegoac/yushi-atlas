@@ -1,28 +1,39 @@
 # 舆时影厅
 
-线上地图的三个频道共用 `dist/experiences/index.html`。选片参数为 `event=zhang-qian`、`event=chibi` 或 `event=galileo`。指定 `node` 时，封面提供从该章开始的入口。`return` 只接受同源的地图首页。原三维互动程序归档在 `interactive.html`，原离线文件仍对应互动版。
+线上地图的三个入口共用 `dist/experiences/index.html`。选片参数为 `event=zhang-qian`、`event=chibi` 或 `event=galileo`。指定地图的 `node` 时，封面提供从对应章节开始的入口。`return` 只接受同源地图首页。旧三维互动版归档在 `interactive.html`，原离线文件仍对应互动版。
 
-- 张骞篇和伽利略篇由 `reels/stage.js` 调度。每个美术镜头都配有 192 × 108 字节的相对深度场，近处取值大。渲染器把纹理投影到空间网格上，并单独模拟风、织物、鸟群、驼队或天体。地形及行星素材见 [署名与许可](../dist/experiences/reels/galileo/CREDITS.md)。
-- 赤壁篇的 `river.mp4` 包含 H.264 画面和混合好的 AAC 音轨。影片从播放时开始加载，网页字幕与章节点按视频时钟同步。全片 4,320 帧，首部含索引，部署服务器应支持 HTTP Range。
-- 三片共用 `stories.js` 的 33 章解说时间表。美术场景为艺术重建，动画中的行星大小、轨道与时间不是特定日期的星历。人物与建筑没有考古复原精度。
+## 影片与动作
+
+| 片名 | 时长 | 制作与播放 | 适合检查的连续动作 |
+| --- | --- | --- | --- |
+| 张骞两使西域 | 3 分 18 秒 | `caravan.js` 实时动画 | 0–18 秒队伍疾驰、勒停、回望。72–90 秒商人把蜀布交给随员 |
+| 赤壁之战 | 3 分 | `fleet.js` 逐帧渲染，浏览器播放 `river.mp4` | 0–18 秒两人划桨、舟行江上。90–108 秒火起，船队改变航向 |
+| 伽利略的星空 | 3 分 36 秒 | `apprentice.js` 与 `galileo.js` 实时交替 | 0–18 秒拿起、比较、放下两球。54–72 秒登台举镜。126–138 秒记录观测。198–208 秒松开挡板 |
+
+`stories.js` 负责三片共 33 章的解说、字幕和地图出处。人物均为虚构见证者，包括使团随员、船工、行旅与学徒。台词讲述历史人物和事件。建筑、服饰、场面规模和行程距离是艺术演绎。天体大小、轨道和时间经调整。场景素材见[天体与地形](../dist/experiences/reels/galileo/CREDITS.md)和[建筑与器物](../dist/experiences/reels/apprentice/CREDITS.md)。西域和赤壁使用 AI 生成的远山与天空贴图。
+
+`cast.js` 按目标握点或落脚点解算手臂和腿。马的骨骼和蒙皮在 `caravan/stallion.js`，骑手、马鞍、缰绳、旗帜与披风由 `caravan/company.js` 协调。船工按同一桨轴上的两个点握桨。每个机位从当前解说时间求解，快进时无需重放前面各帧。
+
+`stage.js` 按时间载入下一组场景。在实时播放跟不上声音时，渲染器降低分辨率及景深采样数。拖到暂停画面时恢复完整清晰度。封面使用第一章导出的静音短片。开启减少动态效果或节省流量时，只载入封面图。打开赤壁正片才请求带索引的 H.264 / AAC 文件，服务器应支持 HTTP Range。
+
+## 生成媒体文件
+
+仓库已经包含用于部署的媒体。`npm run build` 不需要重新拍摄。修改角色、动作、服装或机位后，可在具备 Chrome、Playwright 和 FFmpeg 的环境重制。FFmpeg 应支持 libx264、AAC、libwebp 和 libmp3lame。可用 `FFMPEG` 环境变量指定可执行文件。
+
+在仓库根目录以 HTTP 服务托管 `dist/`，以下示例使用 `http://127.0.0.1:8947/`。PowerShell 的临时目录可换为其他可写路径。
+
+```powershell
+$base = 'http://127.0.0.1:8947/'
+$env:FOLEY_DIR = Join-Path $env:TEMP 'yushi-masters'
+node tools/reels-foley.cjs
+node tools/render-river.cjs $base "$env:FOLEY_DIR/zhang-qian.mp4" zhang-qian 0 18
+node tools/render-river.cjs $base "$env:FOLEY_DIR/galileo.mp4" galileo 0 18
+node tools/render-river.cjs $base "$env:FOLEY_DIR/chibi.mp4" chibi 0 180
+node tools/master-reels.cjs $env:FOLEY_DIR
+```
+
+录制器逐帧调用与网页相同的场景模块，将 1280 × 720 的画面按每秒 24 帧送入编码器。即便渲染耗时较长也不跳帧。合成脚本将配乐、旁白与动作拟音混入赤壁正片，并从三段成片生成各自的封面与预览。西域和天文篇的三条音轨由 Web Audio 同步。单独重做一部时可以给拟音脚本及合成脚本追加影片 ID。
 
 ## 验证
 
-`npm test` 验证镜头数据、视频索引和章节时间。`npm run build` 从已制作好的素材打包，不调用外部绘图或推理服务。将 `_site` 通过本地 HTTP 服务打开后，可用安装了 Playwright 和 Chrome 的 Node 环境运行 `node tools/reels-smoke.mjs http://127.0.0.1:8935/`，检查三部影片的章节跳转、切镜、旋转和返回地图路径。
-
-## 重制视频
-
-下列步骤只在修改原画、深度或特效时需要。原画在独立的制作素材目录保存。Windows 制作工作目录为 `$env:TEMP/yushi-frames`。生成的站点不包含制作阶段的大幅原画、模型权重或编译工具。
-
-1. 在工作目录放入 4 幅赤壁四宫格原画 `C1.png` 至 `C4.png` 和独立的 `chibi.png`。为动画重新采样时使用 `S1.png` 至 `S3.png`、`G1.png` 至 `G2.png` 与独立的两幅封面原画。
-2. 在工作目录安装 `sharp` 和 `onnxruntime-node`，将 [Depth Anything V2 Small 的 ONNX 量化模型](https://huggingface.co/onnx-community/depth-anything-v2-small) 存为 `depth.onnx`。在仓库根目录运行 `node tools/reel-depth.cjs chibi C1 C2 C3 C4`。
-3. 使用 PowerShell 在仓库根目录运行下列命令。FFmpeg 需要支持 libx264 和 AAC。可用环境变量 `FFMPEG` 指定可执行文件。
-
-```powershell
-& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /optimize+ /platform:x64 "/out:$env:TEMP/yushi-frames/track.exe" "$pwd\tools\ReelCamera.cs"
-& ./tools/chibi-fx/build.ps1
-node tools/chibi-fx/verify.cjs
-node tools/render-river.cjs
-```
-
-`ReelCamera.cs` 输出相机视野中的三角网格，`chibi-fx` 按绝对时间叠加水面光照、焰光、烟和天气。两步之间使用 RGB24 管道，避免将全片未压缩的帧写入磁盘。
+`npm test` 检查四蹄运动、落脚、握桨、交接、抓球、镜筒与眼睛的相对位置、跳转、各章字幕和 MP4 索引。用 `npm run build` 打包后，用本地 HTTP 服务托管 `_site/`。运行 `node tools/reels-smoke.mjs http://127.0.0.1:8935/` 检查封面播放、节流、触摸、章节跳转、横竖屏和返回地图。更换服务器时把最后的 URL 改为含末尾斜杠的站点根地址。

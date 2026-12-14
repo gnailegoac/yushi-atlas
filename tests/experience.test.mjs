@@ -15,7 +15,7 @@ for (const src of sources) {
 }
 test('narration and music start on one clock and a cancelled seek cannot create stale audio',async ()=>{
   const starts=[],stops=[],gains=[],requests=[];
-  let ctx;
+  let ctx,unavailable;
   class AudioContext {
     constructor(){this.currentTime=5;ctx=this;}
     resume(){return Promise.resolve();}
@@ -32,7 +32,7 @@ test('narration and music start on one clock and a cancelled seek cannot create 
   const window={AudioContext};
   vm.runInNewContext(read('score.js'),{
     window,AbortController,setTimeout,clearTimeout,
-    async fetch(key){requests.push(key);return {ok:true,arrayBuffer:async()=>key};}
+    async fetch(key){requests.push(key);return {ok:key!==unavailable,status:503,arrayBuffer:async()=>key};}
   });
   const score=window.createFilmScore('chibi',assert.fail);
   score.mute('music',true);
@@ -55,6 +55,34 @@ test('narration and music start on one clock and a cancelled seek cannot create 
   assert.equal(starts.length,2);
   assert.equal(score.waiting,false);
   assert.equal(requests.length,2);
+  let present;
+  const visible=new Promise(resolve=>{present=resolve;});
+  const live=window.createFilmScore('galileo',assert.fail,{effects:true});
+  const primed=live.play(72,visible);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(requests.at(-1),'./audio/galileo-foley.mp3');
+  assert.equal(starts.length,2);
+  assert.equal(live.time,undefined);
+  ctx.currentTime=8;
+  present();
+  await primed;
+  assert.deepEqual(starts.slice(2),[[8,72],[8,72],[8,72]]);
+  assert.equal(live.time,72);
+  live.stop();
+
+  const warnings=[];
+  const retry=window.createFilmScore('zhang-qian',s=>warnings.push(s),{effects:true});
+  unavailable='./audio/zhang-qian-voice.mp3';
+  await retry.play(50);
+  assert.equal(warnings.length,1);
+  assert.equal(starts.length,7);
+  unavailable=undefined;
+  await Promise.all([retry.play(18),retry.play(36)]);
+  assert.deepEqual(starts.slice(7),[[5,36],[5,36],[5,36]]);
+  assert.equal(requests.filter(k=>k.endsWith('zhang-qian-voice.mp3')).length,2);
+  assert.equal(requests.filter(k=>k.endsWith('zhang-qian-music.mp3')).length,1);
+  assert.equal(requests.filter(k=>k.endsWith('zhang-qian-foley.mp3')).length,1);
+  retry.stop();
 });
 test('each player control has one target and the offline film embeds its entire runtime',()=>{
   assert.deepEqual(Array.from(env.atlasEpisodes,film=>film.id),['zhang-qian','chibi','galileo']);

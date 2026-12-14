@@ -16,7 +16,10 @@ test('cold links request channel data only for enabled channels or after first u
   const html=readFileSync(path.join(dir,'index.html'),'utf8');
   const cinema=readFileSync(path.join(dir,'experiences','index.html'),'utf8');
   assert.match(cinema,/reels\/theatre\.js\?v=[a-f0-9]+/);
-  assert.equal((cinema.match(/\.mp3\?v=[a-f0-9]{12}/g)||[]).length,6);
+  assert.equal((cinema.match(/\.mp3\?v=[a-f0-9]{12}/g)||[]).length,8);
+  assert.equal((cinema.match(/-foley\.mp3\?v=[a-f0-9]{12}/g)||[]).length,2);
+  assert.equal((cinema.match(/\.mp4\?v=[a-f0-9]{12}/g)||[]).length,4);
+  assert.match(cinema,/reels\/stage\.js\?v=[a-f0-9]{12}/);
   assert.doesNotMatch(cinema,/actors\.js|journeys\.js|createFilmFinish|setupJourney|three\.min\.js/);
   const player=readFileSync(path.join(dir,'experiences','interactive.html'),'utf8');
   assert.equal((player.match(/\.mp3\?v=[a-f0-9]{12}/g)||[]).length,6);

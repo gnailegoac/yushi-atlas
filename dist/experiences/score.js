@@ -1,11 +1,11 @@
 (() => {
   'use strict';
-  // Both stems and the camera share one clock. Recreate sources after a seek,
+  // All stems and the camera share one clock. Recreate sources after a seek,
   // retaining the decoded buffers, even when one of the stems is muted.
-  window.createFilmScore = function (film, warn) {
+  window.createFilmScore = function (film, warn, {effects=false}={}) {
     const Engine=window.AudioContext || window.webkitAudioContext;
-    const tracks=['voice','music'].map(name=>({name,enabled:true}));
-    let context, loading, origin, request=0, waiting=false;
+    const tracks=(effects?['voice','music','foley']:['voice','music']).map(name=>({name,enabled:true}));
+    let context, origin, request=0, waiting=false;
     async function decode(track) {
       const key=film+'-'+track.name;
       const abort=new AbortController();
@@ -18,7 +18,7 @@
         track.gain.gain.value=Number(track.enabled);
         track.gain.connect(context.destination);
       } catch {
-        warn((track.name==='voice'?'中文解说':'背景音乐')+'暂时无法载入');
+        warn(({voice:'中文解说',music:'背景音乐',foley:'动作音效'})[track.name]+'暂时无法载入');
       } finally {
         clearTimeout(timeout);
       }
@@ -38,7 +38,7 @@
       track.enabled=!muted;
       track.gain?.gain.setTargetAtTime(Number(!muted),context.currentTime,.015);
     }
-    async function play(seconds) {
+    async function play(seconds,pictureReady) {
       stop();
       if(!Engine)return;
       const revision=request;
@@ -48,8 +48,15 @@
         context ||= new Engine();
         // Resume directly within the play gesture, including on iOS.
         const resume=context.resume();
-        loading ||= Promise.all(tracks.map(decode));
-        await Promise.all([loading,Promise.race([resume,new Promise((_,reject)=>{
+        const loading=Promise.all(tracks.map(track=>{
+          if(track.buffer)return;
+          // A cancelled seek can share the in-flight fetch. A failed stem
+          // is retried on the next play, without redecoding good tracks.
+          return track.loading??=decode(track).finally(()=>{track.loading=null;});
+        }));
+        // Keep the audio context tied to the tap, but do not start a word
+        // until the first frame of the requested shot is ready to present.
+        await Promise.all([loading,pictureReady,Promise.race([resume,new Promise((_,reject)=>{
           timer=setTimeout(reject,3500);
         })])]);
         if(revision!==request)return;
