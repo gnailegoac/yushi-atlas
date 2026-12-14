@@ -8,6 +8,13 @@ const read = name => readFileSync(new URL(name, root), 'utf8').replace(/\r\n/g, 
 // Keep the film self-contained without putting Three.js or the models in the offline globe.
 export function buildExperience() {
   const scripts = [];
+  const audio = {};
+  for (const film of ['chibi', 'zhang-qian', 'galileo']) {
+    for (const track of ['voice', 'music']) {
+      const key = film+'-'+track;
+      audio[key] = 'data:audio/mpeg;base64,' + readFileSync(new URL('audio/'+key+'.mp3',root)).toString('base64');
+    }
+  }
   const html = read('index.html')
     .replace(/<a id="download"[^>]*>.*?<\/a>/, '')
     .replace(/<link rel="stylesheet" href="([^"]+)">/, (_, href) => {
@@ -16,7 +23,8 @@ export function buildExperience() {
       return '<style>' + css + '</style>';
     })
     .replace(/<script defer src="([^"]+)"><\/script>/g, (_, src) => {
-      scripts.push('<script>\n' + read(src).replace(/<\/script/gi,'<\\/script') + '\n</script>');
+      const bundled = src === './score.js' ? 'window.ATLAS_AUDIO='+JSON.stringify(audio)+';\n' : '';
+      scripts.push('<script>\n' + bundled + read(src).replace(/<\/script/gi,'<\\/script') + '\n</script>');
       return '';
     });
   if (!scripts.length || !html.includes('</body>')) throw Error('Missing film scripts or document body');

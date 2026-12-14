@@ -20,8 +20,8 @@
     const phase = (seed*2.413)%tau;
     const dark=0x271e21, hair=trader?0x422d26:0x221e22, gilt=0xdda963, pale=0xf6d69a;
     const leather=0x583326, hide=0x894b32, boot=0x322829, scarlet=0xb83024;
-    const main=hero?0x29374a:woman?0x9c3f37:trader?0x287877:0x486067;
-    const trim=hero?0xbf3d29:woman?0x326365:trader?0xce8542:0x82442e;
+    const main=role==='south'?0x993c2a:role==='north'?0x31576a:hero?0x29374a:woman?0x9c3f37:trader?0x287877:0x486067;
+    const trim=role==='south'?0x372b30:role==='north'?0x1a2a39:hero?0xbf3d29:woman?0x326365:trader?0xce8542:0x82442e;
     const linen=trader?0xf4d49f:0xe8be83;
     const skin=woman?0xe5a579:trader?0xb86e46:hero?0xd58c5c:0xc58052;
     const shade=woman?0xba7453:0x975533;

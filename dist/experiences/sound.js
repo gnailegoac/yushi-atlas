@@ -7,7 +7,17 @@
     steppe:    {wind: .29, grass: .052, river: 0,    cue: 'gust'},
     dayuan:    {wind: .10, grass: .021, river: .075, cue: 'birds'},
     bactria:   {wind: .08, grass: .012, river: .15,  cue: 'birds'},
-    return:    {wind: .08, grass: .008, river: 0,    cue: 'bell'}
+    return:    {wind: .08, grass: .008, river: 0,    cue: 'bell'},
+    flotilla:  {wind: .13, grass: .015, river: .13,  cue: 'gust'},
+    meeting:   {wind: .17, grass: .024, river: .15,  cue: 'birds'},
+    light:     {wind: .25, grass: .051, river: .13,  cue: 'gust'},
+    rain:      {wind: .21, grass: .045, river: .22,  cue: 'gust'},
+    current:   {wind: .12, grass: .014, river: .17,  cue: 'birds'},
+    rooftop:   {wind: .13, grass: .012, river: 0,    cue: 'bell'},
+    moonlight: {wind: .04, grass: .004, river: 0,    cue: 'chime'},
+    lights:    {wind: .08, grass: .009, river: 0,    cue: 'gust'},
+    satellites:{wind: .03, grass: .003, river: 0,    cue: 'chime'},
+    messenger: {wind: .09, grass: .009, river: 0,    cue: 'bell'}
   };
   const random = (from, to) => from + Math.random() * (to - from);
 
@@ -15,7 +25,7 @@
     const master = context.createGain();
     master.gain.value = 0;
     master.connect(context.destination);
-    master.gain.setTargetAtTime(1, context.currentTime, .35);
+    master.gain.setTargetAtTime(.68, context.currentTime, .35);
 
     // All textures share this short, locally generated stereo noise source.
     const noise = context.createBuffer(2, 6 * 24000, 24000);

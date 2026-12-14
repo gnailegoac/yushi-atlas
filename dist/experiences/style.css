@@ -28,6 +28,11 @@ header>*,footer>*{pointer-events:auto}
 .brand span{height:16px;width:1px;background:#f3edd257;margin:0 6px}
 .brand b{font:500 14px system-ui;letter-spacing:.22em}
 .actions{gap:11px}
+#mix{position:absolute;right:0;top:calc(100% + 12px);width:202px;padding:8px 17px;background:#0c1722ed;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 15px 36px #07101655;border:1px solid var(--line);border-radius:19px}
+#mix button{justify-content:space-between;width:100%;min-height:48px;font-size:14px}
+#mix button+button{border-top:1px solid var(--line)}
+#mix button:after{content:"";border-radius:18px;width:34px;height:20px;background:radial-gradient(circle at 10px 10px,#ffffffe0 6px,transparent 7px),#ffffff30}
+#mix button[aria-pressed=true]:after{background:radial-gradient(circle at 24px 10px,#152027 6px,transparent 7px),var(--gold)}
 .round,.pill{min-height:43px;border-radius:24px;background:#12191f57;border:1px solid #fff6e549;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .round{width:43px}
 .pill{padding:0 18px;font-size:14px}
@@ -46,6 +51,14 @@ h1{font:550 clamp(48px,6.2vw,118px)/1.32 var(--serif);letter-spacing:.07em;margi
 footer{bottom:var(--foot);color:#f2ede5d4;font-size:14px}
 .tip{gap:11px;font-size:13px;letter-spacing:.12em;pointer-events:none}
 .tip svg{width:24px;height:24px;color:var(--gold)}
+#switchFilm{padding:0 16px;gap:12px;border:1px solid var(--line);background:#0b151d75;border-radius:28px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#switchFilm svg{color:var(--gold);width:18px}
+#films a{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:18px 0;border-top:1px solid var(--line)}
+#films a[aria-current=page]{color:var(--gold)}
+#films a strong{font:500 21px var(--serif);letter-spacing:.08em}
+#films a small{font-size:13px;opacity:.76}
+#films a svg{grid-area:1/2/3;width:16px}
+#references a{display:flex}
 .scene{top:calc(max(26px,4.4vh,env(safe-area-inset-top)) + 76px);left:var(--side);pointer-events:none;text-shadow:0 2px 16px #000c,0 1px 4px #0009}
 .number{gap:12px;color:#ffdda0;font-size:14px;letter-spacing:.1em}
 .number i{height:1px;width:24px;background:currentColor}
@@ -96,7 +109,7 @@ dialog::backdrop{background:#08101780;backdrop-filter:blur(5px);-webkit-backdrop
 #extracts article{font:500 17px/1.85 var(--serif);padding:14px 0;border-top:1px solid var(--line)}
 #extracts strong{display:block;font:500 13px/2 system-ui;color:var(--gold);letter-spacing:.1em}
 #toast,#boot{position:fixed;z-index:4;text-align:center}
-#toast{top:19%;left:50%;transform:translateX(-50%);padding:9px 18px;border-radius:14px;background:#101922db}
+#toast{top:19%;left:50%;transform:translateX(-50%);padding:9px 18px;border-radius:14px;background:#101922db;pointer-events:none}
 #boot{display:grid;place-content:center;background:#10181e;font:500 29px var(--serif);letter-spacing:.15em}
 #boot p,#boot a{font:14px/2 system-ui;padding:15px;letter-spacing:.1em}
 #boot span{font-size:18px;color:var(--gold);margin-left:13px}
@@ -110,6 +123,9 @@ dialog::backdrop{background:#08101780;backdrop-filter:blur(5px);-webkit-backdrop
   .scene{top:calc(max(26px,4.4vh,env(safe-area-inset-top)) + 61px)}
 }
 @media(max-width:680px){
+  #audio span,.tip{display:none}
+  #audio{width:39px;padding:0}
+  #switchFilm{padding:0 11px;gap:7px}
   :root{--foot:max(14px,env(safe-area-inset-bottom))}
   .brand{font-size:17px;gap:6px}.brand span{margin:0 2px}.brand svg{width:27px}.brand b{font-size:12px;letter-spacing:.08em}
   .actions{gap:6px}.round,.pill{min-height:39px}.round{width:39px}.pill{padding:0 12px;gap:5px;font-size:13px}
@@ -123,6 +139,7 @@ dialog::backdrop{background:#08101780;backdrop-filter:blur(5px);-webkit-backdrop
   .scene h2{font-size:28px}#location{font-size:12px}
 }
 @media(max-width:380px){#map svg,.brand svg{display:none}.actions{gap:5px}.tools{gap:4px}}
+@media(max-width:360px){.brand b,.brand span{display:none}}
 @media(max-height:560px) and (orientation:landscape){
   :root{--foot:max(8px,env(safe-area-inset-bottom))}
   header{top:10px}.poster{top:52%}h1{font-size:9.8vh;margin:5px 0}.era,#hook{font-size:13px}

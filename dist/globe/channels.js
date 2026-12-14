@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const names = {war:'战争',person:'人物'};
+  const names = {war:'战争',person:'人物',event:'事件'};
   const scopes = {huaxia:'华夏',world:'世界'};
   const date = y => y < 0 ? '前'+Math.abs(y)+'年' : y+'年';
   const nodeDate = node => (node.approximate ? '约' : '')+date(node.year);
@@ -16,13 +16,14 @@
     element.onclick = handler;
     return element;
   }
-  window.createAtlasChannels = ({params,applyYear,focusLocation,showPanel,refreshPanel,setMarkers,updateLink,addExperience}) => {
+  window.createAtlasChannels = ({params,applyYear,focusLocation,showPanel,refreshPanel,setMarkers,updateLink,addExperience,openExperience}) => {
     let catalog = window.ATLAS_CHANNELS;
     const enabled = new Set((params.get('channels') || '').split(',').filter(k => Object.hasOwn(names,k)));
     const content = document.getElementById('channelContent');
     const panel = document.getElementById('regionPanel');
     const modal = document.getElementById('channelDialog');
     const indexBody = document.getElementById('channelIndexBody');
+    const films = document.getElementById('episodeList');
     const toggles = document.querySelectorAll('.channelBar [data-channel]');
     const tabs = document.querySelectorAll('#channelIndexTabs [data-index-kind]');
     const scopeButtons = document.querySelectorAll('#channelIndexScopes [data-index-scope]');
@@ -30,6 +31,23 @@
     let loading, loadFailed = false, indexFollowsLink = false;
     let linkedNode = enabled.size ? params.get('node') : null;
     const linkedTrack = params.get('track');
+
+    // A film belongs to a channel but remains playable outside its historical years.
+    if (films) {
+      function play(event) {
+        const episode = event.target.closest('[data-episode]');
+        if (!episode) return;
+        if (modal.open) modal.close();
+        openExperience(episode.dataset.episode);
+      }
+      films.addEventListener('click',play);
+      indexBody.addEventListener('click',play);
+    }
+    function updateFilms() {
+      if (!films) return;
+      for (const film of films.children) film.hidden = !enabled.has(film.dataset.kind);
+      films.hidden = !films.querySelector('[data-episode]:not([hidden])');
+    }
 
     function cancelRestore() {
       if (!linkedNode) return;
@@ -80,7 +98,7 @@
       const name = nodeLabel(node);
       const label = labels.get(name)>1 ? name+' · '+node.place : name;
       return {id:node.id,location:node.location,label,war:kinds.includes('war'),
-        person:kinds.includes('person'),chronicle:node.chronicle,selected:node === selected};
+        person:kinds.includes('person'),event:kinds.includes('event'),chronicle:node.chronicle,selected:node === selected};
     }
     function chooseRoute(node,preferred) {
       const choices = visibleTracks(node);
@@ -116,7 +134,8 @@
       });
       row.dataset.node = node.id;
       if (index && node === selected && track === route) row.setAttribute('aria-current','true');
-      const meta = index ? [nodeDate(node),node.place,track.kind==='war' && node.phase].filter(Boolean).join(' · ') : nodeLabel(node)+' · '+node.place;
+      const meta = index ? [nodeDate(node),node.place,track.kind==='war' && node.phase].filter(Boolean).join(' · ') :
+        [nodeLabel(node),node.place].filter(value=>value!==node.title).join(' · ');
       row.append(el('span','channelRowMeta',meta),el('strong','',node.title));
       if (node.chronicle) row.classList.add('hasChronicle');
       return row;
@@ -152,6 +171,25 @@
       const heading = el('h3','channelTitle',node.title);
       heading.tabIndex=-1;
       content.append(meta,heading);
+      const single = route.kind==='event' && route.nodes.length===1;
+      if (!single) drawRoute(node);
+      content.append(el('p','channelDetail',node.detail));
+      addExperience?.(content,node);
+      if (node.chronicle?.politySite) {
+        const site = node.chronicle.politySite;
+        content.append(el('p','channelNote',site.name+' · '+site.place));
+      }
+      const source = el('details','regionEvidence');
+      source.append(el('summary','','资料依据'));
+      const notes = el('div','sourceNotes');
+      for (const record of [node,node.chronicle?.politySite].filter(Boolean)) {
+        const a = el('a','',record.source);
+        a.href=record.sourceUrl; a.target='_blank'; a.rel='noopener';
+        notes.append(a);
+      }
+      source.append(notes); content.append(source);
+    }
+    function drawRoute(node) {
       const choices = visibleTracks(node);
       const links = el('div','channelRoutes');
       for (const track of choices) {
@@ -176,25 +214,12 @@
         if (dest) button.title = nodeDate(dest)+' · '+dest.place+' · '+dest.title;
         nav.append(button);
       }
-      content.append(nav,el('p','channelDetail',node.detail));
-      addExperience?.(content,node);
-      if (node.chronicle?.politySite) {
-        const site = node.chronicle.politySite;
-        content.append(el('p','channelNote',site.name+' · '+site.place));
-      }
-      const source = el('details','regionEvidence');
-      source.append(el('summary','','资料依据'));
-      const notes = el('div','sourceNotes');
-      for (const record of [node,node.chronicle?.politySite].filter(Boolean)) {
-        const a = el('a','',record.source);
-        a.href=record.sourceUrl; a.target='_blank'; a.rel='noopener';
-        notes.append(a);
-      }
-      source.append(notes); content.append(source);
+      content.append(nav);
     }
     function draw() {
       const nodes = yearNodes(year);
       for (const toggle of toggles) toggle.setAttribute('aria-pressed',String(enabled.has(toggle.dataset.channel)));
+      updateFilms();
       content.replaceChildren();
       content.hidden = !enabled.size;
       panel.classList.toggle('channelFocused',!!selected);
@@ -232,9 +257,19 @@
       indexBody.replaceChildren();
       indexBody.setAttribute('aria-label',scopes[scope]+names[kind]+'目录');
       indexBody.scrollTop = 0;
+      for (const film of films?.children || []) {
+        if (film.dataset.kind !== kind || film.dataset.scope !== scope) continue;
+        const shortcut=film.cloneNode(true);
+        shortcut.hidden=false;
+        indexBody.append(shortcut);
+      }
       if (!catalog) { showLoadState(indexBody); return; }
       const inScope = tracks.filter(track=>track.scope === scope).sort((a,b)=>a.nodes[0].year-b.nodes[0].year);
       for (const track of inScope) {
+        if (kind==='event' && track.nodes.length===1) {
+          indexBody.append(nodeButton(track.nodes[0],track,true));
+          continue;
+        }
         const first = track.nodes[0], last = track.nodes[track.nodes.length-1];
         const range = first.year === last.year ? (track.nodes.every(n=>n.approximate)?'约':'')+date(first.year) : nodeDate(first)+' – '+nodeDate(last);
         const row = action('','channelRow indexTrack',()=>indexNodes(track));

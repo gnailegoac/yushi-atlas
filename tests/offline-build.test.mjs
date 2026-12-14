@@ -11,8 +11,13 @@ test('the standalone atlas contains its deployment scripts, textures, font and l
   assert.equal([...html.matchAll(/<script>/gi)].length, expected);
   assert.doesNotMatch(html, /<script\b[^>]*(?:\bsrc=|atlas-boot|application\/x-atlas-script)/i);
   assert.doesNotMatch(html, /<link\b[^>]*\brel="(?:stylesheet|preload)"/i);
-  assert.match(entry, /<button\b[^>]*id="experienceOpen"[^>]*data-path="\.\/experiences\/index\.html"/);
-  assert.doesNotMatch(html, /<button\b[^>]*id="experienceOpen"|\.\/experiences\//);
+  assert.match(entry, /<section\b[^>]*id="episodeList"[^>]*data-path="\.\/experiences\/index\.html"/);
+  // The standalone player has its own download. Keep its source tracks on the offline map.
+  assert.doesNotMatch(html, /id="episodeList"|<button\b[^>]*data-episode=|\.\/experiences\/|window\.atlasEpisodes/);
+  assert.match(html, /<button\b[^>]*data-channel="event"[^>]*aria-label="事件频道"/);
+  assert.match(html, /<button\b[^>]*data-index-kind="event"/);
+  assert.match(html, /zhang-qian-mission/);
+  assert.match(html, /red-cliffs-campaign/);
   assert.doesNotMatch(html, /["']\.\/assets\/geo\/globe\/[^"']+\.webp["']/);
   assert.ok(html.includes('data:font/woff2;base64,'));
   assert.ok(!html.includes('window.globeElevation'), 'standalone map omits popup elevation grids');

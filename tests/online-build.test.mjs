@@ -12,9 +12,15 @@ test('cold links request channel data only for enabled channels or after first u
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   buildOnline(dir);
   const html=readFileSync(path.join(dir,'index.html'),'utf8');
+  const player=readFileSync(path.join(dir,'experiences','index.html'),'utf8');
+  assert.match(player,/src="\.\/score\.js\?v=[a-f0-9]+"/);
+  assert.match(player,/href="\.\/style\.css\?v=[a-f0-9]+"/);
   const readAsset=name=>readFileSync(path.join(dir,'boot',name));
   assert.match(html,/id="terrainPreview"[^>]+src="data:image\/webp;base64,/);
   assert.match(html,/window\.createAtlasGlobe=createAtlasGlobe/);
+  assert.match(html,/id="episodeList"[^>]*data-path="\.\/experiences\/index\.html"/);
+  assert.match(html,/data-channel="event"/);
+  assert.doesNotMatch(html,/(?:src=|href=|url\()["']?[^"'()\s]*experiences\/|window\.atlasEpisodes/);
   const head=html.match(/<script>(window\.ATLAS_ASSETS=[\s\S]*?)<\/script>/)[1];
   function open(search) {
     const requests=[], scripts=[], timers=new Map(), idle=[];
@@ -22,7 +28,11 @@ test('cold links request channel data only for enabled channels or after first u
     let serial=0;
     runInNewContext(head,{window,URLSearchParams,location:{search},
       setTimeout:fn=>{timers.set(++serial,fn);return serial;},clearTimeout:id=>timers.delete(id),document:{
-      createElement:()=>({remove(){}}),head:{append:el=>el.src ? scripts.push(el) : requests.push(el.href.slice('./boot/'.length))},
+      createElement:()=>({remove(){}}),head:{append(el){
+        assert.match(el.src || el.href,/^\.\/boot\/[^/]+\.js(?:\?.*)?$/);
+        if(el.src) scripts.push(el);
+        else requests.push(el.href.slice('./boot/'.length));
+      }},
     }});
     function idleTime(){
       const due=[...timers.values()];timers.clear();
@@ -55,9 +65,15 @@ test('cold links request channel data only for enabled channels or after first u
   const invalid=open('?year=2001'), normal=open('?year=250');
   assert.equal(invalid.window.ATLAS_ONLINE.year,250);
   assert.deepEqual(invalid.requests,normal.requests);
-  for (const kinds of ['war','person','war,person','other']) {
-    const {window,requests}=open('?year=250&channels='+kinds);
-    assert.equal(requests.includes(window.ATLAS_ASSETS.channels),kinds!=='other');
+  for (const file of [normal.window.ATLAS_ASSETS.app,normal.window.ATLAS_ASSETS.channels]) {
+    const source=readAsset(file);
+    assert.ok(!source.includes('window.atlasEpisodes') && !source.includes('./experiences/'),file);
+  }
+  for (const [year,kinds] of [[208,'war'],[250,'person'],[-138,'event'],[209,'war,person'],[250,'war,person,event'],[250,'other']]) {
+    const base=open('?year='+year).requests;
+    const {window,requests,scripts}=open('?year='+year+'&channels='+kinds);
+    assert.deepEqual(requests,kinds==='other' ? base : [...base,window.ATLAS_ASSETS.channels]);
+    assert.equal(scripts.length,0);
   }
   const {window,scripts}=open('');
   const load=window.ATLAS_ONLINE.loadChannels;

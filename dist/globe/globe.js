@@ -436,17 +436,18 @@
       for(const marker of channelMarkers){
         const p=project(...marker.location);
         if(!p.visible||p.z<.12)continue;
-        const ink=marker.war?'#e8a58f':'#9fcfdf';
+        const ink=marker.war?'#e8a58f':marker.event?'#f3d49d':'#9fcfdf';
         const r=marker.selected?6:5;
         ctx.beginPath();
         if(marker.war){
           ctx.moveTo(p.x,p.y-r-1);ctx.lineTo(p.x+r+1,p.y);
           ctx.lineTo(p.x,p.y+r+1);ctx.lineTo(p.x-r-1,p.y);ctx.closePath();
-        }else ctx.arc(p.x,p.y,r,0,Math.PI*2);
+        }else if(marker.event)ctx.rect(p.x-r,p.y-r,r*2,r*2);
+        else ctx.arc(p.x,p.y,r,0,Math.PI*2);
         ctx.fillStyle=ink;ctx.fill();
         ctx.lineWidth=marker.chronicle?3.6:1.6;ctx.strokeStyle='#293431';ctx.stroke();
         if(marker.chronicle){ctx.lineWidth=1.7;ctx.strokeStyle='#ffd06a';ctx.stroke();}
-        if(marker.war&&marker.person){
+        if((marker.war||marker.event)&&marker.person){
           ctx.beginPath();ctx.arc(p.x,p.y,r*.48,0,Math.PI*2);
           ctx.fillStyle='#9fcfdf';ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#293431';ctx.stroke();
         }

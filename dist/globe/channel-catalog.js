@@ -3,10 +3,24 @@
   const chronicles = new Map(window.ATLAS_CIVILIZATION_EVENTS.all.map(event => [event.title,event]));
   const tracks = [], byId = new Map(), byYear = new Map(), byChronicle = new Map();
   const trackById = new Map();
-  const groups = [['war',window.ATLAS_WAR_TRACKS],['person',window.ATLAS_PERSON_TRACKS]];
+  const events = [{
+    id:'zhang-qian-mission', name:'张骞初使西域', scope:'huaxia',
+    nodes:[{ref:'zhang-qian-departure'},{ref:'zhang-qian-yuezhi'},{ref:'zhang-qian-report'}],
+  }];
+  const groups = [['war',window.ATLAS_WAR_TRACKS],['person',window.ATLAS_PERSON_TRACKS],['event',events]];
   // Index definitions before resolving references: two biographies may share a work,
   // just as a campaign and the people present may share one historical occurrence.
   for (const [kind, entries] of groups) {
+    // After indexing the war and biography sources, expose the remaining
+    // chronicles in their own right, reusing the original dates and locations.
+    if (kind === 'event') for (const event of chronicles.values()) {
+      if (byChronicle.has(event)) continue;
+      const id = 'event-'+event.title;
+      const area = window.WORLD_NAVIGATION.areas[event.area];
+      const place = event.politySite?.place || event.regions.join('、') || area.name;
+      const scope = area.regional || event.scope==='华夏大事' ? 'huaxia' : 'world';
+      entries.push({id,name:event.title,scope,nodes:[{id,place,chronicleTitle:event.title}]});
+    }
     for (const entry of entries) {
       if (entry.scope !== 'huaxia' && entry.scope !== 'world') throw Error('缺少频道分区：'+entry.id);
       const track = {id:entry.id,name:entry.name,scope:entry.scope,kind,nodes:[]};

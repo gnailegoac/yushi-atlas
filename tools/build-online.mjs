@@ -56,6 +56,16 @@ export function buildOnline(outputDir) {
   html=html.replace('</head>',()=>'<style>\n'+css+'\n</style>\n<script>window.ATLAS_ASSETS='+JSON.stringify(manifest)+';\n'+inline(loader)+'</script>\n</head>');
   html=html.replace(/<script id="atlas-boot">[\s\S]*?<\/script>/,()=>'<script>'+inline(renderer.join('\n;\n'))+'\nwindow.ATLAS_ONLINE.start();</script>');
   writeFileSync(path.join(outputDir,'index.html'),html);
+
+  // Keep film scripts and styles in step when a returning viewer has an
+  // earlier version cached. The atlas itself never requests these resources.
+  const films=path.join(outputDir,'experiences');
+  mkdirSync(films,{recursive:true});
+  const player=read('experiences/index.html').replace(/(src|href)="\.\/([\w.-]+\.(?:js|css))"/g,(_,attr,file)=>{
+    const hash=createHash('sha256').update(read('experiences/'+file)).digest('hex').slice(0,12);
+    return attr+'="./'+file+'?v='+hash+'"';
+  });
+  writeFileSync(path.join(films,'index.html'),player);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {

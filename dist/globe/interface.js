@@ -35,7 +35,7 @@ const regionPanel=window.createRegionPanel({
   },
 });
 const channels = window.createAtlasChannels({
-  params:yearLink.searchParams, applyYear, updateLink, addExperience,
+  params:yearLink.searchParams, applyYear, updateLink, addExperience, openExperience,
   setMarkers:markers=>globe.setChannelMarkers(markers),
   focusLocation:node=>goView(node.area,[...node.location,3.2],false),
   showPanel:()=>regionPanel.showEvents(),
@@ -152,26 +152,27 @@ function locateEvent(event){
 }
 const mapTools=$('mapToolsDialog');
 $('mapToolsOpen').onclick=()=>mapTools.showModal();
-// The standalone map has no companion site. Its build removes this entry.
-const experienceOpen=$('experienceOpen');
-if(experienceOpen)experienceOpen.onclick=()=>openExperience();
-function openExperience(event){
-  mapTools.close();
+// The standalone atlas retains all channels but has no separate film player.
+const episodes=$('episodeList');
+function openExperience(id){
   // A year or channel change may still be waiting for the share URL debounce.
   if(shareTimer){clearTimeout(shareTimer);saveLink();}
-  const url=new URL(experienceOpen.dataset.path,location.href);
-  if(event)url.searchParams.set('event',event);
+  const url=new URL(episodes.dataset.path,location.href);
+  url.searchParams.set('event',id);
   url.searchParams.set('return',location.pathname+location.search+location.hash);
   location.assign(url.href);
 }
 function addExperience(parent,item){
-  if(!experienceOpen)return;
-  if(item.title!=='张骞从长安首次出使西域' && item.id!=='zhang-qian-yuezhi' && item.id!=='zhang-qian-report')return;
-  const button=addLine(parent,'button','进入历史现场');
+  if(!episodes)return;
+  const film=Array.from(episodes.children).find(({dataset})=>dataset.nodes ?
+    dataset.nodes.split(' ').includes(item.id) :
+    dataset.chronicle===item.title || item.tracks?.some(track=>track.id===dataset.story));
+  if(!film || !film.hidden)return;
+  const button=addLine(parent,'button','进入 3D 剧场');
   button.type='button';
   button.className='enterExperience';
-  button.prepend(experienceOpen.querySelector('.experienceIcon').cloneNode(true));
-  button.onclick=()=>openExperience('zhang-qian');
+  button.prepend(film.querySelector('.experienceIcon').cloneNode(true));
+  button.onclick=()=>openExperience(film.dataset.episode);
 }
 $('areaSelect').onchange=e=>{
   const area=e.target.value||'world';

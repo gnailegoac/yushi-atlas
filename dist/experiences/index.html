@@ -13,7 +13,16 @@
   <script defer src="./architecture.js"></script>
   <script defer src="./silk-road.js"></script>
   <script defer src="./sound.js"></script>
+  <script defer src="./stories.js"></script>
   <script defer src="./zhang-qian.js"></script>
+  <script defer src="./ships.js"></script>
+  <script defer src="./river.js"></script>
+  <script defer src="./firelight.js"></script>
+  <script defer src="./chibi.js"></script>
+  <script defer src="./observatory.js"></script>
+  <script defer src="./planets.js"></script>
+  <script defer src="./galileo.js"></script>
+  <script defer src="./score.js"></script>
   <script defer src="./player.js"></script>
 </head>
 <body data-screen="cover">
@@ -41,9 +50,14 @@
     <div id="fade"></div>
     <header>
       <div class="brand home"><svg aria-hidden="true"><use href="#orbit"/></svg>舆时<span></span><b>历史现场</b></div>
-      <button class="pill" id="exit" hidden><svg><use href="#back"/></svg>事件选择</button>
+      <button class="pill" id="exit" hidden><svg><use href="#back"/></svg>返回片头</button>
       <div class="actions">
-        <button class="round" id="audio" aria-label="开启环境声" aria-pressed="false" title="开启环境声"><svg><use href="#mute"/></svg></button>
+        <button class="pill" id="audio" aria-label="声音设置" aria-expanded="false" aria-controls="mix"><svg><use href="#volume"/></svg><span>声音</span></button>
+        <div id="mix" hidden>
+          <button id="voice" aria-pressed="true">中文解说</button>
+          <button id="music" aria-pressed="true">背景音乐</button>
+          <button id="ambience" aria-pressed="true">环境声</button>
+        </div>
         <button class="round" id="full" aria-label="全屏" title="全屏"><svg><use href="#expand"/></svg></button>
         <a class="pill home" id="map" href="../"><svg><use href="#back"/></svg>返回地图</a>
       </div>
@@ -59,6 +73,7 @@
     </section>
     <footer class="home">
       <div class="tip"><svg><use href="#turn"/></svg>拖动环看<span>·</span>缩放靠近</div>
+      <button id="switchFilm" data-open="library"><svg><use href="#list"/></svg>切换影片</button>
       <button data-open="sources"><svg><use href="#book"/></svg>史料手记</button>
     </footer>
     <section class="film scene">
@@ -85,16 +100,20 @@
       </div>
     </section>
     <section class="ending">
-      <div class="era">公元前 126 年 · 长安</div>
-      <h2>十三年后</h2>
-      <p>“骞行时百余人，去十三岁，唯二人得还。”</p>
-      <small>《史记》卷一二三 · 大宛列传</small>
+      <div class="era"></div>
+      <h2></h2>
+      <p></p>
+      <small></small>
       <div class="choices">
         <button id="again" class="primary"><svg><use href="#icon-reset"/></svg>重播</button>
         <button data-open="sources"><svg><use href="#book"/></svg>史料手记</button>
       </div>
     </section>
   </main>
+  <dialog id="library" aria-labelledby="libraryTitle">
+    <div class="dialogHead"><h2 id="libraryTitle">切换影片</h2><button aria-label="关闭" class="close"><svg><use href="#close"/></svg></button></div>
+    <div id="films"></div>
+  </dialog>
   <dialog id="chapters" aria-labelledby="chaptersTitle">
     <div class="dialogHead"><h2 id="chaptersTitle">选择章节</h2><button aria-label="关闭" class="close"><svg><use href="#close"/></svg></button></div>
     <div id="entries"></div>
@@ -103,10 +122,10 @@
     <div class="dialogHead"><h2 id="sourceTitle">史料手记</h2><button aria-label="关闭" class="close"><svg><use href="#close"/></svg></button></div>
     <div class="notes">
       <div id="extracts"></div>
-      <p>《张骞初使西域》采用虚构随员的视角。营地、衣饰与人物动作是为叙事创作的三维场景。出发与抵达大月氏的年份取约数。</p>
-      <a href="https://zh.wikisource.org/zh-hans/史記/卷123" target="_blank" rel="noreferrer">司马迁《史记 · 大宛列传》 ↗</a>
-      <a href="https://igsnrr.cas.cn/cbkx/kpyd/dlxj/202009/t20200910_5692662.html" target="_blank" rel="noreferrer">中国科学院地理科学与资源研究所 · 张骞 ↗</a>
-      <a id="download" href="./offline.html" download="历史现场·张骞初使西域.html">下载离线版</a>
+      <p id="historicalNote"></p>
+      <div id="references"></div>
+      <p>场景和人物为艺术创作。普通话旁白使用 Kokoro 合成，器乐配乐为本片原创。</p>
+      <a id="download" href="./offline.html" download="舆时·历史现场.html">下载三部影片的离线版</a>
     </div>
   </dialog>
   <div id="toast" role="status" hidden></div>

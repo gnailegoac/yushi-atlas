@@ -9,14 +9,15 @@
 <link rel="stylesheet" href="./globe/sidebar.css?v=9b2db559">
 <link rel="stylesheet" href="./globe/year-dial.css?v=5f9109cd">
 <link rel="stylesheet" href="./globe/theme.css?v=caa2df54">
-<link rel="stylesheet" href="./globe/channels.css?v=917f7203">
-<link rel="stylesheet" href="./globe/map-tools.css?v=2d5e1543">
+<link rel="stylesheet" href="./globe/channels.css?v=019f7629">
+<link rel="stylesheet" href="./globe/map-tools.css?v=dce3563d">
 <script defer src="./globe/milestones.js?v=106d2dc8" type="application/x-atlas-script"></script>
 <script defer src="./globe/civilization-events.js?v=b3a98c32" type="application/x-atlas-script"></script>
 <script defer src="./globe/war-tracks.js?v=4077f82e" type="application/x-atlas-script"></script>
 <script defer src="./globe/person-tracks.js?v=c979c427" type="application/x-atlas-script"></script>
-<script defer src="./globe/channel-catalog.js?v=2a54b403" type="application/x-atlas-script"></script>
-<script defer src="./globe/channels.js?v=f47d9411" type="application/x-atlas-script"></script>
+<script defer src="./globe/world-navigation.js?v=e508cf4b" type="application/x-atlas-script"></script>
+<script defer src="./globe/channel-catalog.js?v=1aba7c73" type="application/x-atlas-script"></script>
+<script defer src="./globe/channels.js?v=cdfc3411" type="application/x-atlas-script"></script>
 <script defer src="./atlas-data.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/annual-boundaries.js?v=bd7cbc6c" type="application/x-atlas-script"></script>
 <script defer src="./globe/qin-boundaries.js?v=564a0021" type="application/x-atlas-script"></script>
@@ -32,7 +33,6 @@
 <script defer src="./globe/world-capitals-data.js?v=65089321" type="application/x-atlas-script"></script>
 <script defer src="./globe/world-capitals-curated.js?v=65feb08e" type="application/x-atlas-script"></script>
 <script defer src="./globe/world-places.js?v=d93b2bd5" type="application/x-atlas-script"></script>
-<script defer src="./globe/world-navigation.js?v=e508cf4b" type="application/x-atlas-script"></script>
 <script defer src="./globe/history.js?v=72e7bf02" type="application/x-atlas-script"></script>
 <script defer src="./globe/ancient-rulers.js?v=f540bf43" type="application/x-atlas-script"></script>
 <script defer src="./globe/mesopotamian-rulers.js?v=3d8447f2" type="application/x-atlas-script"></script>
@@ -52,8 +52,8 @@
 <script defer src="./globe/region-panel.js?v=d5ea775d" type="application/x-atlas-script"></script>
 <script defer src="./assets/geo/globe/hydro.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/world-physical.js?v=39fdc9d1" type="application/x-atlas-script"></script>
-<script defer src="./globe/globe.js?v=c0c86e40" type="application/x-atlas-script"></script>
-<script defer src="./globe/interface.js?v=67e13ae7" type="application/x-atlas-script"></script>
+<script defer src="./globe/globe.js?v=47f265a6" type="application/x-atlas-script"></script>
+<script defer src="./globe/interface.js?v=bc1f153f" type="application/x-atlas-script"></script>
 </head><body>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="i-orbit" viewBox="0 0 36 36"><circle cx="18" cy="18" r="12.5"/><ellipse cx="18" cy="18" rx="15.8" ry="6" transform="rotate(-37 18 18)"/><path d="M17 5.6c4.4 3.8 7.6 13.9 5.2 22.9"/></symbol>
@@ -84,8 +84,26 @@
   <nav class="channelBar" aria-label="历史频道">
     <button type="button" data-channel="war" aria-label="战争频道" aria-pressed="false"><i class="channelSymbol war" aria-hidden="true"></i>战争</button>
     <button type="button" data-channel="person" aria-label="人物频道" aria-pressed="false"><i class="channelSymbol person" aria-hidden="true"></i>人物</button>
-    <button type="button" id="channelsOpen" aria-haspopup="dialog" aria-controls="channelDialog">频道目录<svg aria-hidden="true"><use href="#i-next"/></svg></button>
+    <button type="button" data-channel="event" aria-label="事件频道" aria-pressed="false"><i class="channelSymbol event" aria-hidden="true"></i>事件</button>
+    <button type="button" id="channelsOpen" aria-label="频道目录" aria-haspopup="dialog" aria-controls="channelDialog">目录<svg aria-hidden="true"><use href="#i-next"/></svg></button>
   </nav>
+  <section id="episodeList" data-path="./experiences/index.html" aria-label="可播放的 3D 剧场" hidden>
+    <button type="button" class="episode" data-episode="chibi" data-kind="war" data-scope="huaxia" data-story="red-cliffs-campaign" data-chronicle="孙权、刘备联军在赤壁击退曹军" aria-label="播放赤壁之战，3D 剧场，1 分 30 秒">
+      <strong>赤壁之战</strong>
+      <small>公元 208 年至 209 年</small>
+      <span aria-hidden="true"><svg class="experienceIcon" viewBox="0 0 12 12"><path d="M3 1.5 10.5 6 3 10.5z"/></svg>3D 剧场</span>
+    </button>
+    <button type="button" class="episode" data-episode="galileo" data-kind="person" data-scope="world" data-story="galileo" data-nodes="galileo-telescope galileo-jupiter" aria-label="播放伽利略的星空，3D 剧场，1 分 30 秒">
+      <strong>伽利略的星空</strong>
+      <small>1609 年至 1610 年</small>
+      <span aria-hidden="true"><svg class="experienceIcon" viewBox="0 0 12 12"><path d="M3 1.5 10.5 6 3 10.5z"/></svg>3D 剧场</span>
+    </button>
+    <button type="button" class="episode" data-episode="zhang-qian" data-kind="event" data-scope="huaxia" data-story="zhang-qian-mission" data-chronicle="张骞从长安首次出使西域" aria-label="播放张骞初使西域，3D 剧场，1 分 30 秒">
+      <strong>张骞初使西域</strong>
+      <small>约前 138 年至前 126 年</small>
+      <span aria-hidden="true"><svg class="experienceIcon" viewBox="0 0 12 12"><path d="M3 1.5 10.5 6 3 10.5z"/></svg>3D 剧场</span>
+    </button>
+  </section>
   <section class="regionPanel" id="regionPanel" aria-label="历史节点与疆域资料">
     <div class="regionTop"><h2 id="regionHeading">本年疆域</h2><span id="regionCount"></span><button id="regionBack" hidden aria-label="返回本年疆域" title="返回本年疆域"><svg><use href="#i-prev"/></svg></button><button class="compactClose" id="regionClose" aria-label="关闭疆域资料"><svg><use href="#i-close"/></svg></button></div>
     <div id="channelContent" hidden></div>
@@ -106,10 +124,6 @@
 <dialog id="mapToolsDialog" aria-label="地图工具" data-atlas-control>
   <div class="dialog-head"><div class="identity"><strong>舆时</strong><span>世界历史地球仪</span></div><button data-close aria-label="关闭地图工具"><svg><use href="#i-close"/></svg></button></div>
   <div class="toolActions">
-    <button id="experienceOpen" type="button" data-path="./experiences/index.html">
-      <svg class="experienceIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9V5h4m12 0h4v4m0 6v4h-4M6 19H2v-4M5 15l5-6 4 5 2-2 3 3"/><circle cx="16.5" cy="8.5" r="1.5" fill="currentColor" stroke="none"/></svg>
-      历史现场<small>选择事件</small><svg class="toolNext" aria-hidden="true"><use href="#i-next"/></svg>
-    </button>
     <button id="searchOpen" aria-haspopup="dialog" aria-controls="searchDialog"><svg aria-hidden="true"><use href="#i-search"/></svg>查找地名与政权<svg class="toolNext" aria-hidden="true"><use href="#i-next"/></svg></button>
     <button id="mobileSettings" aria-haspopup="dialog" aria-controls="layersDialog"><svg aria-hidden="true"><use href="#i-sliders"/></svg>地球图层<svg class="toolNext" aria-hidden="true"><use href="#i-next"/></svg></button>
     <button id="aboutOpen" aria-haspopup="dialog" aria-controls="aboutDialog"><svg aria-hidden="true"><use href="#i-info"/></svg>制图说明<svg class="toolNext" aria-hidden="true"><use href="#i-next"/></svg></button>
@@ -126,6 +140,7 @@
   <div id="channelIndexTabs" role="group" aria-label="浏览频道">
     <button type="button" data-index-kind="war" aria-controls="channelIndexBody" aria-pressed="true"><i class="channelSymbol war" aria-hidden="true"></i>战争</button>
     <button type="button" data-index-kind="person" aria-controls="channelIndexBody" aria-pressed="false"><i class="channelSymbol person" aria-hidden="true"></i>人物</button>
+    <button type="button" data-index-kind="event" aria-controls="channelIndexBody" aria-pressed="false"><i class="channelSymbol event" aria-hidden="true"></i>事件</button>
   </div>
   <div id="channelIndexScopes" role="group" aria-label="目录分区">
     <button type="button" data-index-scope="huaxia" aria-controls="channelIndexBody" aria-pressed="true">华夏<span class="channelScopeCount"></span></button>

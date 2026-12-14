@@ -1,11 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {compileFunction} = require('node:vm');
 const {loadAtlas} = require('../tools/atlas-year-states.cjs');
 const atlas = loadAtlas();
 const {tracks,byYear,byId,byChronicle,trackById} = atlas.ATLAS_CHANNELS;
+const kinds = ['war','person','event'];
 
 test('each catalog entry has one editorial section, shared events retain all their routes', () => {
-  for (const kind of ['war','person']) {
+  for (const kind of kinds) {
     const entries = tracks.filter(t => t.kind === kind);
     const huaxia = entries.filter(t => t.scope === 'huaxia');
     const world = entries.filter(t => t.scope === 'world');
@@ -27,7 +30,7 @@ test('channel series lead to dated, sourced locations throughout their stated se
   assert.equal(trackById.size,tracks.length);
   for (const track of tracks) {
     assert.ok(track.nodes.length && track.name);
-    assert.ok(['war','person'].includes(track.kind));
+    assert.ok(kinds.includes(track.kind));
     assert.equal(new Set(track.nodes).size,track.nodes.length,track.id);
     for (const [i,node] of track.nodes.entries()) {
       assert.ok(node.title && node.detail && node.place && node.source, node.id);
@@ -41,6 +44,110 @@ test('channel series lead to dated, sourced locations throughout their stated se
       if (node.chronicle) assert.ok(atlas.ATLAS_CIVILIZATION_EVENTS.atYear(node.year).includes(node.chronicle));
     }
   }
+});
+
+test('every chronicle has a single map node, including independent Huaxia and world events', () => {
+  const events = atlas.ATLAS_CIVILIZATION_EVENTS.all;
+  assert.equal(byChronicle.size,events.length);
+  for (const event of events) {
+    const nodes = byYear.get(event.year).filter(n=>n.chronicle===event);
+    assert.equal(nodes.length,1,event.title);
+    assert.equal(nodes[0],byChronicle.get(event),event.title);
+  }
+  for (const [title,scope] of [['仙人洞的采集狩猎者烧制陶器','huaxia'],['北非留下早期智人化石','world']]) {
+    const node = byChronicle.get(events.find(e=>e.title===title));
+    assert.deepEqual(node.tracks.map(t=>[t.kind,t.scope]),[['event',scope]]);
+  }
+});
+
+test('the first Zhang Qian mission reuses just the first three biography nodes', () => {
+  const mission = trackById.get('zhang-qian-mission');
+  const person = trackById.get('zhang-qian');
+  assert.equal(mission.kind,'event');
+  assert.equal(mission.scope,'huaxia');
+  assert.deepEqual(mission.nodes.map(n=>[n.id,n.year]),[
+    ['zhang-qian-departure',-138],['zhang-qian-yuezhi',-129],['zhang-qian-report',-126],
+  ]);
+  for (const node of mission.nodes) {
+    assert.ok(person.nodes.includes(node));
+    assert.equal(byYear.get(node.year).filter(n=>n.title===node.title).length,1);
+  }
+});
+
+test('sidebar films follow their channels across years and the Red Cliffs route continues in 209', () => {
+  const html = readFileSync(require.resolve('../dist/index.html'),'utf8');
+  const rail = html.match(/<aside\b[^>]*class="rail"[\s\S]*?<\/aside>/)[0];
+  const list = rail.match(/<section id="episodeList"[\s\S]*?<\/section>/)[0];
+  assert.doesNotMatch(html.match(/<dialog id="mapToolsDialog"[\s\S]*?<\/dialog>/)[0],/experienceOpen|data-episode/);
+  assert.deepEqual([...rail.matchAll(/data-channel="([^"]+)"/g)].map(m=>m[1]),kinds);
+  assert.deepEqual([...html.matchAll(/data-index-kind="([^"]+)"/g)].map(m=>m[1]),kinds);
+  assert.deepEqual([...html.matchAll(/data-index-scope="([^"]+)"/g)].map(m=>m[1]),['huaxia','world']);
+  assert.match(rail,/data-channel="event"[^>]*aria-label="事件频道"/);
+
+  // Exercise the deployed channel controller with the cards from the actual sidebar.
+  const element = ()=>({
+    children:[],dataset:{},classList:{add(){},toggle(){}},setAttribute(){},querySelector(){},
+    append(...items){this.children.push(...items);}, prepend(...items){this.children.unshift(...items);},
+    replaceChildren(){this.children=[];}, addEventListener(name,fn){this[name]=fn;},
+  });
+  const films = element();
+  const stories = {chibi:'red-cliffs-campaign',galileo:'galileo','zhang-qian':'zhang-qian-mission'};
+  for (const [tag] of list.matchAll(/<button\b[^>]*data-episode="[^"]+"[^>]*>/g)) {
+    const dataset = Object.fromEntries([...tag.matchAll(/data-(\w+)="([^"]+)"/g)].map(([,k,v])=>[k,v]));
+    if (stories[dataset.episode]) assert.equal(dataset.story,stories[dataset.episode]);
+    const track = trackById.get(dataset.story);
+    assert.equal(dataset.kind,track.kind);
+    assert.equal(dataset.scope,track.scope);
+    if(dataset.nodes)assert.ok(dataset.nodes.split(' ').every(id=>track.nodes.some(n=>n.id===id)));
+    else assert.ok(dataset.chronicle && track.nodes.some(n=>n.chronicle?.title===dataset.chronicle));
+    films.append({dataset,closest(){return this;}});
+  }
+  films.querySelector = ()=>films.children.find(f=>!f.hidden);
+  const visible = ()=>films.hidden ? [] : films.children.filter(f=>!f.hidden).map(f=>f.dataset.episode);
+  const content = element();
+  const toggles = kinds.map(channel=>({...element(),dataset:{channel}}));
+  const document = {
+    getElementById:id=>({episodeList:films,channelContent:content})[id] || element(),
+    querySelectorAll:selector=>selector.includes('[data-channel]') ? toggles : [],
+    createElement:element,
+  };
+  const window = {ATLAS_CHANNELS:atlas.ATLAS_CHANNELS};
+  compileFunction(readFileSync(require.resolve('../dist/globe/channels.js'),'utf8'),['window','document'])(window,document);
+  const played = [];
+  let markers;
+  const channels = window.createAtlasChannels({
+    params:new URLSearchParams('channels=event'), openExperience:id=>played.push(id),
+    applyYear(year){channels.setYear(year);return true;},setMarkers(nodes){markers=nodes;},
+    showPanel(){},updateLink(){},focusLocation(){},
+  });
+  channels.setYear(250);
+  assert.deepEqual(visible(),['zhang-qian']);
+  films.click({target:films.querySelector()});
+  const [war,person,event] = toggles;
+  person.onclick();
+  channels.setYear(-138);
+  const departure = markers.filter(m=>m.id==='zhang-qian-departure');
+  assert.equal(departure.length,1);
+  assert.ok(departure[0].person && departure[0].event);
+  event.onclick();
+  assert.deepEqual(visible(),['galileo']);
+  channels.setYear(1610);
+  assert.ok(markers.some(m=>m.id==='galileo-jupiter'));
+  films.click({target:films.querySelector()});
+  person.onclick();
+  assert.deepEqual(visible(),[]);
+  war.onclick();
+  assert.deepEqual(visible(),['chibi']);
+  films.click({target:films.querySelector()});
+  assert.deepEqual(played,['zhang-qian','galileo','chibi']);
+  channels.setYear(208);
+  channels.pick(markers.find(m=>m.id==='red-cliffs-alliance'));
+  const next = content.children.find(e=>e.className==='channelStep').children.at(-1);
+  assert.equal(next.disabled,false);
+  next.onclick();
+  assert.equal(channels.selected.id,'zhou-yu-jiangling');
+  assert.equal(channels.selected.year,209);
+  assert.deepEqual(visible(),['chibi']);
 });
 
 test('Chen Sheng can advance to another place in the same year along either channel', () => {

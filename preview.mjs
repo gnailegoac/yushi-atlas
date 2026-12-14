@@ -16,7 +16,7 @@ process.once('SIGTERM', () => process.exit(143));
 await buildOnline(built);
 
 const port = Number(process.env.PORT || 8776);
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.geojson': 'application/geo+json', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.geojson': 'application/geo+json', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
 
 const server = createServer(async (request, response) => {
   try {

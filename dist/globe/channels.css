@@ -9,15 +9,49 @@
 .channelBar button,.channelRoute {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:6px 9px;
 }
+.channelBar [data-channel] {flex:1 0 auto;gap:5px;padding-inline:5px;white-space:nowrap;}
 .channelBar button[aria-pressed=false] {background:var(--inset-surface);color:#aab5a9;border-color:#3d4b40;}
 .channelBar button[data-channel=war][aria-pressed=true] {color:#f3c1aa;border-color:#9b7668;}
 .channelBar button[data-channel=person][aria-pressed=true] {color:#c1e1e9;border-color:#6d9199;}
 .channelSymbol {display:inline-block;flex:none;box-sizing:border-box;width:8px;height:8px;border:1.5px solid currentColor;}
 .channelSymbol.war {color:#e8a58f;transform:rotate(45deg);}
 .channelSymbol.person {color:#9fcfdf;border-radius:50%;}
+.channelSymbol.event {color:#f3d49d;border-radius:1px;}
 [aria-pressed=true]>.channelSymbol {background:currentColor;}
-.channelBar #channelsOpen {margin-inline-start:auto;padding-inline:3px;border:0;background:none;color:var(--muted);white-space:nowrap;}
+.channelBar #channelsOpen {gap:2px;padding-inline:3px;border:0;background:none;color:var(--muted);white-space:nowrap;}
 #channelsOpen svg {width:12px;height:12px;}
+.experienceIcon {width:11px;height:11px;flex:none;stroke:none;fill:currentColor;}
+.channelBar button[data-channel=event][aria-pressed=true] {color:#ffe3ab;border-color:#af905e;}
+#episodeList {
+  flex:none;max-height:min(28dvh,250px);overflow-y:auto;overscroll-behavior:contain;
+  padding:0 var(--rail-inset) 10px;pointer-events:auto;
+}
+.episode,.enterExperience {
+  border:1px solid #bfa26866;border-radius:7px;color:var(--accent);
+  background:var(--finish-grain),linear-gradient(108deg,#494536,#2c362e 75%);
+  box-shadow:var(--button-shadow);
+}
+.episode {
+  display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:4px 7px;
+  width:100%;padding:11px 12px;text-align:left;
+}
+.episode strong {color:var(--ink);font:600 16px/1.4 var(--display-face);letter-spacing:.06em;}
+.episode small {font:400 11px/1.4 var(--ui);color:#d3c6aa;font-variant-numeric:tabular-nums;}
+.episode span {
+  grid-area:1/2/3;display:flex;align-items:center;gap:4px;padding:6px 8px;border-radius:15px;
+  background:var(--brass-surface);box-shadow:var(--button-shadow);color:#253129;
+  font:600 11px/1.4 var(--ui);white-space:nowrap;
+}
+.episode:not([hidden]) ~ .episode {margin-top:7px;}
+#channelIndexBody .episode {margin:12px 0 1px;}
+.enterExperience {
+  display:inline-flex;align-items:center;gap:6px;padding:0 10px;min-height:32px;
+  font:500 12px/1.4 var(--ui);letter-spacing:.04em;
+}
+#channelContent .enterExperience {margin-bottom:8px;}
+.episode:hover,.enterExperience:hover,.channelBar button:hover {border-color:var(--brass);color:var(--ink);}
+.episode:focus-visible {outline:2px solid var(--brass);outline-offset:-2px;}
+@media(pointer:coarse) {.channelBar button,.enterExperience {min-height:37px;}}
 #channelContent {margin-bottom:12px;}
 .regionPanel.hasSelection #channelContent,.regionPanel.channelFocused:not(.hasSelection) :is(#regionList,#regionCount) {display:none;}
 .channelSectionTitle {margin:6px 0 3px;color:#ced7c7;font:550 12px/1.4 var(--ui);letter-spacing:.08em;}
@@ -74,14 +108,88 @@
 .channelIndexName {font-size:19px;}
 @media(max-width:540px) {
   #channelIndexBody .indexTrack {display:flex;align-items:flex-start;gap:2px;}
+  #channelIndexTabs button {gap:4px;padding-inline:2px;letter-spacing:0;}
 }
 @media(max-width:1100px) and (orientation:portrait) {
   .channelBar {margin-top:5px;padding:2px 7px;border:1px solid #465447;border-radius:7px;background:var(--case-surface);}
-  .channelBar button {min-height:29px;padding:3px 10px;}
+  .channelBar button {min-height:34px;padding:3px 10px;}
   .channelBar #channelsOpen {padding-inline:6px;}
-
+  /* Stay clear of the map and of the bottom sheet when multiple channels are on. */
+  #episodeList:not([hidden]) {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr));gap:5px;
+    margin-top:5px;padding:0 0 3px;
+  }
+  #episodeList .episode {margin:0;padding:6px;gap:1px 3px;background:var(--case-surface);}
+  #episodeList .episode strong {font-size:14px;letter-spacing:0;}
+  #episodeList .episode small {font-size:9px;}
+  #episodeList .episode span {font-size:10px;gap:3px;padding:5px;}
+  #episodeList:has(.episode:not([hidden]) ~ .episode:not([hidden]) ~ .episode:not([hidden])) {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  #episodeList:has(.episode:not([hidden]) ~ .episode:not([hidden]) ~ .episode:not([hidden])) .episode {
+    padding:4px;display:flex;flex-direction:column;justify-content:center;min-height:44px;
+  }
+  #episodeList:has(.episode:not([hidden]) ~ .episode:not([hidden]) ~ .episode:not([hidden])) .episode strong {font-size:12px;}
+  #episodeList:has(.episode:not([hidden]) ~ .episode:not([hidden]) ~ .episode:not([hidden])) .episode small {display:none;}
+  #episodeList:has(.episode:not([hidden]) ~ .episode:not([hidden]) ~ .episode:not([hidden])) .episode span {font-size:10px;box-shadow:none;background:none;color:var(--brass);padding:0;}
+}
+@media(orientation:portrait) and (max-width:399px) {
+  #episodeList .episode {padding:5px;}
+  #episodeList .episode span {font-size:0;gap:0;padding:7px;}
+}
+@media(orientation:landscape) and (max-height:510px), (orientation:landscape) and (max-width:760px) {
+  .channelBar {padding:2px 10px 5px;gap:3px;}
+  .channelBar button {min-height:28px;padding:3px 0;font-size:11px;}
+  .channelBar [data-channel] {gap:4px;padding-inline:2px;}
+  .channelBar #channelsOpen {padding-inline:2px;}
+  #episodeList {padding:0 10px 6px;}
+  #episodeList .episode {padding:6px 7px;gap:2px;}
+  #episodeList .episode strong {font-size:13px;letter-spacing:0;}
+  #episodeList .episode small {font-size:9px;}
+  #episodeList .episode span {padding:5px;gap:2px;font-size:10px;}
+}
+@media(orientation:landscape) and (max-width:760px) {
+  .channelBar #channelsOpen svg {display:none;}
+  #episodeList .episode span {padding:5px 4px;}
+  #episodeList .episode small {font-size:8px;}
+}
+@media(orientation:landscape) and (min-height:621px) and (max-height:810px) {
+  #episodeList:has(.episode:not([hidden]) ~ .episode:not([hidden]) ~ .episode:not([hidden])) .episode {
+    padding-block:4px;row-gap:1px;
+  }
+}
+@media(orientation:landscape) and (max-height:620px) {
+  /* Keep the year and channel controls fixed while leaving room for the scrollable list. */
+  #episodeList .episode {padding:4px 6px;gap:3px;}
+  #episodeList .episode:not([hidden]) ~ .episode {margin-top:4px;}
+  #episodeList .episode strong {font-size:13px;letter-spacing:0;}
+  #episodeList .episode small {display:none;}
+  #episodeList .episode span {grid-area:auto;padding:3px 5px;gap:2px;font-size:10px;}
 }
 @media(orientation:landscape) and (max-height:510px) {
-  .channelBar {padding:2px 10px 5px;gap:3px;}
-  .channelBar button {padding:3px 5px;font-size:11px;}
+  #channelDialog {max-height:calc(100dvh - 20px);padding-block:10px;}
+  #channelDialog .dialog-head {margin-bottom:6px;}
+  #channelIndexScopes {margin-top:2px;}
+  #channelIndexScopes button {min-height:34px;}
+  #channelIndexBody .episode {margin-top:7px;padding-block:6px;row-gap:1px;}
+  .regionTop {gap:4px;margin-bottom:2px;}
+  .regionTop h2 {font-size:11px;letter-spacing:.03em;}
+  .regionTop #regionCount {font-size:10px;}
+}
+@media(orientation:landscape) and (max-height:400px) {
+  #episodeList:not([hidden]) {display:flex;gap:4px;overflow-x:auto;}
+  #episodeList .episode {
+    flex:1 0 auto;width:auto;grid-template-columns:auto auto;justify-content:center;
+    min-height:30px;padding:3px;gap:2px;
+  }
+  #episodeList .episode:not([hidden]) ~ .episode {margin:0;}
+  #episodeList .episode strong {font-size:11px;line-height:1.25;text-align:center;text-wrap:balance;}
+  #episodeList .episode span {padding:0;font-size:0;gap:0;background:none;color:var(--brass);box-shadow:none;}
+  #episodeList .episode .experienceIcon {width:9px;height:9px;}
+  #episodeList:has(.episode:not([hidden]) ~ .episode:not([hidden]) ~ .episode:not([hidden])) .episode {
+    flex:1 0 0;min-width:0;grid-template-columns:minmax(0,auto) auto;padding:3px 1px;gap:1px;
+  }
+  .channelSectionTitle {display:none;}
+  #channelContent .channelRow {padding-block:4px;}
+  #channelContent .channelRowMeta {order:1;}
 }

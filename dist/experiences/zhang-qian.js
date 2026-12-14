@@ -1,68 +1,5 @@
 (() => {
   'use strict';
-  const chapters = [
-    {
-      id:'departure', title:'出长安', date:'约公元前 138 年', place:'长安 · 西门',
-      quote:'乃募能使者。',
-      lines:[
-        '匈奴杀了月氏王。长安收到消息，月氏人一直想报仇。',
-        '汉武帝想联手月氏，从东西两面夹击匈奴。张骞应募出使。',
-        '甘父和百余名随员一道向西。从陇西出塞，必经匈奴的领地。'
-      ]
-    },
-    {
-      id:'steppe', title:'十年持节', date:'出塞后十余年', place:'匈奴 · 草原营地',
-      quote:'然骞持汉节不失。',
-      lines:[
-        '还没找到月氏，使团就被匈奴骑兵截住，押往单于的营地。',
-        '这一留就是十多年。张骞在这里成了家，有了孩子，仍保存着出使的汉节。',
-        '看守逐渐松懈。他抓住机会，带着随员逃出营地，继续向西。'
-      ]
-    },
-    {
-      id:'dayuan', title:'求盟未果', date:'约公元前 129 年', place:'大宛 · 费尔干纳盆地',
-      quote:'殊无报胡之心。',
-      lines:[
-        '又走了几十天，大宛的城墙终于出现在眼前。大宛王也想同汉朝往来。',
-        '大宛派出向导和译者，经康居接力护送，使团终于找到了大月氏。',
-        '月氏人已在妫水一带安居。这里土地肥沃，远离战乱，也离汉地太远。他们无意再战。'
-      ]
-    },
-    {
-      id:'bactria', title:'异乡的蜀布', date:'在西域停留的一年多', place:'大夏 · 市集',
-      quote:'见邛竹杖、蜀布。',
-      lines:[
-        '求盟迟迟没有结果。张骞来到大夏，却在市集里看见了来自汉地的货物。',
-        '蜀地的布，邛山的竹杖，怎么会出现在这里？当地人说，商人从身毒买来。',
-        '身毒就是古印度。张骞由此推想，从蜀地往西南，也许另有一条路通往大夏。'
-      ]
-    },
-    {
-      id:'return', title:'归汉', date:'公元前 126 年', place:'归途 · 南山一线',
-      quote:'骞行时百余人，去十三岁，唯二人得还。',
-      lines:[
-        '使团想沿南山绕回汉地，却再次被扣了一年多。单于死后，匈奴内乱，归途才重新打开。',
-        '十三年后，原使团只有张骞和甘父归汉。张骞的妻子也一起回来了。',
-        '盟约没有签成。张骞向汉廷讲述亲历的城邦、物产与道路，后来一批批汉使循路西去。'
-      ]
-    }
-  ];
-  const cueLength=6, length=3*cueLength, duration=length*chapters.length;
-  const shots=[
-    [0,'gate'],[18,'camp'],[30,'escape','西行途中'],[36,'oasis'],
-    [48,'river','大月氏 · 妫水流域'],[54,'market'],[72,'snow'],[78,'hall','长安 · 汉廷']
-  ];
-  function locate(seconds) {
-    const time=THREE.MathUtils.clamp(seconds,0,duration-.001);
-    const chapter=Math.floor(time/length);
-    const index=shots.findIndex((_,i)=>!shots[i+1] || time<shots[i+1][0]);
-    const [start,stage,place]=shots[index], end=shots[index+1]?.[0] ?? duration;
-    return {
-      chapter,stage,place:place || chapters[chapter].place, index, start,end,
-      seconds:time-start, line:Math.floor(time/cueLength)%3
-    };
-  }
-
   const {sin,cos,PI}=Math;
   const {lerp,smoothstep}=THREE.MathUtils;
   const V=(...args)=>new THREE.Vector3(...args);
@@ -215,9 +152,5 @@
     }
     return {scene, pose, dispose:world.dispose};
   }
-  window.atlasEpisodes=[{
-    id:'zhang-qian', title:'张骞初使西域', era:'西汉', dates:'约公元前 138 — 前 126 年',
-    hook:'百余人从长安出发。十三年后，原使团只有两人归来。',
-    chapters, length, duration, locate, build, cover:'pass'
-  }];
+  window.atlasEpisodes.find(film=>film.id==='zhang-qian').build=build;
 })();
