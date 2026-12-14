@@ -14,7 +14,11 @@ test('cold links request channel data only for enabled channels or after first u
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   buildOnline(dir);
   const html=readFileSync(path.join(dir,'index.html'),'utf8');
-  const player=readFileSync(path.join(dir,'experiences','index.html'),'utf8');
+  const cinema=readFileSync(path.join(dir,'experiences','index.html'),'utf8');
+  assert.match(cinema,/reels\/theatre\.js\?v=[a-f0-9]+/);
+  assert.equal((cinema.match(/\.mp3\?v=[a-f0-9]{12}/g)||[]).length,6);
+  assert.doesNotMatch(cinema,/actors\.js|journeys\.js|createFilmFinish|setupJourney|three\.min\.js/);
+  const player=readFileSync(path.join(dir,'experiences','interactive.html'),'utf8');
   assert.equal((player.match(/\.mp3\?v=[a-f0-9]{12}/g)||[]).length,6);
   assert.doesNotMatch(html,/\.mp3|ATLAS_AUDIO/);
   assert.match(player,/src="\.\/score\.js\?v=[a-f0-9]+"/);

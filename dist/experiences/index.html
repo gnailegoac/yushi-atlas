@@ -3,156 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#13181d">
-  <title>历史现场 · 舆时</title>
+  <meta name="theme-color" content="#080c12">
+  <title>舆时 · 历史影厅</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./style.css">
-  <script defer src="./three.min.js"></script>
-  <script defer src="./world.js"></script>
-  <script defer src="./actors.js"></script>
-  <script defer src="./architecture.js"></script>
-  <script defer src="./silk-road.js"></script>
-  <script defer src="./sound.js"></script>
+  <link rel="stylesheet" href="./reels/theatre.css">
   <script defer src="./stories.js"></script>
-  <script defer src="./zhang-qian.js"></script>
-  <script defer src="./ships.js"></script>
-  <script defer src="./river.js"></script>
-  <script defer src="./firelight.js"></script>
-  <script defer src="./chibi.js"></script>
-  <script defer src="./observatory.js"></script>
-  <script defer src="./planets.js"></script>
-  <script defer src="./studies.js"></script>
-  <script defer src="./galileo.js"></script>
   <script defer src="./score.js"></script>
-  <script defer src="./silk-journey.js"></script>
-  <script defer src="./river-journey.js"></script>
-  <script defer src="./star-journey.js"></script>
-  <script defer src="./journeys.js"></script>
-  <script defer src="./cinema.js"></script>
-  <script defer src="./player.js"></script>
+  <script type="module" src="./reels/theatre.js"></script>
 </head>
-<body data-screen="cover">
-  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
-    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
-    <symbol id="orbit" viewBox="0 0 36 36"><circle cx="18" cy="18" r="12.5"/><ellipse cx="18" cy="18" rx="15.8" ry="6" transform="rotate(-37 18 18)"/><path d="M17 5.6c4.4 3.8 7.6 13.9 5.2 22.9"/></symbol>
-    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4a1 1 0 0 1 1.5-.9l13 8a1 1 0 0 1 0 1.8l-13 8A1 1 0 0 1 6 20Z" stroke="none"/></symbol>
-    <symbol id="pause" viewBox="0 0 24 24"><path d="M7.5 4.5v15m9-15v15" stroke-width="4"/></symbol>
-    <symbol id="icon-next" viewBox="0 0 24 24"><path d="M18 5v14M5 5v14l10-7z" fill="currentColor"/></symbol>
-    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
-    <symbol id="expand" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/></symbol>
-    <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 8h4V4m8 0v4h4M4 16h4v4m8 0v-4h4"/></symbol>
-    <symbol id="list" viewBox="0 0 24 24"><path d="M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12"/></symbol>
-    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
-    <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></symbol>
-    <symbol id="turn" viewBox="0 0 24 24"><path d="M7 7c-9 2-6 9 5 9 12 0 13-7 5-9m-8 6 3 3-3 3m3-14v7"/></symbol>
-    <symbol id="icon-hide" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M6 12q6-8 12 0-6 8-12 0Z"/><circle cx="12" cy="12" r="1.6"/></symbol>
-    <symbol id="icon-camera" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></symbol>
-    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></symbol>
-    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6m3-9q6 6 0 12"/></symbol>
-    <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 10l5 5m0-5-5 5"/></symbol>
-    <symbol id="pin" viewBox="0 0 24 24"><path d="M19 10q0 5-7 11-7-6-7-11a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.25"/></symbol>
+<body data-mode="cover">
+  <svg class="defs" aria-hidden="true"><defs>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M4 12h16M11 5l-7 7 7 7"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4a1 1 0 0 1 1.5-.9L21 11a1.1 1.1 0 0 1 0 2L7.5 21A1 1 0 0 1 6 20Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M7 5v14M17 5v14"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-4-2-10 1v14"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14M6 5l10 7-10 7z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 0q3 3 0 6m3-9q6 6 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 1 5 5m-5 0 5-5"/></symbol>
+    <symbol id="i-sub" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 11h2m4 0h6M6 15h7m4 0h1"/></symbol>
   </defs></svg>
-  <main>
-    <canvas id="screen" aria-label="可拖动环看的三维现场"></canvas>
-    <div class="grade"></div>
-    <div id="fade"></div>
+  <main id="house">
+    <div id="poster"></div>
+    <div id="scene" class="watch">
+      <canvas id="film" hidden></canvas>
+      <video id="movie" hidden playsinline preload="none"></video>
+    </div>
+    <div id="shade"></div>
     <header>
-      <nav class="home" id="worlds" aria-label="切换历史现场"></nav>
-      <div class="brand home"><svg aria-hidden="true"><use href="#orbit"/></svg>舆时<span></span><b>历史现场</b></div>
-      <button class="pill" id="exit" hidden><svg><use href="#back"/></svg>返回现场</button>
-      <div class="actions">
-        <button class="round" id="clean" aria-label="隐藏界面" title="隐藏界面（H）" aria-pressed="false"><svg><use href="#icon-hide"/></svg></button>
-        <button class="home round" id="nature" aria-pressed="false" aria-label="开启环境声" title="开启环境声"><svg><use href="#mute"/></svg></button>
-        <button class="film pill" id="audio" aria-label="声音设置" aria-expanded="false" aria-controls="mix"><svg><use href="#volume"/></svg><span>声音</span></button>
-        <div id="mix" hidden>
-          <button id="voice" aria-pressed="true">中文解说</button>
-          <button id="music" aria-pressed="true">背景音乐</button>
-          <button id="ambience" aria-pressed="true">环境声</button>
-        </div>
-        <button class="round" id="full" aria-label="全屏" title="全屏"><svg><use href="#expand"/></svg></button>
-        <a class="home" id="map" href="../" aria-label="返回地图"><svg><use href="#back"/></svg><span>返回地图</span></a>
+      <a class="home" id="map" href="../"><svg><use href="#i-back"/></svg>返回地图</a>
+      <button class="watch" id="exit" aria-label="返回片头"><svg><use href="#i-back"/></svg><span id="playingTitle"></span></button>
+      <div class="identity home"><b>舆时</b><i></i>历史影厅</div>
+      <div class="tools">
+        <button id="sources" aria-label="史料与制作"><svg><use href="#i-book"/></svg><span>史料</span></button>
+        <button id="expand" aria-label="进入全屏"><svg><use href="#i-expand"/></svg></button>
       </div>
     </header>
-    <div class="home" id="beacons"></div>
-    <article class="home" id="story" aria-label="现场导览">
-      <div class="era"><span id="era"></span><span id="dates"></span></div>
-      <h1 id="title"></h1>
-      <p id="hook" aria-live="polite"></p>
-      <div id="observing" hidden>
-        <button id="advance" aria-pressed="false" aria-label="推演时间" title="推演时间"><svg><use href="#play"/></svg></button>
-        <label for="phase">模拟观测</label>
-        <input id="phase" type="range" step=".001" min="0" max="1" value=".35" aria-label="模拟观测时间">
-        <output for="phase" id="days"></output>
+    <section class="home cover">
+      <div class="copy">
+        <div class="format"><span id="kind"></span><i></i><span id="period"></span></div>
+        <h1></h1>
+        <p id="logline"></p>
+        <div class="start">
+          <button class="primary" id="start"><svg><use href="#i-play"/></svg><span>播放全片</span><time id="duration"></time></button>
+          <button data-chapters><svg><use href="#i-list"/></svg>选章</button>
+        </div>
+        <button id="linked" hidden><svg><use href="#i-play"/></svg><span></span></button>
       </div>
-      <div class="reading">
-        <button id="start"><i><svg><use href="#play"/></svg></i>看全片<span id="duration"></span></button>
-        <button data-open="chapters"><svg><use href="#list"/></svg>选章</button>
-        <button data-open="sources"><svg><use href="#book"/></svg>史料</button>
-      </div>
-      <button id="fromNode" hidden><svg><use href="#pin"/></svg><span></span><svg><use href="#play"/></svg></button>
-    </article>
-    <footer class="home">
-      <div class="tip"><svg><use href="#turn"/></svg>拖动环看<span>·</span>滚轮缩放</div>
-      <nav id="journey" aria-label="探索场景">
-        <button id="prevStop" aria-label="上一个视角"><svg><use href="#chevron"/></svg></button>
-        <div id="waypoints"></div>
-        <button id="nextStop" aria-label="下一个视角"><svg><use href="#chevron"/></svg></button>
-      </nav>
-      <div class="lens">
-        <button id="zoomOut" aria-label="拉远" title="拉远"><svg><path d="M4 12h16"/></svg></button>
-        <button id="recenter" aria-label="恢复视角" title="恢复视角"><svg><use href="#icon-reset"/></svg></button>
-        <button id="zoomIn" aria-label="拉近" title="拉近"><svg><path d="M4 12h16M12 4v16"/></svg></button>
+      <nav id="shelf" aria-label="其他影片"></nav>
+    </section>
+    <div class="watch" id="place"></div>
+    <p id="subtitle" class="watch"></p>
+    <footer class="watch">
+      <input type="range" id="seek" value="0" min="0" step=".05" aria-label="播放进度">
+      <div class="row">
+        <button id="play" aria-label="播放"><svg><use href="#i-play"/></svg></button>
+        <button id="next" aria-label="下一章"><svg><use href="#i-next"/></svg></button>
+        <time id="clock"></time>
+        <button id="sub" aria-pressed="true" aria-label="中文字幕"><svg><use href="#i-sub"/></svg></button>
+        <button id="audio" aria-label="静音"><svg><use href="#i-audio"/></svg></button>
+        <button data-chapters><svg><use href="#i-list"/></svg>选章</button>
       </div>
     </footer>
-    <section class="film scene">
-      <div class="number"><span id="counter"></span><i></i><span id="date"></span></div>
-      <h2 id="chapter"></h2>
-      <div id="location"><svg><use href="#pin"/></svg><span></span></div>
-    </section>
-    <button class="film pill" id="reset" hidden><svg><use href="#icon-reset"/></svg>恢复镜头</button>
-    <section class="film controls" aria-label="播放控制">
-      <p id="caption"></p>
-      <div class="player">
-        <div class="scrub">
-          <div class="line"><i></i></div>
-          <input type="range" min="0" step=".05" value="0" id="time" aria-label="播放进度">
-        </div>
-        <div class="tools">
-          <button id="toggle" aria-label="暂停"><svg><use href="#pause"/></svg></button>
-          <button id="next" aria-label="下一章" title="下一章"><svg><use href="#icon-next"/></svg></button>
-          <time id="elapsed"></time><time id="total"></time>
-          <button id="camera" aria-pressed="false"><svg><use href="#icon-camera"/></svg><span>随行视角</span></button>
-          <button data-open="chapters" aria-label="选章"><svg><use href="#list"/></svg><span>选章</span></button>
-          <button data-open="sources" aria-label="史料手记"><svg><use href="#book"/></svg><span>史料</span></button>
-        </div>
-      </div>
-    </section>
-    <section class="ending">
-      <div class="era"></div>
-      <h2></h2>
-      <p></p>
-      <small></small>
-      <div class="choices">
-        <button id="again" class="primary"><svg><use href="#icon-reset"/></svg>重播</button>
-        <button data-open="sources"><svg><use href="#book"/></svg>史料手记</button>
-      </div>
-    </section>
+    <section id="end" hidden><small></small><h2></h2><p></p><button id="repeat" class="primary"><svg><use href="#i-play"/></svg>重新播放</button></section>
+    <div id="notice" role="status" hidden></div>
   </main>
-  <dialog id="chapters" aria-labelledby="chaptersTitle">
-    <div class="dialogHead"><h2 id="chaptersTitle">选择章节</h2><button aria-label="关闭" class="close"><svg><use href="#close"/></svg></button></div>
-    <div id="entries"></div>
+  <dialog id="sheet" aria-labelledby="sheetTitle">
+    <div class="heading"><h2 id="sheetTitle"></h2><button id="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+    <div id="body"></div>
   </dialog>
-  <dialog id="sources" aria-labelledby="sourceTitle">
-    <div class="dialogHead"><h2 id="sourceTitle">史料手记</h2><button aria-label="关闭" class="close"><svg><use href="#close"/></svg></button></div>
-    <div class="notes">
-      <div id="extracts"></div>
-      <p id="historicalNote"></p>
-      <div id="references"></div>
-      <p>现场为艺术重建。驿路行程与江上火势用于展示场景变化，无法据此推定真实的路线、船数或起火顺序。天体大小、间距和时间经过缩放，模拟观测不对应特定日期的星历。普通话旁白使用 Qwen3-TTS 合成，器乐配乐为本片原创。</p>
-      <a id="download" href="./offline.html" download="舆时·历史现场.html">下载三部影片的离线版</a>
-    </div>
-  </dialog>
-  <div id="toast" role="status" hidden></div>
-  <div id="boot" role="status"><div>舆时<span>历史现场</span></div><p>正在搭建三维场景</p><noscript>请开启 JavaScript 后重试。</noscript></div>
+  <noscript>请开启 JavaScript 后观看。</noscript>
 </body>
 </html>

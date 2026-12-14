@@ -75,7 +75,7 @@ export function buildOnline(outputDir) {
   };
   const shared=new Set(['world','stories','sound','journeys','cinema','player']);
   const ordered=[];
-  const shellHTML=read('experiences/index.html').replace(/  <script defer src="\.\/([\w.-]+)\.js"><\/script>\n/g,(tag,name)=>{
+  const shellHTML=read('experiences/interactive.html').replace(/  <script defer src="\.\/([\w.-]+)\.js"><\/script>\n/g,(tag,name)=>{
     if (name==='three.min'||name==='score')return tag;
     if(!shared.has(name) && !Object.values(byFilm).some(parts=>parts.includes(name)))throw Error('Unassigned set script '+name);
     ordered.push(name);
@@ -126,7 +126,15 @@ export function buildOnline(outputDir) {
     const hash=createHash('sha256').update(bytes).digest('hex').slice(0,12);
     audio[file.slice(0,-4)]='./audio/'+file+'?v='+hash;
   }
-  writeFileSync(path.join(films,'index.html'),player.replace('</head>',
+  // Keep the archival interactive version on a separate entry point. Only the
+  // cinema player loads on direct map links. Its effects are imported on demand.
+  const theatre=read('experiences/index.html').replace(/(src|href)="\.\/([\w./-]+\.(?:js|css))"/g,(_,attr,file)=>{
+    const hash=createHash('sha256').update(read('experiences/'+file)).digest('hex').slice(0,12);
+    return attr+'="./'+file+'?v='+hash+'"';
+  });
+  writeFileSync(path.join(films,'index.html'),theatre.replace('</head>',
+    '<script>window.ATLAS_AUDIO='+JSON.stringify(audio)+'</script>\n</head>'));
+  writeFileSync(path.join(films,'interactive.html'),player.replace('</head>',
     '<script>window.ATLAS_AUDIO='+JSON.stringify(audio)+'</script>\n</head>'));
 }
 

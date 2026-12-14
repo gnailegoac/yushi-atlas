@@ -6,7 +6,7 @@ import { buildExperience } from '../tools/build-experience.mjs';
 import { loadAtlas } from '../tools/atlas-year-states.cjs';
 
 const read = path=>readFileSync(new URL('../dist/experiences/'+path,import.meta.url),'utf8');
-const html=read('index.html');
+const html=read('interactive.html');
 const sources=Array.from(html.matchAll(/<script defer src="\.\/([^"]+)"/g),m=>m[1]);
 const env=vm.createContext({console:{...console,warn() {}}});
 env.window=env;

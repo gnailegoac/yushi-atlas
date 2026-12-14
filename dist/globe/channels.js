@@ -47,9 +47,10 @@
         openExperience(film.id,films.dataset.player,nodeId);
       });
       play.dataset.episode=film.id;
-      play.title='探索《'+film.title+'》 · 3D 现场';
+      const format={'zhang-qian':'动画',chibi:'电影',galileo:'CG'}[film.id];
+      play.title='观看《'+film.title+'》 · '+format;
       play.setAttribute('aria-label',play.title);
-      play.append(el('span','','3D 现场'));
+      play.append(el('span','','看'+format));
       if (detail) play.append(el('strong','',film.title));
       parent.append(play);
     }
