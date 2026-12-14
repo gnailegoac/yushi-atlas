@@ -3,9 +3,11 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { runInNewContext } from 'node:vm';
+import { compileFunction, runInNewContext } from 'node:vm';
 import { gzipSync } from 'node:zlib';
 import { buildOnline } from '../tools/build-online.mjs';
+import { measurePayload } from '../tools/measure-payload.mjs';
+import stateTools from '../tools/atlas-year-states.cjs';
 
 test('cold links request channel data only for enabled channels or after first use', async t=>{
   const dir=mkdtempSync(path.join(tmpdir(),'yushi-online-test-'));
@@ -18,6 +20,8 @@ test('cold links request channel data only for enabled channels or after first u
   assert.match(player,/src="\.\/score\.js\?v=[a-f0-9]+"/);
   assert.match(player,/href="\.\/style\.css\?v=[a-f0-9]+"/);
   const readAsset=name=>readFileSync(path.join(dir,'boot',name));
+  const payload=measurePayload(dir);
+  assert.throws(()=>measurePayload(dir,[0]),/Unsupported year/);
   assert.match(html,/id="terrainPreview"[^>]+src="data:image\/webp;base64,/);
   assert.match(html,/window\.createAtlasGlobe=createAtlasGlobe/);
   assert.match(html,/id="channelFilms"[^>]*data-player="\.\/experiences\/index\.html"/);
@@ -52,10 +56,13 @@ test('cold links request channel data only for enabled channels or after first u
     assert.ok(!Object.hasOwn(manifest, 'elevation'));
     assert.ok(!readAsset(manifest.app).includes('window.globeElevation'));
     assert.ok(!readAsset(manifest.app).includes('window.ATLAS_PERSON_TRACKS ='));
+    assert.ok(!readAsset(manifest.app).includes('readHydroLine'));
+    assert.ok(!requests.includes(manifest.physical));
     // A return to multi-megabyte first opens is a regression even if the
     // annual lookups and static-site build still pass their functional tests.
     const bytes=gzipSync(html).length+requests.reduce((n,file)=>n+gzipSync(readAsset(file)).length,0);
-    assert.ok(bytes<800*1024,year+' requires '+bytes+' gzip bytes before a territory can be selected');
+    assert.equal(payload.startup.find(row=>row.year===year).gzipBytes,bytes);
+    assert.ok(bytes<500*1024,year+' requires '+bytes+' gzip bytes before a territory can be selected');
   }
   for (const year of [1645,1949,1999,2000]) {
     const {window,requests}=open('?year='+year);
@@ -64,6 +71,46 @@ test('cold links request channel data only for enabled channels or after first u
     assert.equal(window.ATLAS_ONLINE.year,year);
     assert.deepEqual(requests,[app,...files,modernPlaces]);
     assert.equal(new Set(requests).size,requests.length);
+    const bytes=gzipSync(html).length+requests.reduce((n,file)=>n+gzipSync(readAsset(file)).length,0);
+    assert.ok(bytes<620*1024,year+' requires '+bytes+' gzip bytes before a territory can be selected');
+  }
+  // Exercise the actual production bundle. A search for a different century
+  // must be translated without loading its map, then land on the same site.
+  const raw=stateTools.loadAtlas();
+  const run=(scope,file)=>compileFunction(readAsset(file).toString(),['window'],{filename:file})(scope);
+  {
+    // A user can compare arbitrary dates in any order. All 356 year-end
+    // lookups must include the same editorial and archival terms as offline.
+    const {window:scope}=open('?year=1991');
+    const assets=scope.ATLAS_ASSETS;
+    run(scope,assets.app);run(scope,assets.modernPlaces);
+    assert.ok(!scope.MODERN_FACTS_DATA.officeHistory);
+    const loaded=new Set();
+    for(let y=2000;y>=1645;y--){
+      const [, , files]=assets.ranges.find(([from,to])=>from<=y && y<=to);
+      for(const file of files)if(!loaded.has(file)){run(scope,file);loaded.add(file);}
+      for(const region of scope.modernRegionsAt(y)) {
+        assert.deepEqual(scope.modernOfficeFactsAt(region,y),raw.modernOfficeFactsAt(region,y),
+          'modern office '+y+' '+region.name);
+      }
+    }
+  }
+  for (const [initial,target,name,owner] of [[1991,250,'泰西封','萨珊王朝'],[250,1991,'渥太华','加拿大']]){
+    const {window:scope,requests}=open('?year='+initial);
+    for (const file of requests) run(scope,file);
+    const assets=scope.ATLAS_ASSETS;
+    if (target>=1645) run(scope,assets.modernPlaces);
+    const seat=scope.worldPlacesAt(target).find(p=>p.name===name);
+    assert.equal(seat.capitalOf,owner);
+    const files=assets.ranges.find(([from,to])=>from<=target && target<=to)[2];
+    for (const file of [...files].reverse()) run(scope,file);
+    const frame=scope.GLOBE_HISTORY.atYear(target);
+    assert.ok(frame.places.some(p=>p.name===name && p.lon===seat.lon && p.lat===seat.lat));
+    const reference=raw.GLOBE_HISTORY.atYear(target);
+    assert.deepEqual(frame.places,reference.places);
+    for(const [i,region] of frame.regions.entries()) {
+      assert.deepEqual(scope.polityInfoAt(frame,region),raw.polityInfoAt(reference,reference.regions[i]));
+    }
   }
   const invalid=open('?year=2001'), normal=open('?year=250');
   assert.equal(invalid.window.ATLAS_ONLINE.year,250);

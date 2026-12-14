@@ -11,59 +11,64 @@ export function buildYearWarmupPlan(dir,{ranges,modernPlaces},writeBatch) {
   // Keep the first long jump directly reusable even while its transfers are in flight.
   const first=ranges.find(([from,to])=>from<=1991 && 1991<=to);
   const earlyFiles=first ? filesFor(first) : [];
-  const ringFiles=new Set(ranges.flatMap(range=>range[2]).filter(file=>file.startsWith('rings-')));
-  for(const file of earlyFiles)ringFiles.delete(file);
-
-  const batches=new Map(), byName=new Map();
-  let rows=new Map(), files=[], bytes=0;
-  function flush() {
-    if(!files.length)return;
-    if(files.length>1){
-      const source=prefix+JSON.stringify([...rows])+');\n';
-      const name=writeBatch(source);
-      const batch=byName.get(name)||[name,[]];
-      batch[1].push(...files);
-      byName.set(name,batch);
-      for(const file of files)batches.set(file,batch);
-    }
-    rows=new Map();files=[];bytes=0;
+  // Visit separated parts of the timeline first. Keep adjacent decades sharing
+  // the same metadata together so their coastlines also compress together.
+  const ordered=new Set(earlyFiles);
+  const intervals=[];
+  for(const range of ranges){
+    const name=range[2][0];
+    if(intervals.at(-1)?.name!==name)intervals.push({name,files:[]});
+    intervals.at(-1).files.push(...filesFor(range));
   }
-  for(const file of ringFiles){
-    const source=readFileSync(path.join(dir,file),'utf8').trimEnd();
-    if(!source.startsWith(prefix) || !source.endsWith(');'))throw Error('Invalid ring script: '+file);
-    const entries=JSON.parse(source.slice(prefix.length,-2));
-    const sizes=entries.map(entry=>Buffer.byteLength(JSON.stringify(entry))+1);
-    const extra=entries.reduce((n,[id],i)=>n+(rows.has(id)?0:sizes[i]),0);
-    if(bytes+extra>maxBatchBytes)flush();
-    for(const [i,[id,ring]] of entries.entries()){
-      if(rows.has(id))continue;
-      rows.set(id,ring);bytes+=sizes[i];
-    }
-    files.push(file);
-  }
-  flush();
-
-  // Visit separated parts of the timeline first, then fill the gaps. Announce a
-  // batch's original scripts only when *all* their rows are in that one batch.
-  // A skipped or failed batch therefore cannot make an incomplete year ready.
-  const plan=[], seen=new Set();
-  function include(files){
-    for(const file of files){
-      const item=batches.get(file)||[file,[]];
-      if(!seen.has(item[0])){
-        seen.add(item[0]);plan.push(item);
-      }
-    }
-  }
-  include(earlyFiles);
-  const spans=[[0,ranges.length-1]];
+  const spans=[[0,intervals.length-1]];
   for(let i=0;i<spans.length;i++){
     const [left,right]=spans[i];
     if(left>right)continue;
     const middle=Math.floor((left+right)/2);
-    include(filesFor(ranges[middle]));
+    for(const file of intervals[middle].files)ordered.add(file);
     if(left<middle)spans.push([left,middle-1]);
     if(middle<right)spans.push([middle+1,right]);
   }
+  // The same coastline can appear in dozens of foreground files. Transfer
+  // each ring exactly once during background warmup. A batch identifies the
+  // earlier payloads holding the rest of its rows, including the 1991 slice.
+  const plan=[], owners=new Map();
+  let rows=new Map(), group, bytes=0, required;
+  function flush(){
+    if (!group) return;
+    const name=writeBatch(prefix+JSON.stringify([...rows].sort(([a],[b])=>a-b))+');\n');
+    group[0]=name;
+    if(required.size)group.push([...required]);
+    for(const id of rows.keys())owners.set(id,name);
+    rows.clear();
+    bytes=0;group=null;
+  }
+  for(const file of ordered){
+    const early=earlyFiles.includes(file);
+    const rings=file.startsWith('rings-');
+    if(early || !rings)plan.push([file,[]]);
+    if(!rings)continue;
+    const source=readFileSync(path.join(dir,file),'utf8').trimEnd();
+    if(!source.startsWith(prefix) || !source.endsWith(');'))throw Error('Invalid ring script: '+file);
+    const entries=JSON.parse(source.slice(prefix.length,-2));
+    if(early){
+      for(const [id] of entries)owners.set(id,file);
+      continue;
+    }
+    const extra=entries.reduce((size,row)=>size+(owners.has(row[0]) || rows.has(row[0]) ? 0 : Buffer.byteLength(JSON.stringify(row))+1),0);
+    if (bytes && bytes+extra>maxBatchBytes)flush();
+    if (!group){
+      required=new Set();
+      group=[null,[]];
+      plan.push(group);
+    }
+    bytes+=extra;
+    group[1].push(file);
+    for(const [id,ring] of entries){
+      if(owners.has(id))required.add(owners.get(id));
+      else rows.set(id,ring);
+    }
+  }
+  flush();
   return plan;
 }

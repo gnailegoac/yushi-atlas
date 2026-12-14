@@ -1,179 +1,37 @@
-#timeOpen.year-dial {
-  --dial-height: 148px;
-  --dial-radius: 59px;
-  --dial-type: 76px;
-  --era-room: 76px;
-  --crown-w: 21px;
-  --drum-right: calc(var(--crown-w) + 12px);
-  --unit-type: 11px;
-  --unit-gap: 8px;
-  position: relative;
-  display: block;
-  container-type: inline-size;
-  width: 100%;
-  height: var(--dial-height);
-  min-width: 0;
-  padding: 0;
-  margin: 0;
-  overflow: hidden;
-  isolation: isolate;
-  border: 1px solid;
-  border-color: #101915 #566052 #657061 #1b241d;
-  border-radius: 12px;
-  outline: 0;
-  cursor: grab;
-  user-select: none;
-  touch-action: none;
-  touch-action: pinch-zoom;
-  background: linear-gradient(180deg,#0c1310,#080e0b 23%,#18211b 52%,#090f0d 83%);
-  box-shadow: inset 0 2px 5px #040805bd, 0 1px 0 #c8c1a91a;
+
+.time{position:relative;flex:none;padding:18px var(--rail-inset) 14px}
+.timeHeading,.regionTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.timeHeading h2,.regionTop h2{font-size:14px;letter-spacing:.12em;color:#f1f3f5}
+#eraName,#regionCount{font-size:12px;color:var(--muted);letter-spacing:.04em}
+#timeOpen{
+  --dial-height:clamp(94px,12dvh,134px);--dial-type:clamp(70px,8.7dvh,104px);
+  --unit-type:14px;--era-room:85px;--unit-gap:9px;
+  height:var(--dial-height);overflow:hidden;position:relative;container-type:inline-size;
+  cursor:ns-resize;touch-action:pinch-zoom;user-select:none;outline-offset:-2px;
+  display:flex;align-items:baseline;justify-content:center;gap:var(--unit-gap);
 }
-#timeOpen.year-dial.is-dragging {cursor: grabbing;}
-#timeOpen.year-dial:focus {border-color:#706e58 #8c8e72 #8c8e72 #555b49;}
-/* A fixed index on the housing aligns with the selected face of the drum. */
-#timeOpen.year-dial::before {
-  content: "";
-  position: absolute;
-  left: 1px;
-  top: calc(50% - 3.5px);
-  width: 7px;
-  height: 7px;
-  z-index: 2;
-  pointer-events: none;
-  clip-path: polygon(0 0,100% 50%,0 100%);
-  background: var(--brass);
+#timeOpen.is-dragging{cursor:grabbing}
+#timeOpen b{
+  color:var(--accent);font:400 min(var(--dial-type),calc((100cqw - var(--era-room)) / var(--digit-width,2)))/1 Georgia,"Times New Roman",serif;
+  font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.045em;
 }
-#timeOpen.year-dial:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.dial-face{position:absolute;inset:0;pointer-events:none;perspective:620px;mask-image:linear-gradient(transparent,#000 16% 84%,transparent)}
+.dial-row{
+  position:absolute;top:49%;left:0;right:0;display:flex;align-items:baseline;justify-content:center;
+  white-space:nowrap;gap:var(--unit-gap);transform-origin:center center;
+  transform:translateY(-50%) translateY(calc(var(--dial-height) * 1.13 * var(--travel))) rotateX(var(--tilt)) scale(var(--size));
 }
-.dial-face {
-  position: absolute;
-  inset: 3px var(--drum-right) 3px 4px;
-  overflow: hidden;
-  container-type: inline-size;
-  border-radius: 6px / 20%;
-  perspective: 560px;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg,#060b0875,transparent 8%,#d1d7b707 46%,transparent 87%,#07100b91),
-    linear-gradient(180deg,#0c1411 0%,#1b2721 9%,#32433a 26%,#47564a 43%,#3c4c42 52%,#2c3b32 67%,#1c2a23 84%,#0a120e 100%);
-  box-shadow: inset 0 1px 0 #96a08b60,inset 0 -1px 0 #7c897147;
+#timeOpen span:not(.dial-crown){font-size:var(--unit-type);color:#d5c3a6;letter-spacing:.06em}
+.dial-crown{position:absolute;right:1px;top:50%;width:8px;height:35px;transform:translateY(-50%);opacity:.54;
+  background:repeating-linear-gradient(#bccadd 0 1px,transparent 1px 5px) 0 calc(var(--turn)*-5px);
+  mask-image:linear-gradient(transparent,#000 45% 55%,transparent)}
+#timeOpen .dial-event b,#timeOpen .dial-event span{color:var(--event-gold)}
+.dial-event b::after{content:'';position:absolute;top:12%;width:7px;height:7px;transform:rotate(45deg);background:currentColor}
+.timeNav{display:grid;grid-template-columns:40px 1fr 40px;gap:8px}
+.timeNav button,.cameraTools .toolStack,.timeline #compare{
+  border:1px solid #acbfd038;border-radius:8px;background:#829aba12;
+  min-height:36px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;
 }
-.dial-face::before, .dial-face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.dial-face::before {
-  background-image: var(--finish-grain, none);
-  opacity: .48;
-}
-.dial-face::after {
-  pointer-events: none;
-  border-inline: 1px solid #c1c7aa4a;
-  mask-image: linear-gradient(180deg,transparent,#000 25% 70%,transparent);
-}
-/* The narrow knurled thumbwheel shares the drum's horizontal axle. */
-.dial-crown {
-  position: absolute;
-  pointer-events: none;
-  width: var(--crown-w);
-  right: 5px;
-  top: 11%;
-  bottom: 11%;
-  overflow: hidden;
-  border: 1px solid #6a634d;
-  border-inline-color: #b5ac8c #4f5243;
-  border-radius: 4px / 15%;
-  background: linear-gradient(90deg,#4c5144,#a99f80 18%,#c3b796 61%,#8a8770 89%,#525648);
-  box-shadow: -2px 0 2px #050a07a6,2px 0 2px #030805a8;
-}
-.dial-crown::before,.dial-crown::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-.dial-crown::before {
-  --pitch: 6px;
-  inset-block: calc(-1 * var(--pitch));
-  background: repeating-linear-gradient(180deg,#f4ebc94f 0px,#f4ebc94f 1px,#403e2d20 2px,#272c2385 4px,#55544450 5px,transparent var(--pitch));
-  transform: translateY(calc(var(--turn, 0) * -1 * var(--pitch)));
-}
-.dial-crown::after {
-  background: linear-gradient(180deg,#111910f5 0%,#171c1599 12%,transparent 36%,#fcebc61c 47%,transparent 60%,#1c231ab8 86%,#101810f5);
-}
-.dial-row {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  right: 0;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: baseline;
-  white-space: nowrap;
-  line-height: 1;
-  transform-origin: center center;
-  transform: translateY(-50%) translateY(calc(var(--dial-radius) * var(--travel))) rotateX(var(--tilt)) scale(var(--size));
-}
-#timeOpen.year-dial .dial-number {
-  display: block;
-  font-family: var(--num);
-  font-size: min(var(--dial-type), calc((100cqw - var(--era-room)) / var(--digit-width)));
-  font-weight: 350;
-  font-variant-numeric: lining-nums tabular-nums;
-  line-height: 1;
-  letter-spacing: -.045em;
-  color: color-mix(in srgb, #faf4e4 var(--front-light), #acbbb5);
-  text-shadow: 0 -.5px .4px #f7f4d521, 0 1px 1.5px #06131660;
-}
-#timeOpen.year-dial :is(.dial-era, .dial-unit, #prefix, #suffix) {
-  font: 450 var(--unit-type)/1 var(--ui);
-  letter-spacing: .05em;
-  color: #d0c9b8;
-}
-#timeOpen.year-dial .dial-era {
-  justify-self: end;
-  margin-right: var(--unit-gap);
-  opacity: var(--era-opacity);
-}
-#timeOpen.year-dial .dial-event .dial-number {
-  color:var(--event-gold);
-  text-shadow:0 1px 2px #171406,0 0 .16em #e7a83d25;
-}
-#timeOpen.year-dial .dial-event :is(.dial-era,.dial-unit,#prefix,#suffix) {color:var(--event-gold);}
-#timeOpen.year-dial :is(.dial-unit, #suffix) {
-  margin: 0 0 0 var(--unit-gap);
-  opacity: var(--unit-opacity);
-}
-.dial-row.dial-long {
-  display: flex;
-  justify-content: center;
-}
-@media (min-width: 761px) and (max-height: 720px) {
-  #timeOpen.year-dial {--dial-height: 118px; --dial-radius: 47px; --dial-type: 60px;}
-}
-@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait), (max-height: 510px) and (orientation: landscape) {
-  #timeOpen.year-dial {
-    --dial-height: 88px;
-    --dial-radius: 33px;
-    --dial-type: 46px;
-    --era-room: 43px;
-    --crown-w: 13px;
-    --drum-right: 21px;
-    --unit-type: 9px;
-    --unit-gap: 4px;
-    width: min(var(--dial-mobile-width, 192px), 100%);
-  }
-  .dial-crown {right: 3px;}
-  .dial-crown::before {--pitch: 5px;}
-  .dial-face {inset-block: 2px;}
-  #timeOpen.year-dial::before {width: 5px;height: 5px;top: calc(50% - 2.5px);}
-}
-@media (max-height: 510px) and (orientation: landscape) {
-  #timeOpen.year-dial {--dial-height: 69px; --dial-radius: 26px; --dial-type: 36px; width: 100%;}
-}
-@media (max-width:360px) and (orientation:portrait) {
-  .time #timeOpen.year-dial {width:calc(100% + 8px);max-width:none;}
-}
+.timeNav button:hover:not(:disabled),.timeline #compare:hover{border-color:#eac28280;background:#dbb27515}
+.timeNav #indexOpen{letter-spacing:.08em;color:var(--accent);border-color:#eac28259;background:#d7ac6415}
+.timeNav svg{width:15px;height:15px}

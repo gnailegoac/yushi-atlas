@@ -80,3 +80,15 @@ test('year-end boundaries change ownership at the documented cities and islands'
     assert.deepEqual(politiesAt(year,x,y),[name],`${year} at ${x},${y}`);
   }
 });
+
+test('overseas polygons do not displace map anchors when the mainland is present',()=>{
+  for(const [key,from,to,x,y] of [
+    ['Denmark',1814,1917,9.395,56.285],['Denmark',1946,2000,9.395,56.285],
+    ['Kingdom of Portugal',1885,1910,-8.285,39.58],['New Netherland',1645,1647,-74.02,40.71]
+  ])for(let date=from;date<=to;date++){
+    const r=atYear(date).find(r=>r.originalName===key);
+    assert.deepEqual([...r.label],[x,y],key+' '+date);
+    assert.ok(politiesAt(date,...r.label).includes(key),key+' '+date);
+  }
+  assert.ok(atYear(1940).find(r=>r.originalName==='Denmark').label[0]<0);
+});

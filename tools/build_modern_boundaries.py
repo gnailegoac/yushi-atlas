@@ -486,6 +486,17 @@ def build(archive, cache):
             tolerance=.009 if name in {"Republic of the Congo","Democratic Republic of the Congo","Zaire","Belgian Congo"} else .085
             geom=encode(row,tolerance)
             if geom is None: continue
+            # A large overseas component can pull the label and camera away
+            # from the named jurisdiction. Keep the actual polygons untouched.
+            anchor = None
+            if name=="Denmark" and (1814<=y<=1917 or 1946<=y<=2000):
+                anchor = (9.395,56.285)
+            elif name=="Kingdom of Portugal" and 1885<=y<=1910:
+                anchor = (-8.285,39.58)
+            elif name=="New Netherland" and 1645<=y<=1647:
+                anchor = (-74.02,40.71)
+            if anchor and row.geometry.covers(Point(*anchor)):
+                geom = [geom[0],*anchor,geom[-1]]
             if (y,name) in extras:
                 label,detail=extras[y,name]
                 info=dict(detail)

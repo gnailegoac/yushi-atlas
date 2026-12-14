@@ -1,31 +1,32 @@
-.channelBar {
-  flex:none;display:flex;align-items:center;gap:5px;
-  padding:6px var(--rail-inset) 10px;pointer-events:auto;
-}
 .channelBar button,.channelRoute,#channelIndexTabs button,.channelStep button,.channelNearby button {
-  border:1px solid #526052;border-radius:5px;color:var(--type);
+  border:1px solid var(--fine);border-radius:5px;color:var(--type);
   background:var(--button-surface);font:500 12px/1.4 var(--ui);
 }
-.channelBar button,.channelRoute {
-  display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:6px 9px;
+.channelRoute {display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.channelBar{display:flex;gap:6px;align-items:center;flex:none;padding:0 var(--rail-inset) 16px;border-bottom:1px solid var(--fine)}
+.channelBar button{
+  display:flex;align-items:center;gap:5px;justify-content:center;flex:1;
+  font-size:12px;min-height:34px;background:#ffffff06;border-color:var(--fine);border-radius:7px;white-space:nowrap;
 }
-.channelBar [data-channel] {flex:1 0 auto;gap:5px;padding-inline:5px;white-space:nowrap;}
-.channelBar button[aria-pressed=false] {background:var(--inset-surface);color:#aab5a9;border-color:#3d4b40;}
-.channelBar button[data-channel=war][aria-pressed=true] {color:#f3c1aa;border-color:#9b7668;}
-.channelBar button[data-channel=person][aria-pressed=true] {color:#c1e1e9;border-color:#6d9199;}
+.channelBar button[aria-pressed=true]{background:var(--button-surface);color:white;border-color:#7195bc}
+.channelBar button[aria-pressed=true] svg{stroke-width:2}
+.channelIcon{width:16px;height:16px}
+.channelIcon.war{color:#f29a7a}
+.channelIcon.person{color:#86ceeb}
+.channelIcon.event{color:#f2c580}
 .channelSymbol {display:inline-block;flex:none;box-sizing:border-box;width:8px;height:8px;border:1.5px solid currentColor;}
 .channelSymbol.war {color:#e8a58f;transform:rotate(45deg);}
 .channelSymbol.person {color:#9fcfdf;border-radius:50%;}
 .channelSymbol.event {color:#f3d49d;border-radius:1px;}
 [aria-pressed=true]>.channelSymbol {background:currentColor;}
-.channelBar #channelsOpen {gap:2px;padding-inline:3px;border:0;background:none;color:var(--muted);white-space:nowrap;}
+.channelBar #channelsOpen {flex:.75;gap:1px;padding-inline:0;border:0;background:none;color:var(--muted);white-space:nowrap;}
 #channelsOpen svg {width:12px;height:12px;}
 .channelBar button[data-channel=event][aria-pressed=true] {color:#ffe3ab;border-color:#af905e;}
 .playEpisode {
   position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;
   padding:0 8px;min-height:26px;border:1px solid #bfa26888;border-radius:14px;
   font:600 11px/1.35 var(--ui);color:var(--accent);
-  background:var(--finish-grain),linear-gradient(108deg,#494536,#2c362e 75%);box-shadow:var(--button-shadow);
+  background:linear-gradient(108deg,#493f31,#232f41 75%);box-shadow:var(--button-shadow);
 }
 .playEpisode span {display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
 .playEpisode span::before {
@@ -63,7 +64,7 @@
 .channelDetail {margin:5px 0 9px;color:var(--type);font:400 13px/1.75 var(--ui);}
 .channelRoutes {flex-wrap:wrap;margin-top:10px;}
 .channelRoute {padding:4px 7px;font-size:11px;}
-.channelRoute[aria-pressed=false] {background:transparent;border-color:#3b4b40;color:var(--muted);}
+.channelRoute[aria-pressed=false] {background:transparent;border-color:var(--fine);color:var(--muted);}
 .channelStep {justify-content:space-between;margin:8px 0 6px;}
 .channelStep button {min-height:30px;padding:3px 7px;}
 .channelStep button:disabled {opacity:.4;}
@@ -72,7 +73,7 @@
 #channelDialog[open] {display:flex;flex-direction:column;}
 #channelDialog .dialog-head {flex:none;margin-bottom:13px;}
 #channelIndexTabs {
-  flex:none;display:flex;gap:4px;padding:3px;border:1px solid #415045;border-radius:8px;
+  flex:none;display:flex;gap:4px;padding:3px;border:1px solid var(--fine);border-radius:8px;
   background:var(--inset-surface);box-shadow:inset 0 1px 3px #08100daa;
 }
 #channelIndexTabs button {
@@ -110,20 +111,6 @@
   #channelIndexBody .indexTrack {flex-wrap:wrap;row-gap:3px;}
   #channelIndexBody .indexTrack .channelRowMeta {flex-basis:100%;}
   #channelIndexTabs button {gap:4px;padding-inline:2px;letter-spacing:0;}
-}
-@media(max-width:1100px) and (orientation:portrait) {
-  .channelBar {margin-top:5px;padding:2px 7px;border:1px solid #465447;border-radius:7px;background:var(--case-surface);}
-  .channelBar button {min-height:34px;padding:3px 10px;}
-  .channelBar #channelsOpen {padding-inline:6px;}
-}
-@media(orientation:landscape) and (max-height:510px), (orientation:landscape) and (max-width:760px) {
-  .channelBar {padding:2px 10px 5px;gap:3px;}
-  .channelBar button {min-height:28px;padding:3px 0;font-size:11px;}
-  .channelBar [data-channel] {gap:4px;padding-inline:2px;}
-  .channelBar #channelsOpen {padding-inline:2px;}
-}
-@media(orientation:landscape) and (max-width:760px) {
-  .channelBar #channelsOpen svg {display:none;}
 }
 @media(orientation:landscape) and (max-height:470px), (orientation:portrait) and (max-height:690px) {
   /* Keep playback in view even when a long node title spans several lines. */

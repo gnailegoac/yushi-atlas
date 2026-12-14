@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {officeRecords,splitModernFacts} from './build-dated-records.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const globe = path.join(here, '../dist/globe');
@@ -20,7 +21,7 @@ function table(source, name) {
 }
 
 function read(name) {
-  return readFileSync(path.join(globe, name + '.js'), 'utf8');
+  return readFileSync(path.join(globe, name + '.js'), 'utf8').replaceAll('\r\n','\n');
 }
 
 function writeBucket(dir, name, source) {
@@ -46,67 +47,90 @@ function packLocalRing(ring) {
   return [scale,Buffer.from(bytes).toString('base64')];
 }
 
-// A group shares its polity records and shape references. The rings themselves
-// can arrive independently, so a newly visited decade does not resend coastlines.
-function modernBuckets(dir, rings) {
-  let template = read('modern-boundaries');
-  const tables = {};
+// Keep the source decoder and its original entity IDs (including palette
+// indices). The name catalogue is shared across slices and remains complete
+// for date-independent searches. Load order of the three payloads is arbitrary.
+function periodData(name) {
+  let template = read(name+'-boundaries');
+  const tables = {}, changes = new Set();
   for (const name of ['entities','encoded','shapes','periods']) {
     const parsed = table(template,name);
     tables[name] = parsed.rows;
-    template = parsed.replace('@@'+name+'@@');
+    template = parsed.replace(name==='encoded' ? 'window.BOUNDARY_BUCKETS.rings' : 'data.'+name);
   }
-  const ranges = [], changes = new Set();
+  const end = Math.max(...tables.periods.map(row=>row[1]));
+  for (const [from,to] of tables.periods) {
+    changes.add(from);
+    if (to<end) changes.add(to===-1 ? 1 : to+1);
+  }
+  const catalog = 'window.BOUNDARY_BUCKETS.catalog("'+name+'",'+JSON.stringify(tables.entities)+');\n';
+  return {...tables,end,catalog,template,changes:[...changes].filter(Boolean).sort((a,b)=>a-b)};
+}
+
+// Keep the original validity dates across file boundaries. Remapping a shape
+// reference never changes the order of rings, holes, or source records.
+function sliceRows({periods,shapes},from,to) {
+  const rows=[], geometry=[], ids=new Map();
+  for (const row of periods) {
+    if (row[0]>to || row[1]<from) continue;
+    const shape = row[3];
+    if (!ids.has(shape)) {
+      ids.set(shape,geometry.length);
+      geometry.push(shapes[shape]);
+    }
+    const copy = row.slice();
+    copy[3] = ids.get(shape);
+    rows.push(copy);
+  }
+  return JSON.stringify({periods:rows,shapes:geometry});
+}
+
+function worldMetadata(dir, tables, buckets) {
+  const offices=officeRecords(file=>readFileSync(path.join(here,'../dist',file),'utf8'));
+  let to=-Infinity, files;
+  for (const bucket of buckets) {
+    const from=bucket.from;
+    if (from>to) {
+      // Earlier millennia have much sparser data. Keep adjacent decades in a
+      // common file, with smaller slices as records grow denser toward 1644.
+      const span = from< -1000 ? 1000 : from<1000 ? 200 : 100;
+      to=Math.min(lastRegionalYear,(Math.floor(from/span)+1)*span-1);
+      const source='window.BOUNDARY_BUCKETS.period("world",'+from+','+to+','+
+        sliceRows(tables,from,to)+','+offices(from,to)+');\n';
+      files=[writeBucket(dir,'world-'+from,source)];
+    }
+    bucket.metadata=files;
+  }
+}
+
+function modernBuckets(dir, rings, tables, history) {
+  const ranges = [];
   const existing = new Map();
   for (let i=0;i<rings.length;i++) if (typeof rings[i]==='string') existing.set(rings[i],i);
   const ringIds = tables.encoded.map(encoded=>{
     if (!existing.has(encoded)) {existing.set(encoded,rings.length);rings.push(encoded);}
     return existing.get(encoded);
   });
-  const shapes = tables.shapes.map(polygons=>polygons.map(polygon=>polygon.map(ring=>ringIds[ring])));
-  const end = tables.periods.reduce((latest,row)=>Math.max(latest,row[1]),lastRegionalYear);
-  for (const [from,to] of tables.periods) {
-    changes.add(from);
-    if (to<end) changes.add(to+1);
-  }
+  tables.shapes=tables.shapes.map(polygons=>polygons.map(polygon=>polygon.map(ring=>ringIds[ring])));
+  const {end}=tables;
   for (let from=lastRegionalYear+1; from<=end;) {
     const to = Math.min(end,Math.ceil(from/20)*20);
-    const groupShapes = [], periods = [];
-    const shapeIds = new Map();
-    for (const row of tables.periods) {
-      if (row[0]>to || row[1]<from) continue;
-      const shape = row[3];
-      if (!shapeIds.has(shape)) {
-        shapeIds.set(shape,groupShapes.length);
-        groupShapes.push(shapes[shape]);
-      }
-      const copy = row.slice();
-      copy[3] = shapeIds.get(shape);
-      periods.push(copy);
-    }
-    if (!periods.length) throw Error('Missing modern boundaries for '+from+'–'+to);
-    // labelFor is also used by place search for historical names outside
-    // this period. Keep those names, but only ship full records for active IDs.
-    const activeEntities=new Set(periods.map(row=>row[2]));
-    const entities=tables.entities.map((row,id)=>
-      activeEntities.has(id) || row[3]?.idSuffix ? row : row.slice(0,2));
-    const source = template.replace('@@entities@@',()=>JSON.stringify(entities))
-      .replace('@@encoded@@','window.BOUNDARY_BUCKETS.rings')
-      .replace('@@shapes@@',()=>JSON.stringify(groupShapes)).replace('@@periods@@',()=>JSON.stringify(periods));
-    const payload = `window.BOUNDARY_BUCKETS.addModern(${from},${to}, (function(window){\n${source}\nreturn window.modernRegionsAt;\n})({BOUNDARY_BUCKETS:window.BOUNDARY_BUCKETS}));\n`;
-    const metadata = writeBucket(dir,'modern-'+from,payload);
+    const payload='window.BOUNDARY_BUCKETS.period("modern",'+from+','+to+','+
+      sliceRows(tables,from,to)+','+JSON.stringify(history(from,to))+');\n';
+    const metadata=[writeBucket(dir,'modern-'+from,payload)];
     for (let y=from; y<=to;) {
       const last = Math.min(to,Math.ceil(y/2)*2);
       const ids = new Set();
-      for (const [a,b,,shape] of periods) if (a<=last && b>=y) {
-        for (const polygon of groupShapes[shape]) for (const id of polygon) ids.add(id);
+      for (const [a,b,,shape] of tables.periods) if (a<=last && b>=y) {
+        for (const polygon of tables.shapes[shape]) for (const id of polygon) ids.add(id);
       }
+      if (!ids.size) throw Error('Missing modern boundaries for '+y+'–'+last);
       ranges.push({from:y,to:last,group:from,ids,metadata});
       y=last+1;
     }
     from=to+1;
   }
-  return {ranges,changes:[...changes].sort((a,b)=>a-b)};
+  return ranges;
 }
 
 // Share only rings needed by every slice of a group. An arbitrary jump loads
@@ -128,7 +152,7 @@ function packRanges(dir, rings, buckets) {
     if (group.length===1 || [...common].reduce((n,id)=>n+JSON.stringify(rings[id]).length,0)<8192) common.clear();
     const shared=common.size ? write(common) : null;
     for (const {from,to,ids,metadata} of group) {
-      const files=metadata ? [metadata] : [];
+      const files=[...metadata];
       if (shared) files.push(shared);
       const remaining=[...ids].filter(id=>!common.has(id));
       if (remaining.length) files.push(write(remaining));
@@ -143,12 +167,10 @@ function packRanges(dir, rings, buckets) {
 // Keep world rings in the source generator's signed-delta encoding, and local
 // rings at their original coordinate precision. Only exact ring
 // matches are shared. Preserve the order of polygons, holes and vertices.
-export function buildBoundaryBuckets(outputDir, {externalRanges=false}={}) {
+export function buildBoundaryBuckets(outputDir, {externalRanges=false, onModernPlaces}={}) {
   mkdirSync(outputDir, {recursive: true});
-  const world = read('world-boundaries');
-  const worldTable = table(world, 'encoded');
-  const rings = worldTable.rows.slice();
-  const worldShapes = table(world, 'shapes').rows;
+  const world = periodData('world');
+  const rings = world.encoded.slice();
   const bucketIds = new Map();
   const localRingIds = new Map();
   const geometryIds = new Map();
@@ -178,8 +200,7 @@ export function buildBoundaryBuckets(outputDir, {externalRanges=false}={}) {
       for (const polygon of polygons) for (const id of polygon) ids.add(id);
     }
   }
-  for (const [from, to, , id] of table(world, 'periods').rows) use(from, to, worldShapes[id]);
-  const worldIndex = worldTable.replace('window.BOUNDARY_BUCKETS.rings');
+  for (const [from, to, , id] of world.periods) use(from, to, world.shapes[id]);
 
   const annual = read('annual-boundaries');
   const annualTable = table(annual, 'geometries');
@@ -212,15 +233,39 @@ export function buildBoundaryBuckets(outputDir, {externalRanges=false}={}) {
     buckets.push({from,to:Math.min(from+regionalSliceYears-1,lastRegionalYear),ids:idSet,group:Math.floor(from/50)});
   }
 
-  const modern = modernBuckets(outputDir,rings);
-  const ranges=[...packRanges(outputDir,rings,buckets),...packRanges(outputDir,rings,modern.ranges)];
+  worldMetadata(outputDir,world,buckets);
+  const modern = periodData('modern');
+  const facts=splitModernFacts(read('modern-facts-data'));
+  const modernRanges=modernBuckets(outputDir,rings,modern,facts.history);
+  const ranges=[...packRanges(outputDir,rings,buckets),...packRanges(outputDir,rings,modernRanges)];
   const header = `// Generated by tools/build-boundary-buckets.mjs from the credited source datasets.
 (() => {
   const rings = [];
   const shapes = ${JSON.stringify(geometries)};
   const ranges = ${externalRanges ? 'window.ATLAS_ASSETS.ranges' : JSON.stringify(ranges)};
   const cache = new Map();
-  const modernByYear = new Map();
+  const catalogs = {}, labels = {}, periods = new Map();
+  function decodeWorld(window,data) {
+    ${world.template}
+    ${read('ruler-facts')}
+  }
+  function decodeModern(window,data) {
+    ${modern.template}
+  }
+  // Idle prefetch registers plain rows. Build the secondary indexes only on a
+  // real visit, in a separate scope so another year cannot overwrite a lookup.
+  function records(year) {
+    const chunk=periods.get(year);
+    if (!chunk || !catalogs[chunk.name]) return;
+    if (!chunk.scope) {
+      const scope={BOUNDARY_BUCKETS:window.BOUNDARY_BUCKETS,...chunk.rulers};
+      chunk.data.entities=catalogs[chunk.name];
+      (chunk.name==='world' ? decodeWorld : decodeModern)(scope,chunk.data);
+      chunk.scope=scope;
+      chunk.data=chunk.rulers=null;
+    }
+    return chunk.scope;
+  }
   function localRing(id) {
     const data=rings[id];
     if (data===undefined) throw Error('Boundary data has not loaded for this year');
@@ -235,15 +280,28 @@ export function buildBoundaryBuckets(outputDir, {externalRanges=false}={}) {
     while (pos<bytes.length) {x+=delta();y+=delta();ring.push([x/scale,y/scale]);}
     return rings[id]=ring;
   }
-  let modernLookup;
-  window.modernRegionsAt = year => modernByYear.get(year)?.(year) || [];
+  window.worldRegionsAt = year => records(year)?.worldRegionsAt?.(year) || [];
+  window.worldRegionsAt.changeYears = ${JSON.stringify(world.changes)};
+  window.worldRegionsAt.labelFor = key => labels.world?.get(key);
+  window.datedRulerFacts = (region,year) => records(year)?.datedRulerFacts?.(region,year);
+  window.addGoverningAuthorities = (info,region) => records(info.year)?.addGoverningAuthorities?.(info,region);
+  window.modernRegionsAt = year => records(year)?.modernRegionsAt?.(year) || [];
   window.modernRegionsAt.changeYears = ${JSON.stringify(modern.changes)};
-  window.modernRegionsAt.labelFor = key => modernLookup?.labelFor(key);
+  window.modernRegionsAt.labelFor = key => labels.modern?.get(key);
   window.BOUNDARY_BUCKETS = {
     rings,
-    addModern(from,to,lookup) {
-      modernLookup = lookup;
-      for (let y=from;y<=to;y++) modernByYear.set(y,lookup);
+    catalog(name,entities) {
+      catalogs[name]=entities;
+      labels[name]=new Map(entities.filter(row=>!row[3]?.idSuffix).map(([key,label])=>[key,label]));
+    },
+    period(name,from,to,data,offices) {
+      const chunk={name,data};
+      if(name==='world')chunk.rulers=offices;
+      else chunk.history=offices;
+      for (let y=from;y<=to;y++) periods.set(y,chunk);
+    },
+    officeHistoryAt(year) {
+      return periods.get(year)?.history;
     },
     forYear(year) {
       if (!Number.isInteger(year) || year === 0) return [];
@@ -262,7 +320,11 @@ export function buildBoundaryBuckets(outputDir, {externalRanges=false}={}) {
     }
   };
 })();`;
-  const index = [header, annualLazy, qin, later, corrections, worldIndex].join('\n');
+  // A search from a different century needs translated names but never rings.
+  // The online app loads modern names together with its searchable place list.
+  const index = [header, world.catalog, onModernPlaces ? '' : modern.catalog,
+    annualLazy, qin, later, corrections].join('\n');
+  if (onModernPlaces) onModernPlaces(modern.catalog+facts.places);
   writeFileSync(path.join(outputDir, 'boundary-index.js'), index);
   return {ranges};
 }

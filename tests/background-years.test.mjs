@@ -21,7 +21,7 @@ const plan=[
 
 // Drive the normal bootstrap without network or wall-clock delays. Finishing a
 // script is explicit so tests can switch tabs or select a year during a request.
-function page(){
+function page({schedulePlan=plan,physical}={}){
   const window=new EventTarget(), document=new EventTarget(), connection=new EventTarget();
   const timers=new Map(), scripts=[], hints=[], elements=new Map();
   let now=0,serial=0;
@@ -57,13 +57,13 @@ function page(){
   const view={ready:true,textureQuality:'preview',textureError:''};
   let signalTerrainSettled;
   Object.assign(window,{
-    navigator:{connection,onLine:true},ATLAS_ASSETS:manifest,
+    navigator:{connection,onLine:true},ATLAS_ASSETS:{...manifest,physical},
     WORLD_NAVIGATION:{areas:{world:{camera:[0,0,1]}}},
     requestIdleCallback:fn=>schedule(()=>fn({didTimeout:false,timeRemaining:()=>50})),
     cancelIdleCallback:id=>timers.delete(id),
     createAtlasGlobe:options=>{
       signalTerrainSettled=options.onTerrainSettled;
-      return {startTextureUpgrades(){},getView:()=>view};
+      return {startTextureUpgrades(){},getView:()=>view,updatePhysical(data){view.physical=data;}};
     }
   });
   const requestAnimationFrame=fn=>schedule(()=>fn(now),16);
@@ -85,7 +85,7 @@ function page(){
     if(success){
       if(entry.name===manifest.warmup){
         const warmup=readFileSync(new URL('../dist/globe/year-warmup.js',import.meta.url),'utf8');
-        runInNewContext(warmup+'\nwindow.startAtlasYearWarmup('+JSON.stringify(plan)+');',sandbox);
+        runInNewContext(warmup+'\nwindow.startAtlasYearWarmup('+JSON.stringify(schedulePlan)+');',sandbox);
       }
       entry.el.onload();
     }else entry.el.onerror();
@@ -103,6 +103,58 @@ function page(){
   }
   return {atlas,document,window,connection,hints,scripts,pending,advance,finish,start,terrainSettled};
 }
+
+test('shared rows missing after a failed batch cannot mark a dependent year ready',async()=>{
+  const schedulePlan=[
+    ['base-pack.js',['ancient.js']],
+    ['later-pack.js',['early.js','middle.js'],['base-pack.js']],
+  ];
+  const p=page({schedulePlan});
+  await p.start();p.terrainSettled();
+  for (const [file,success] of [[manifest.warmup,true],['base-pack.js',false],['later-pack.js',true]]) {
+    await p.advance(10000);
+    const pending=p.pending();
+    assert.equal(pending.length,1);assert.equal(pending[0].name,file);
+    await p.finish(pending[0],success);
+  }
+  assert.ok(!p.atlas.hasYear(1) && !p.atlas.hasYear(400));
+  const requested=p.atlas.loadYear(1);
+  assert.equal(p.pending()[0].name,'early.js');
+  await p.finish(p.pending()[0]);await requested;
+  assert.ok(p.atlas.hasYear(1) && !p.atlas.hasYear(400));
+  await p.advance(30000);
+  assert.equal(p.pending()[0].name,'base-pack.js');
+  await p.finish(p.pending()[0]);
+  await p.advance(30000);
+  assert.ok(p.atlas.hasYear(-1) && p.atlas.hasYear(400));
+  assert.equal(p.scripts.filter(r=>r.name==='later-pack.js').length,1);
+});
+
+test('physical layers start after the map is interactive and survive an interrupted request',async()=>{
+  const p=page({physical:'physical.js'});
+  let retry;
+  p.document.getElementById('layers').append=el=>{retry=el;};
+  await p.start();
+  assert.deepEqual(p.pending(),[]);
+  assert.equal(p.atlas.hasYear(0),false);
+  assert.equal(p.atlas.hasYear(-1700001),false);
+  assert.equal(p.atlas.hasYear(2001),false);
+  await p.advance(35);
+  for(let i=0;i<2;i++){
+    assert.equal(p.pending()[0].name,'physical.js');
+    await p.finish(p.pending()[0],false);
+  }
+  assert.equal(p.atlas.globe.getView().physical,undefined);
+  assert.equal(p.atlas.hasYear(250),true);
+  assert.equal(retry.disabled,false);
+  retry.onclick();
+  p.window.GLOBE_RIVERS={features:[]};p.window.GLOBE_LAKES={features:[]};p.window.GLOBE_TERRAIN=[];
+  await p.finish(p.pending()[0]);
+  const loaded=p.atlas.globe.getView().physical;
+  assert.equal(loaded.rivers,p.window.GLOBE_RIVERS);
+  assert.equal(loaded.lakes,p.window.GLOBE_LAKES);
+  assert.equal(loaded.terrainLabels,p.window.GLOBE_TERRAIN);
+});
 
 test('opening the map starts only the selected year; idle browsing eventually prepares every year', async()=>{
   const p=page();

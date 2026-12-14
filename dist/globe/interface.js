@@ -12,8 +12,10 @@ const {areas,nearArea,milestones:worldMilestones}=window.WORLD_NAVIGATION;
 const stations=Object.fromEntries(Object.entries(areas).map(([key,area])=>[key,area.camera]));
 const yearLink=new URL(location.href);
 const requestedArea=yearLink.searchParams.get('view');
+const instruments=window.createAtlasInstruments();
 let area=Object.hasOwn(areas,requestedArea)?requestedArea:'world';
 for(const [key,preset] of Object.entries(areas)) {
+  $('viewMenu').add(new Option(preset.name,key));
   if(key!=='world')$('areaSelect').add(new Option(preset.name,key));
 }
 const dataSource=(href,label)=>{const a=document.createElement('a');a.textContent=label;a.href=href;a.target='_blank';a.rel='noopener';return a;};
@@ -43,6 +45,7 @@ const channels = window.createAtlasChannels({
 });
 function markView(name){
   activeView=name;
+  $('viewMenu').value=name||'';
   for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===name));
 }
 function hideHit(){picked=null;$('hit').hidden=true;}
@@ -59,6 +62,7 @@ function positionHit(){
 }
 function showPick(p){
   channels.cancelRestore();
+  if(p&&['region','event','channel'].includes(p.type))instruments.reveal();
   if(p?.type==='channel'){hideHit();channels.pick(p.item);return;}
   if(channels.selected){channels.clearSelection();regionPanel.refresh();}
   if(regionPanel.selected && p?.type!=='region' && p?.region!==regionPanel.selected)regionPanel.clearSelection();
@@ -87,6 +91,10 @@ function showPick(p){
     if(frame?.placeReferenceYear!=null&&frame.placeReferenceYear!==frame.year)description+=' · 地名据'+exactYear(frame.placeReferenceYear);
   }
   $('hitSecondary').textContent=description;
+  $('hitDate').textContent=kind==='place'&&item.from&&item.to?'收录时段 · '+yearRange(item.from,item.to):'';
+  const reference=$('hitSource');
+  reference.hidden=!(kind==='place'&&/^https?:\/\//.test(item.sourceUrl||''));
+  if(!reference.hidden){reference.textContent=item.source||'查看地名出处';reference.href=item.sourceUrl;}
   const anchor=anchored?[lon,lat]:null;
   picked={x:p.x,y:p.y,anchor};
   positionHit();
@@ -120,6 +128,7 @@ function updateTerrainStatus(v){
 }
 function move(v){
   if(!v)return;
+  instruments.move(v);
   updateTerrainStatus(v);
   if(previousView&&picked&&!picked.anchor&&(Math.abs(v.lon-previousView.lon)>.01||Math.abs(v.lat-previousView.lat)>.01||Math.abs(v.zoom-previousView.zoom)>.005))hideHit();
   if(picked)positionHit();
@@ -133,7 +142,7 @@ function move(v){
 }
 let viewUntil=0;
 function setArea(name){
-  area=name;regionPanel.setArea(name);
+  area=name;regionPanel.setArea(name);$('viewMenu').value=name;
   $('areaSelect').value=name==='world'?'':name;
   if(frame)updateDateCaption();
 }
@@ -166,6 +175,58 @@ $('areaSelect').onchange=e=>{
   mapTools.close();
   channels.cancelRestore();goView(area);
 };
+$('quickLayers').onclick=()=>$('layersDialog').showModal();
+$('quickSearch').onclick=openSearch;
+$('coverageOpen').onclick=about;
+$('viewMenu').onchange=()=>{channels.cancelRestore();goView($('viewMenu').value);};
+$('plus').onclick=()=>$('zoomIn').click();
+$('minus').onclick=()=>$('zoomOut').click();
+let toastTimer;
+$('shareView').onclick=async()=>{
+  if(!/^https?:$/.test(yearLink.protocol))return;
+  clearTimeout(shareTimer);saveLink();
+  const url=new URL(yearLink);
+  const {lon,lat,zoom}=globe.getView();
+  url.searchParams.set('camera',[lon.toFixed(4),lat.toFixed(4),zoom.toFixed(4)].join(','));
+  const disabled=Object.keys(layers).filter(key=>!layers[key]);
+  if(disabled.length)url.searchParams.set('hide',disabled.join(','));
+  try{
+    await navigator.clipboard.writeText(url.href);
+    clearTimeout(toastTimer);$('toast').textContent='已复制地图链接，包含当前年份、视角和图层';$('toast').hidden=false;
+    toastTimer=setTimeout(()=>{$('toast').hidden=true;},2500);
+  }catch{
+    $('shareUrl').value=url.href;$('shareDialog').showModal();$('shareUrl').select();
+  }
+};
+function compareRecords(earlier,later){
+  const show=$('diffBody');show.replaceChildren();
+  const select=frame=>new Map(frame.regions.filter(r=>!r.label||nearArea(area,...r.label)).map(r=>[r.name,r]));
+  const a=select(earlier),b=select(later);
+  const missing=(one,two)=>[...one.keys()].filter(k=>!two.has(k));
+  addLine(show,'h3',areas[area].name+' · '+exactYear(earlier.year)+' 至 '+exactYear(later.year));
+  addLine(show,'p','按所选地区和地图上的政权名称比较。改名、分期与图源差异都可能改变名单，无法据此直接判定政权兴亡。');
+  const group=(title,names)=>{
+    addLine(show,'h3',title+' · '+names.length);
+    if(names.length)addLine(show,'p',names.join('、'));
+  };
+  group('仅见于'+exactYear(later.year),missing(b,a));group('仅见于'+exactYear(earlier.year),missing(a,b));
+  const seats=[];
+  for(const [name,r] of a){
+    if(!b.has(name))continue;
+    const from=window.atlasSeatAt(earlier,r),to=window.atlasSeatAt(later,b.get(name));
+    if(from&&to&&from!==to)seats.push(name+'（'+from+' → '+to+'）');
+  }
+  group('都城或治所记录不同',seats);
+  for(const annual of [earlier,later]){
+    const events=civilization.atYear(annual.year).filter(e=>e.location&&nearArea(area,...e.location));
+    if(!events.length)continue;
+    addLine(show,'h3',exactYear(annual.year)+' · 文明纪事');
+    for(const event of events){
+      const row=addLine(show,'p',(event.approximate?'约 · ':'')+event.title+'  ');
+      if(event.sourceUrl)row.append(dataSource(event.sourceUrl,event.source||'查阅出处'));
+    }
+  }
+}
 const yearControl=$('timeOpen');
 const yearDial=window.createYearDial(yearControl,{
   min:firstYear,max:lastYear,eventsAt:civilization.atYear,
@@ -177,12 +238,18 @@ const yearDial=window.createYearDial(yearControl,{
     if(online && !online.hasYear(y))online.loadYear(y).catch(()=>{});
   },
 });
+const timeline=window.createAtlasTimeline({
+  min:firstYear,max:lastYear,events:[...civilization.all,...worldMilestones,...window.ATLAS_MILESTONES],
+  current:()=>frame.year,choose:applyYear,preview:previewDialYear,goView,stopDial:yearDial.cancel,compareRecords,atYear,updateLink,
+  setDial:y=>{yearDial.setYear(y);yearControl.setAttribute('aria-valuenow',y);yearControl.setAttribute('aria-valuetext',exactYear(y));}
+});
 let shareTimer;
 function saveLink(){
   shareTimer=undefined;
   yearLink.searchParams.set('year',String(frame.year));
   if(area==='world')yearLink.searchParams.delete('view');else yearLink.searchParams.set('view',area);
   channels.writeParams(yearLink.searchParams);
+  timeline.writeParams(yearLink.searchParams);
   if(yearLink.href!==location.href)window.history.replaceState(window.history.state,'',yearLink.href);
 }
 function updateLink(){
@@ -202,7 +269,7 @@ function updateDateCaption(){
   }
   $('eraName').textContent=local?nameOf(frame):y< -10000?'史前':(y<0?'前':'')+Math.ceil(Math.abs(y)/100)+' 世纪';
   $('timeNote').textContent=local?(y>420 && from<to?'概略疆域 · '+from+'–'+to+' 年':frame.coverageLabel):
-    frame.regions.length?'疆域按各政权的图源年份显示':frame.places.length?'遗址与地名':'本年尚无收录资料';
+    frame.regions.length?'全球 '+frame.regions.length+' 个疆域 · '+frame.places.length+' 处地名':frame.places.length?frame.places.length+' 处遗址与地名':'本年尚无收录资料';
   $('timeNote').hidden=false;
 }
 function cancelPendingYear(){
@@ -221,6 +288,7 @@ function previewDialYear(y){
   }
   if(y===null){displayYear(frame.year);}
   else{
+    timeline.setYear(y);
     channels.cancelRestore();
     $('previous').disabled=y===firstYear;
     $('next').disabled=y===lastYear;
@@ -264,6 +332,7 @@ function applyYear(y,stillWanted,fromDial=false){
         request.finish(accepted);
       },()=>{
         if(pendingYear===request){
+          timeline.pause();
           clearTimeout(request.statusTimer);
           if(request.stillWanted && !request.stillWanted()){
             pendingYear=null;request.finish(false);displayYear(frame.year);updateDateCaption();
@@ -281,6 +350,7 @@ function applyYear(y,stillWanted,fromDial=false){
 }
 function displayYear(y){
   yearDial.setYear(y);
+  timeline.setYear(y);
   yearControl.setAttribute('aria-valuenow',String(y));
   const events=civilization.atYear(y);
   yearControl.setAttribute('aria-valuetext',[exactYear(y),...events.map(event=>(event.scope||'文明纪事')+'，'+(event.approximate?'约年，':'')+event.title)].join('。'));
@@ -442,11 +512,13 @@ yearControl.closest('.time').addEventListener('wheel',e=>{
 },{passive:false});
 $('timeForm').onsubmit=e=>{
   e.preventDefault();
-  const v=$('timeInput').value.trim().replace(/\s/g,'').replace(/^公元前|^前|^[−－]/,'-').replace(/^公元/,'').replace(/年$/,'');
-  const y=Number(v);
-  if(!/^-?\d+$/.test(v)||!Number.isSafeInteger(y)||y===0||y<firstYear||y>lastYear){$('timeError').textContent='请输入公元前170万年至'+exactYear(lastYear)+'间的年份。纪年没有零年。';$('timeError').hidden=false;return;}
+  const y=window.atlasDates.parseYear($('timeInput').value,firstYear,lastYear);
+  if(y===null){$('timeError').textContent='请输入公元前170万年至'+exactYear(lastYear)+'间的年份。纪年没有零年。';$('timeError').hidden=false;return;}
   $('timeDialog').close();applyYear(y);yearControl.focus();
 };
+// Normalise repeated searches once per source record. Cross-year matches alone
+// need the more expensive validation against a contemporary capital.
+const lookup=new WeakMap();
 const observations = [];
 for(const f of frames){
   for(const p of f.places){
@@ -458,9 +530,14 @@ function placeList(){
   const out=$('results'), q=fold($('searchInput').value);
   const choices=[], seen=new Set();
   const datedResults=new Map();
+  function spellings(p){
+    if(!lookup.has(p))lookup.set(p,[p.name,p.modern,p.originalName,...[p.aliases||[]].flat()].filter(Boolean).map(fold));
+    return lookup.get(p);
+  }
+  const matches=p=>spellings(p).some(text=>text.includes(q));
   function add(p,y,region=false){
-    const names=[p.name,p.modern,p.originalName,...[p.aliases||[]].flat()];
-    if(q&&!names.some(text=>fold(text).includes(q)))return;
+    const names=q?spellings(p):[];
+    if(q&&!names.some(text=>text.includes(q)))return;
     if(!q && !nearArea(area,...(region?p.label:[p.lon,p.lat])))return;
     if(p.polity && y!==frame.year){
       if(!datedResults.has(y))datedResults.set(y,window.worldPlacesAt(y));
@@ -472,7 +549,7 @@ function placeList(){
     const key=region?'region|'+(p.id||p.name):[p.name,p.lon,p.lat,p.kind].join('|');
     if(seen.has(key))return;
     seen.add(key);
-    const exact=q&&names.some(text=>fold(text)===q);
+    const exact=q&&names.includes(q);
     choices.push({p,y,region,score:(y===frame.year?8:0)+(exact?4:0)+(region||p.major||p.capitalOf?2:0)});
   }
   for(const r of frame.regions)if(r.label && q)add(r,frame.year,true);
@@ -481,14 +558,35 @@ function placeList(){
     // Among earlier/later uses of the same name, prefer the nearest documented year.
     const past=[];
     for(const p of [...window.ATLAS_DATED_PLACES,...window.worldPlacesAt.all]){
-      if(frame.year<p.from||frame.year>p.to)past.push({p,year:Math.max(p.from,Math.min(frame.year,p.to))});
+      if((frame.year<p.from||frame.year>p.to)&&matches(p))past.push({p,year:Math.max(p.from,Math.min(frame.year,p.to))});
     }
-    past.push(...observations);
+    for(const item of observations)if(matches(item.p))past.push(item);
     past.sort((a,b)=>Math.abs(a.year-frame.year)-Math.abs(b.year-frame.year));
     for(const {p,year} of past)add(p,year);
   }
   choices.sort((a,b)=>b.score-a.score);
   out.replaceChildren();out.scrollTop=0;
+  if(q){
+    const events=civilization.all.filter(event=>fold(event.title).includes(q))
+      .sort((a,b)=>Math.abs(a.year-frame.year)-Math.abs(b.year-frame.year));
+    function batchEvents(start){
+      for(const event of events.slice(start,start+5)){
+        const b=btn();b.type='button';b.className='list-row chronicle';
+        addLine(b,'strong',event.title);addLine(b,'small',(event.approximate?'约':'')+exactYear(event.year));
+        b.onclick=async()=>{
+          $('searchDialog').close();
+          if(await applyYear(event.year))locateEvent(event);
+        };
+        out.append(b);
+      }
+      if(start+5<events.length){
+        const more=btn();more.className='moreRows';more.textContent='更多历史事件';
+        more.onclick=()=>{more.remove();batchEvents(start+5);};out.append(more);
+      }
+    }
+    batchEvents(0);
+  }
+  if(!choices.length&&out.childElementCount)return;
   if(!choices.length){addLine(out,'p','当前检索范围内没有匹配结果。');return;}
   function batch(start){
     for(const {p,y,region} of choices.slice(start,start+40)){
@@ -542,13 +640,27 @@ function updateSearch(){
 }
 $('searchOpen').onclick=()=>{mapTools.close();openSearch();};$('searchInput').oninput=updateSearch;
 function about(){
-  const el=$('sources');el.replaceChildren();addLine(el,'h3','自然地理');
+  const el=$('sources');el.replaceChildren();
+  addLine(el,'h3',exactYear(frame.year)+' · 全球收录');
+  const dated=frame.places.filter(p=>p.sourceUrl).length;
+  const eventCount=civilization.atYear(frame.year).length;
+  addLine(el,'p',frame.regions.length+' 个疆域，'+frame.places.length+' 处地名，其中 '+dated+' 处附单条来源。本年收录 '+eventCount+' 条文明纪事。');
+  if(frame.year>=1645){
+    const covered=frame.regions.filter(region=>{
+      const facts=window.modernOfficeFactsAt(region,frame.year);
+      return facts.rulerRows?.length||facts.authorityRows?.length;
+    }).length;
+    addLine(el,'p','在 '+frame.regions.length+' 个政权和辖区中，'+covered+' 个有年末在任者姓名。名单含元首、政府首脑或行政负责人，同一辖区只计一次。未署名的记录可能缺少任期依据。');
+  }
+  addLine(el,'p','疆域按各图源的适用年份绘制，邻年可能共用同一幅分期图。空白处可能缺少史料。带“约”的事件用代表年份定位。点击疆域可查看图源年代和人物出处。');
+  addLine(el,'p','时间轴上的金色菱形标出文明纪事和疆域变革，密集时只显示部分标记。点选或拖动时间轴可以切换年份。比例尺按地图中心估算。');
+  addLine(el,'h3','自然地理');
   addLine(el,'p','地球底色按海拔分层，地形阴影表现山脊与谷地。河道和地貌名采用现代资料，黄河下游等河段历代曾多次改道。');
   const links=addLine(el,'p','');
   for(const [label,url] of [
     ['Natural Earth 地形','https://www.naturalearthdata.com/downloads/10m-raster-data/10m-cross-blend-hypso/'],
-    ['Natural Earth 水系',window.GLOBE_HYDRO_SOURCES.rivers],
-    ['Natural Earth 地貌',window.GLOBE_HYDRO_SOURCES.terrain],
+    ['Natural Earth 水系',window.GLOBE_HYDRO_SOURCES?.rivers||'https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-rivers-lake-centerlines/'],
+    ['Natural Earth 地貌',window.GLOBE_HYDRO_SOURCES?.terrain||'https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-physical-labels/'],
     ['NOAA ETOPO 2022','https://www.ncei.noaa.gov/products/etopo-global-relief-model'],
   ])links.append(dataSource(url,label));
   addLine(el,'h3','世界 · '+exactYear(frame.year));
@@ -623,8 +735,19 @@ const initialYear=Number(requestedYear);
 setArea(area);
 applyYear(/^-?\d+$/.test(requestedYear||'')&&initialYear!==0&&initialYear>=firstYear&&initialYear<=lastYear ? initialYear : 250);
 if(area!=='world' && !early)goView(area,null,false);
-else if(early)move(globe.getView());
+else if(early){markView(area);move(globe.getView());}
 channels.restore();
+const shared=yearLink.searchParams;
+timeline.restore(shared);
+if(!/^https?:$/.test(yearLink.protocol))$('shareView').hidden=true;
+const camera=shared.get('camera')?.split(',').map(Number);
+if(camera?.length===3&&camera.every(Number.isFinite)&&Math.abs(camera[0])<=180&&Math.abs(camera[1])<=90&&camera[2]>=.76&&camera[2]<=15){
+  markView(null);globe.focus(...camera,false);
+}
+const hidden=new Set((shared.get('hide')||'').split(','));
+for(const key of Object.keys(layers))if(hidden.has(key)&&layers[key])document.querySelector('[data-layer="'+key+'"]').click();
+// Camera and layer overrides belong to explicit shared links only.
+shared.delete('hide');shared.delete('camera');
 updateTerrainStatus(globe.getView());
 }
 if(window.ATLAS_ONLINE)window.ATLAS_ONLINE.startInterface=startAtlasInterface;

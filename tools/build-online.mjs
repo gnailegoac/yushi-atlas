@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { buildBoundaryBuckets } from './build-boundary-buckets.mjs';
 import { buildYearWarmupPlan } from './build-year-warmup.mjs';
 import { packHydro } from './pack-hydro.mjs';
+import { officeFiles, packKeyframes } from './build-dated-records.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const read = file => readFileSync(path.join(dist, file), 'utf8').replace(/\r\n/g, '\n');
@@ -19,21 +20,26 @@ export function buildOnline(outputDir) {
   if (path.resolve(outputDir)===path.resolve(dist)) throw Error('Choose an output directory separate from the source dist.');
   const dir=path.join(outputDir,'boot');
   mkdirSync(dir,{recursive:true});
-  const manifest=buildBoundaryBuckets(dir,{externalRanges:true});
+  let modernData;
+  const manifest=buildBoundaryBuckets(dir,{externalRanges:true,onModernPlaces:source=>{modernData=source;}});
   let html=read('index.html');
-  const app=[], renderer=[], channels=[], places=[];
-  let indexed=false;
+  const app=[], renderer=[], channels=[], places=[], physical=[];
+  let indexed=false, offices=0;
   html=html.replace(/<script defer src="\.\/([^"?]+)(?:\?[^"]*)?" type="application\/x-atlas-script"><\/script>\n?/g,(_,file)=>{
     if (boundaries.has(file)) {
       if (!indexed) app.push(readFileSync(path.join(dir,'boundary-index.js'),'utf8'));
       indexed=true;
-    } else if (modernPlaceFiles.has(file)) places.push(read(file));
+    } else if (officeFiles.has(file) || file==='globe/ruler-facts.js') offices++;
+    else if (file==='atlas-data.js') app.push(packKeyframes(read(file)));
+    else if (modernPlaceFiles.has(file)) places.push(file==='globe/modern-facts-data.js'?modernData:read(file));
     else if (channelFiles.has(file)) channels.push(read(file));
     else if (shell.has(file)) renderer.push(read(file));
-    else app.push(hydroFiles.has(file) ? packHydro(read(file)) : read(file));
+    else if (hydroFiles.has(file)) physical.push(packHydro(read(file)));
+    else app.push(read(file));
     return '';
   });
-  if (!indexed || places.length!==modernPlaceFiles.size || renderer.length!==shell.size || channels.length!==channelFiles.size)
+  if (!indexed || places.length!==modernPlaceFiles.size || renderer.length!==shell.size || channels.length!==channelFiles.size ||
+    physical.length!==hydroFiles.size || offices!==officeFiles.size+1)
     throw Error('Online and offline script lists disagree');
   function bundle(name,parts) {
     const source=parts.join('\n;\n');
@@ -43,6 +49,7 @@ export function buildOnline(outputDir) {
     return file;
   }
   manifest.app=bundle('atlas',app);
+  manifest.physical=bundle('physical',physical);
   manifest.channels=bundle('channels',channels);
   manifest.modernPlaces=bundle('modern-places',places);
   const warmup=buildYearWarmupPlan(dir,manifest,source=>bundle('year-batch',[source]));

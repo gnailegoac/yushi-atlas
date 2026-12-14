@@ -4,12 +4,17 @@ window.startAtlasYearWarmup = function(plan){
   let queue=plan, index=0, retry=[], backoff=5000;
   online.nextWarmGroup=async()=>{
     while(index<queue.length){
-      const item=queue[index++], [file,provides]=item;
-      if(provides.length ? provides.every(online.hasFile) : online.hasFile(file))continue;
+      const item=queue[index++], [file,provides,requires=[]]=item;
+      if(!provides.length && online.hasFile(file))continue;
       try{
-        await online.warmGroup(file,provides);
+        const covered=provides.length && provides.every(online.hasFile);
+        const waiting=!covered && !requires.every(online.hasFile);
+        // Download the unique rows even if a prior batch failed. Do not offer
+        // a partial set to foreground lookups. On retry the rows are cached.
+        await online.warmGroup(file,waiting?[]:provides);
+        if(waiting)retry.push(item);
+        if(covered)continue;
       }catch{
-        // Other batches are independently usable, so they needn't wait for a retry.
         retry.push(item);
       }
       return 350;

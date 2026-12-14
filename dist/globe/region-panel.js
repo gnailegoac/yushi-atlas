@@ -78,6 +78,11 @@
         const region=thumbnailRegions.get(target);
         if(!isIntersecting || !region)continue;
         target.append(silhouette(region));
+        // Only compute the seats of visible rows. Full profiles also do polygon
+        // containment tests, so ask just for the place records here.
+        const capital=window.atlasSeatAt(frame,region);
+        const seat=target.parentNode.querySelector('.seatName');
+        if(capital){seat.textContent=capital;seat.title='都城或治所 · '+capital;}
         thumbnails.unobserve(target);
         thumbnailRegions.delete(target);
       }
@@ -108,6 +113,7 @@
         if (event.scope) title.append(make('span','eventScope',event.scope));
         if (event.approximate) title.append(make('span','eventDateKind','约年'));
         article.append(title,make('p','eventDetail',event.detail));
+        if(event.sourceUrl)article.append(sourceLink(event.source||'查阅出处',event.sourceUrl));
         const related = make('div','eventRegions');
         if (event.politySite) {
           const site = event.politySite;
@@ -169,7 +175,7 @@
           icon.style.setProperty('--territory',region.color);
           thumbnailRegions.set(icon,region);
           thumbnails.observe(icon);
-          b.append(icon,make('span','regionRowName',region.name),make('span','rowArrow','›'));
+          b.append(icon,make('span','regionRowName',region.name),make('span','seatName',''),make('span','rowArrow','›'));
           b.addEventListener('click',() => visitRegion(region));
           list.append(b);
         }

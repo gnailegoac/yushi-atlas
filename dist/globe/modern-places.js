@@ -3,9 +3,28 @@
 (() => {
   'use strict';
   const sources = {
+    deHeads:['德国联邦议院 · 历任联邦总统','https://www.bundestag.de/webarchiv/textarchiv/2010/30276542_kw25_bundesversammlung-202064'],
+    deGov:['德国联邦政府 · 1949 年以来的联邦总理','https://www.bundeskanzler.de/bk-en/federal-chancellery/federal-chancellors-since-1949'],
+    frHeads:['法国总统府 · 历任共和国总统','https://www.elysee.fr/en/french-presidency/the-presidents-of-the-republic'],
+    showa:['日本宫内厅 · 昭和天皇','https://www.kunaicho.go.jp/en/learn/about/history/history11.html'],
+    sgHeads:['新加坡总统府 · 历任总统','https://www.istana.gov.sg/the-president/former-presidents/'],
+    sgGov:['新加坡总理公署 · 历任总理','https://www.pmo.gov.sg/about-us/past-prime-ministers/'],
+    seKing:['瑞典王室 · 卡尔十六世·古斯塔夫','https://www.kungahuset.se/english/royal-house/hm-the-king'],
+    popes:['圣座 · 历任教宗','https://www.vatican.va/content/vatican/en/holy-father.html'],
+    cyHeads:['塞浦路斯总统府 · 历任总统','https://www.gov.cy/presidency/en/about/past-presidents/'],
+    mvHeads:['马尔代夫总统府 · 历任总统','https://presidency.gov.mv/PO/FormerPresidents/7'],
+    uganda:['乌干达总统府 · 穆塞韦尼履历','https://statehouse.go.ug/the-state-house/president/'],
+    brunei:['外交部 · 文莱国家概况','https://www.mfa.gov.cn/web/gjhdq_676201/gj_676203/yz_676205/1206_677004/1206x0_677006/'],
+    cameroon:['外交部 · 喀麦隆国家概况','https://www.mfa.gov.cn/gjhdq_676201/gj_676203/fz_677316/1206_677848/1206x0_677850/'],
+    eritrea:['外交部 · 厄立特里亚国家概况','https://www.mfa.gov.cn/gjhdq_676201/gj_676203/fz_677316/1206_677558/1206x0_677560/'],
+    congo:['外交部 · 刚果（布）国家概况','https://www.mfa.gov.cn/gjhdq_676201/gj_676203/fz_677316/1206_677656/1206x0_677658/'],
+    jordan:['外交部 · 约旦国家概况','https://www.mfa.gov.cn/gjhdq_676201/gj_676203/yz_676205/1206_677268/1206x0_677270/'],
+    morocco:['外交部 · 摩洛哥国家概况','https://www.mfa.gov.cn/gjhdq_676201/gj_676203/fz_677316/1206_678212/1206x0_678214/'],
+    belarus:['外交部 · 白俄罗斯国家概况','https://www.mfa.gov.cn/web/gjhdq_676201/gj_676203/oz_678770/1206_678892/'],
+    timorAdmin:['联合国 · 东帝汶过渡行政当局负责人','https://peacekeeping.un.org/sites/default/files/past/etimor/UntaetF.htm'],
     ukpmall:['英国政府 · 历任首相','https://www.gov.uk/government/history/past-prime-ministers'],
     frSecond:['法国总统府 · 路易·拿破仑·波拿巴','https://www.elysee.fr/louis-napoleon-bonaparte'],
-    southafrica:['南非总统府 · 历届政府与国家元首','https://www.presidency.gov.za/history'],
+    southafrica:['南非总统府 · 历届政府与国家元首','https://thepresidency.gov.za/history'],
     untaet:['联合国 · 东帝汶过渡行政当局','https://peacekeeping.un.org/mission/past/etimor/etimor.htm'],
     allied:['美国国务院史学办公室 · 德国分区占领','https://history.state.gov/milestones/1945-1952/germany'],
     maozedong:['《大英百科全书》· 毛泽东','https://www.britannica.com/biography/Mao-Zedong'],
@@ -64,11 +83,11 @@
     ukpm:['英国政府 · 历任首相托尼·布莱尔','https://www.gov.uk/government/history/past-prime-ministers/tony-blair'],
     fr:['法国总统府 · 雅克·希拉克','https://www.elysee.fr/jacques-chirac'],
     frpm:['法国政府 · 历届政府','https://www.info.gouv.fr/les-premiers-ministres-de-la-ve-republique'],
-    jp:['日本宫内厅 · 上皇与上皇后','https://www.kunaicho.go.jp/e-about/history/history01.html'],
-    jppm:['日本首相官邸 · 历届内阁','https://japan.kantei.go.jp/cabinet/'],
+    jp:['日本宫内厅 · 上皇与上皇后','https://www.kunaicho.go.jp/en/learn/about/history/history02.html'],
+    jppm:['日本首相官邸 · 历届内阁','https://japan.kantei.go.jp/past_cabinet/index.html'],
     usSeat:['美国参议院 · 从费城迁都华盛顿','https://www.senate.gov/about/historic-buildings-spaces/meeting-places/philadelphia.htm']
   };
-  const {seats,offices} = window.MODERN_FACTS_DATA;
+  const {seats,offices,officeHistory} = window.MODERN_FACTS_DATA;
   function sourceFor(key, fallback) {
     return /^\d+#P(?:35|36|6)$/.test(key)
       ? ['维基数据 · 历史任期与政治中心','https://www.wikidata.org/wiki/Special:PermanentLink/'+key]
@@ -137,10 +156,20 @@
   modernPlacesAt.all=[...seatPoints,...cities];
   modernPlacesAt.changeYears=[...new Set(modernPlacesAt.all.flatMap(p=>[p.from,p.to+1]))].filter(y=>y<=2000).sort((a,b)=>a-b);
   window.modernPlacesAt=modernPlacesAt;
+  const government=new Set(['首相','总理','代总理','国务院总理','政务院总理','内阁总理大臣','政府首脑','人民委员会主席','苏共中央总书记','中共中央主席','中共中央军委主席','摄政王','训政皇太后','过渡行政长官']);
   window.modernOfficeFactsAt=(region,year)=>{
     const key=keyOf(region);
     const records=(byPolity.get(key)||[]).filter(p=>active(p,year));
-    const government=new Set(['首相','总理','代总理','国务院总理','政务院总理','内阁总理大臣','政府首脑','人民委员会主席','苏共中央总书记','中共中央主席','中共中央军委主席','摄政王','训政皇太后']);
+    // Keep the archival extract compact. Create evidence links only for
+    // the requested polity and year, including in the single-file edition.
+    const history=window.BOUNDARY_BUCKETS?.officeHistoryAt?.(year)??officeHistory;
+    for(const [role,terms] of history?.[key]||[]){
+      const term=terms.find(([from,to])=>from<=year && year<=to);
+      if(!term)continue;
+      const [from,to,name,revision]=term;
+      records.push({from,to,role,name,source:'维基数据 · '+name+'的任职记录',
+        sourceUrl:'https://www.wikidata.org/wiki/Special:PermanentLink/'+revision+'#P39'});
+    }
     const heads=records.filter(p=>!government.has(p.role));
     const headNames=new Set(heads.map(p=>p.name));
     const authorities=records.filter(p=>government.has(p.role)&&!headNames.has(p.name));

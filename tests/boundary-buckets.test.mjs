@@ -115,6 +115,14 @@ test('year buckets reproduce all dated raw boundary APIs and every mapped year e
       assert.deepEqual(metaA, metaB);
       assert.deepEqual(a.map(recordId), b.map(recordId), 'merged regions ' + year);
       assert.deepEqual(ap.map(recordId), bp.map(recordId), 'places ' + year);
+      if (year<=1644) for (const region of b) {
+        const facts=atlas=>{
+          const info={year,...atlas.datedRulerFacts(region,year)};
+          atlas.addGoverningAuthorities(info,region);
+          return info;
+        };
+        assert.deepEqual(facts(cold),facts(original),'dated offices '+region.name+' '+year);
+      }
     }
   }
   for (const name of worldKeys) assert.equal(packed.worldRegionsAt.labelFor(name), original.worldRegionsAt.labelFor(name));

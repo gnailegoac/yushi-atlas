@@ -221,6 +221,11 @@
     info.places = mappedPlaces(frame, region, info.capital);
     return info;
   }
+  window.atlasSeatAt=(frame,region)=>{
+    if(region.world)return window.worldPolityFactsAt?.(frame,region)?.capital;
+    if(frame.year>420)return window.laterPolityFactsAt(frame,region.name)?.capital;
+    return capitalAt(frame.year,region.name,frame.places)?.name;
+  };
   window.polityInfoAt = (frame, region) => {
     const info=polityProfile(frame,region);
     if (info && frame.year<=1644) window.addGoverningAuthorities?.(info,region);

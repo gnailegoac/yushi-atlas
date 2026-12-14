@@ -2,14 +2,21 @@
 // application modules with all geometry already present.
 (() => {
   'use strict';
-  const {app,ranges,channels,modernPlaces}=window.ATLAS_ASSETS;
+  const {app,ranges,channels,modernPlaces,physical}=window.ATLAS_ASSETS;
   const params=new URLSearchParams(location.search);
   const raw=params.get('year')||'';
   const year=/^-?\d+$/.test(raw) && +raw!==0 && +raw>=-1700000 && +raw<=ranges.at(-1)[1] ? +raw : 250;
-  function filesFor(y){
-    const files=ranges.find(([from,to])=>from<=y && y<=to)?.[2]||[];
-    return y>=1645 ? [...files,modernPlaces] : files;
+  const slices=ranges.map(([from,to,files])=>({from,to,files:from>=1645?[...files,modernPlaces]:files}));
+  function rangeFor(y){
+    let low=0,high=slices.length-1;
+    while(low<=high){
+      const mid=(low+high)>>>1, slice=slices[mid];
+      if(y<slice.from)high=mid-1;
+      else if(y>slice.to)low=mid+1;
+      else return slice;
+    }
   }
+  const empty=[],filesFor=y=>rangeFor(y)?.files||empty;
   const loads=new Map(), complete=new Set(), failed=new Set();
   const ready=Promise.resolve();
   let foreground=0, activePack=null;
@@ -67,7 +74,11 @@
   }
   function warmGroup(file,provides){
     if(!provides.length)return load(file,true);
-    if(provides.every(name=>complete.has(name)))return ready;
+    if(provides.every(name=>complete.has(name))){
+      // All of this batch's coordinates already arrived in foreground files.
+      complete.add(file);
+      return ready;
+    }
     const pack={file,provides};
     pack.promise=load(file,true).then(()=>{
       for(const name of provides)complete.add(name);
@@ -88,9 +99,9 @@
   function warmAdjacent(y,direction) {
     stopWarmup();
     if (warming || !backgroundAllowed() || Math.abs(direction)!==1) return;
-    const range=ranges.find(([from,to])=>from<=y && y<=to);
+    const range=rangeFor(y);
     if (!range) return;
-    const edge=range[direction>0 ? 1 : 0];
+    const edge=direction>0 ? range.to : range.from;
     if (Math.abs(edge-y)>2) return;
     const files=filesFor(edge+direction || direction).filter(file=>!loads.has(file)&&!complete.has(file));
     if (!files.length || edge+direction>ranges.at(-1)[1]) return;
@@ -142,10 +153,44 @@
     terrainReady=true;
     scheduleWarmup();
   }
+  // The political map is usable before the independent hydrography overlay.
+  // A stalled or failed overlay must not hide the map or take over a year retry.
+  function enhancePhysical(globe){
+    if(!physical)return;
+    const layers=document.getElementById('layers');
+    const retry=document.createElement('button');
+    retry.type='button';
+    retry.className='layer';
+    retry.textContent='重试加载河湖和地貌';
+    let pending=false;
+    async function request(){
+      if(pending)return;
+      pending=true;
+      layers.setAttribute('aria-busy','true');
+      retry.disabled=true;
+      try {
+        await load(physical);
+        globe.updatePhysical({rivers:window.GLOBE_RIVERS,lakes:window.GLOBE_LAKES,terrainLabels:window.GLOBE_TERRAIN});
+        window.performance?.mark?.('atlas:physical-ready');
+        retry.remove();
+        window.removeEventListener('online',request);
+      } catch {
+        retry.disabled=false;
+        layers.append(retry);
+        window.addEventListener('online',request);
+      } finally {
+        layers.setAttribute('aria-busy','false');
+        pending=false;
+      }
+    }
+    retry.onclick=request;
+    request();
+  }
   const online=window.ATLAS_ONLINE={
     year,
     warmGroup, hasFile:file=>complete.has(file),
-    hasYear:y=>filesFor(y).every(file=>complete.has(file)),
+    hasYear:y=>Number.isInteger(y) && y!==0 && y>=-1700000 && y<=ranges.at(-1)[1] &&
+      filesFor(y).every(file=>complete.has(file)),
     loadYear(y) {stopWarmup();return Promise.all(filesFor(y).map(file=>load(file)));},
     warmAdjacent,
     loadChannels:()=>load(channels),
@@ -193,7 +238,12 @@
         }
         online.startInterface();
         controls.forEach(el=>{el.inert=false;});
-        requestAnimationFrame(()=>requestAnimationFrame(()=>globe.startTextureUpgrades()));
+        window.performance?.mark?.('atlas:interactive');
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          window.performance?.mark?.('atlas:map-painted');
+          enhancePhysical(globe);
+          globe.startTextureUpgrades();
+        }));
         interactive=true;
         const wake=()=>scheduleWarmup();
         reading=new AbortController();

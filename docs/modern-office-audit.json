@@ -1,0 +1,256 @@
+{
+  "scope": "1645 至 2000 年每年末，近现代图层每个可选政权或辖区各计一次，含属地和过渡行政区。",
+  "counts": "withHead 为已署名的元首或统治者，withAuthority 为另列的政府首脑、实际掌权者或行政负责人。两项可能重叠，withAny 按辖区去重。",
+  "check": "核查任期范围、记录完整性及来源链接格式。统计收录情况，不能衡量历史准确率。",
+  "baseline": "00b72b3",
+  "before": {
+    "distinctIds": 673,
+    "idsWithNames": 150,
+    "summary": {
+      "regions": 44549,
+      "withHead": 5218,
+      "withAuthority": 1267,
+      "withAny": 5528,
+      "withNeither": 39021
+    },
+    "snapshots": {
+      "1645": {
+        "regions": 115,
+        "withHead": 11,
+        "withAuthority": 1,
+        "withAny": 11,
+        "withNeither": 104
+      },
+      "1700": {
+        "regions": 104,
+        "withHead": 8,
+        "withAuthority": 0,
+        "withAny": 8,
+        "withNeither": 96
+      },
+      "1800": {
+        "regions": 122,
+        "withHead": 8,
+        "withAuthority": 0,
+        "withAny": 8,
+        "withNeither": 114
+      },
+      "1850": {
+        "regions": 147,
+        "withHead": 9,
+        "withAuthority": 1,
+        "withAny": 9,
+        "withNeither": 138
+      },
+      "1900": {
+        "regions": 90,
+        "withHead": 14,
+        "withAuthority": 1,
+        "withAny": 14,
+        "withNeither": 76
+      },
+      "1914": {
+        "regions": 82,
+        "withHead": 13,
+        "withAuthority": 2,
+        "withAny": 14,
+        "withNeither": 68
+      },
+      "1939": {
+        "regions": 93,
+        "withHead": 18,
+        "withAuthority": 5,
+        "withAny": 19,
+        "withNeither": 74
+      },
+      "1945": {
+        "regions": 92,
+        "withHead": 17,
+        "withAuthority": 8,
+        "withAny": 19,
+        "withNeither": 73
+      },
+      "1949": {
+        "regions": 106,
+        "withHead": 24,
+        "withAuthority": 12,
+        "withAny": 26,
+        "withNeither": 80
+      },
+      "1960": {
+        "regions": 127,
+        "withHead": 31,
+        "withAuthority": 11,
+        "withAny": 33,
+        "withNeither": 94
+      },
+      "1970": {
+        "regions": 155,
+        "withHead": 37,
+        "withAuthority": 13,
+        "withAny": 40,
+        "withNeither": 115
+      },
+      "1980": {
+        "regions": 172,
+        "withHead": 44,
+        "withAuthority": 20,
+        "withAny": 49,
+        "withNeither": 123
+      },
+      "1990": {
+        "regions": 174,
+        "withHead": 58,
+        "withAuthority": 27,
+        "withAny": 62,
+        "withNeither": 112
+      },
+      "1991": {
+        "regions": 190,
+        "withHead": 64,
+        "withAuthority": 29,
+        "withAny": 70,
+        "withNeither": 120
+      },
+      "1999": {
+        "regions": 200,
+        "withHead": 72,
+        "withAuthority": 45,
+        "withAny": 87,
+        "withNeither": 113
+      },
+      "2000": {
+        "regions": 200,
+        "withHead": 77,
+        "withAuthority": 48,
+        "withAny": 93,
+        "withNeither": 107
+      }
+    }
+  },
+  "after": {
+    "distinctIds": 673,
+    "idsWithNames": 262,
+    "summary": {
+      "regions": 44549,
+      "withHead": 11627,
+      "withAuthority": 3608,
+      "withAny": 12237,
+      "withNeither": 32312
+    },
+    "snapshots": {
+      "1645": {
+        "regions": 115,
+        "withHead": 13,
+        "withAuthority": 1,
+        "withAny": 13,
+        "withNeither": 102
+      },
+      "1700": {
+        "regions": 104,
+        "withHead": 10,
+        "withAuthority": 0,
+        "withAny": 10,
+        "withNeither": 94
+      },
+      "1800": {
+        "regions": 122,
+        "withHead": 10,
+        "withAuthority": 0,
+        "withAny": 10,
+        "withNeither": 112
+      },
+      "1850": {
+        "regions": 147,
+        "withHead": 23,
+        "withAuthority": 4,
+        "withAny": 23,
+        "withNeither": 124
+      },
+      "1900": {
+        "regions": 90,
+        "withHead": 35,
+        "withAuthority": 5,
+        "withAny": 37,
+        "withNeither": 53
+      },
+      "1914": {
+        "regions": 82,
+        "withHead": 36,
+        "withAuthority": 8,
+        "withAny": 39,
+        "withNeither": 43
+      },
+      "1939": {
+        "regions": 93,
+        "withHead": 44,
+        "withAuthority": 16,
+        "withAny": 48,
+        "withNeither": 45
+      },
+      "1945": {
+        "regions": 92,
+        "withHead": 45,
+        "withAuthority": 17,
+        "withAny": 50,
+        "withNeither": 42
+      },
+      "1949": {
+        "regions": 106,
+        "withHead": 58,
+        "withAuthority": 28,
+        "withAny": 65,
+        "withNeither": 41
+      },
+      "1960": {
+        "regions": 127,
+        "withHead": 76,
+        "withAuthority": 31,
+        "withAny": 81,
+        "withNeither": 46
+      },
+      "1970": {
+        "regions": 155,
+        "withHead": 101,
+        "withAuthority": 34,
+        "withAny": 108,
+        "withNeither": 47
+      },
+      "1980": {
+        "regions": 172,
+        "withHead": 133,
+        "withAuthority": 58,
+        "withAny": 141,
+        "withNeither": 31
+      },
+      "1990": {
+        "regions": 174,
+        "withHead": 146,
+        "withAuthority": 71,
+        "withAny": 157,
+        "withNeither": 17
+      },
+      "1991": {
+        "regions": 190,
+        "withHead": 159,
+        "withAuthority": 86,
+        "withAny": 175,
+        "withNeither": 15
+      },
+      "1999": {
+        "regions": 200,
+        "withHead": 170,
+        "withAuthority": 104,
+        "withAny": 186,
+        "withNeither": 14
+      },
+      "2000": {
+        "regions": 200,
+        "withHead": 174,
+        "withAuthority": 107,
+        "withAny": 188,
+        "withNeither": 12
+      }
+    }
+  }
+}
