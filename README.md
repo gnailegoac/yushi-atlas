@@ -20,23 +20,21 @@
 
 「制图说明」中的「下载离线地图」可保存完整的 HTML 文件，以后断网打开也能切换年份、查看疆域和地名。
 
-## 历史现场
+## 在地球上看历史轨迹
 
-打开「目录」，点人物、战争或事件旁的「3D 现场」。可直接点画面中的光点或底部图标切换视角，拖动环看，用滚轮或双指缩放。按 H 隐藏界面，再按 H 或轻点画面恢复。页面上方可以切换主题。
+打开「人物」「战争」或「事件」，选择年份后点击地图标记，也可以在「目录」里按华夏和世界查找。人物频道以人名为入口，出使、迁居和作品归入本人的时间线。战争按战局展开。洪灾、火山喷发和没有统一指挥的群体行动可在事件频道查看。
 
-| 频道 | 现场 | 试一试 |
-| --- | --- | --- |
-| 战争 | [赤壁之战](https://gnailegoac.github.io/yushi-atlas/experiences/?event=chibi) | 从江峡俯瞰船队，拖动「江上火光」观察船影、烟和水面倒影一起变化。 |
-| 人物 | [伽利略的星空](https://gnailegoac.github.io/yushi-atlas/experiences/?event=galileo) | 在月面和木星之间切换，拖动「模拟观测」比较阴影、亮点和遮挡。 |
-| 人物、事件 | [张骞两使西域](https://gnailegoac.github.io/yushi-atlas/experiences/?event=zhang-qian&stop=1) | 选择「随队西行」，用「驿路行程」控制从山口向城门行进的镜头。 |
+地图优先显示当年有记录的节点。两个已知节点之间，用有依据的活动区域或上一条记录的位置作近似，并在详情里说明。长时间跨度包括休战期。点开[1605 年的伽利略](https://gnailegoac.github.io/yushi-atlas/?year=1605&view=europe&channels=person&track=galileo&node=position-galileo-1605)、[1404 年的百年战争](https://gnailegoac.github.io/yushi-atlas/?year=1404&view=europe&channels=war&track=hundred-years-war&node=position-hundred-years-war-1404)或[郑州黄河决口与堵口](https://gnailegoac.github.io/yushi-atlas/experiences/?track=zhengzhou-yellow-river-breach&mode=tour)试一试。
 
-三个场景是艺术重建。驿路、建筑、船只与火势变化为叙事示意，天体比例与时间经过缩放。分享网址可以保留所选视角和滑块位置。
+有多个节点的项目都能播放已收录的完整轨迹。下面三条路线另有 33 幕体素动画，每幕 18 秒。选择场景后，地球先转到对应地点，抵达时才能点「播放场景」。全程播放只推进地图和年代，随时可以暂停，或在「行程」里选一幕观看。
 
-点「看全片」可进入配音导览。从地图节点进入，还可直接从对应章节看起，例如[伽利略在罗马受审](https://gnailegoac.github.io/yushi-atlas/experiences/?event=galileo&node=galileo-trial)。「选章」列出时间、地图节点和片内进度。史料手记按章介绍背景与影响，并附参考链接。
+| 频道 | 路线 | 时间点 | 动画 |
+| --- | --- | --- | --- |
+| 人物 · 张骞 | [张骞两使西域](https://gnailegoac.github.io/yushi-atlas/experiences/?event=zhang-qian&mode=tour) | 14 | 11 |
+| 战争 | [赤壁之战与荆州争夺](https://gnailegoac.github.io/yushi-atlas/experiences/?event=chibi&mode=tour) | 13 | 10 |
+| 人物 · 伽利略 | [伽利略的星空](https://gnailegoac.github.io/yushi-atlas/experiences/?event=galileo&mode=choose) | 18 | 12 |
 
-「声音」菜单可分别开关普通话解说、原创配乐和环境声。三部影片各用一种声线，普通话旁白由 Qwen3-TTS 按章合成，字幕跟随实际语速切换。场景与虚构随员均为艺术创作。
-
-播放时可切换视角、拖动环看、用滚轮或双指缩放。空格键控制播放，左右方向键前后跳转五秒。史料手记里可下载[三个互动场景和影片的离线版](https://gnailegoac.github.io/yushi-atlas/experiences/offline.html)，用支持 WebGL 和 Web Audio 的浏览器打开。扩展与离线地图分别打包，首次打开地球时无需加载影片或声音。
+轨迹线表示先后和大致方向。场景采用虚构见证人的视角，普通话对白、旁白及音乐沿用原作品。拖动环看，滚轮或双指缩放，双指拖动或按住 Shift 拖动可平移。空格键暂停和继续，H 隐藏界面。点击「自动运镜」恢复预设镜头。地图和动画分开加载，也可下载[三条轨迹与全部动画的离线版](https://gnailegoac.github.io/yushi-atlas/experiences/offline.html)。
 
 ## 怎样读图
 

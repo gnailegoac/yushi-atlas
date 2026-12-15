@@ -1,6 +1,17 @@
-# 舆时影厅
+# 体素场景与地球轨迹
 
-线上地图的三个入口共用 `dist/experiences/index.html`。选片参数为 `event=zhang-qian`、`event=chibi` 或 `event=galileo`。指定地图的 `node` 时，封面提供从对应章节开始的入口。`return` 只接受同源地图首页。旧三维互动版归档在 `interactive.html`，原离线文件仍对应互动版。
+地图从频道目录或标记进入 `dist/experiences/index.html`。`event` 参数沿用旧链接的项目编号，支持 `zhang-qian`、`chibi` 和 `galileo`。张骞归人物频道。普通多节点项目用 `track` 参数。带 `mode=tour` 时从第一站连续播放轨迹，带 `mode=choose` 时打开选幕菜单。`node`、`chapter`、从 1 起算的 `stop` 均可定位。只有到站、用户点击之后才加载动画。`return` 只接受同源地图首页。
+
+- 地点和时间在 `voxel/routes.js` 中。站点可独立存在，或按章名连接 `stories.js` 的音轨和证据。地球渲染复用 `globe/globe.js`。
+- 三个场景脚本返回以秒数为输入的动作与相机函数。只使用确定性状态，让暂停、重播和反向拖动保持一致。
+- `node tools/scene-audio.cjs` 用 FFmpeg 把旁白、对白、配乐和音效混成每幕一条 MP3。FFmpeg 不在系统路径时可设置环境变量 `FFMPEG`。
+- `python tools/build-italy-relief.py` 从高程数据生成意大利地形，加 `--chibi` 生成荆州地区。需安装 NumPy 和 Pillow。
+- `npm run build` 生成带内容指纹的网页和 `_site/experiences/offline.html`。单文件包含三条路线、地图纹理、全部音轨和引擎。普通项目使用线上频道数据。
+- `npm test` 验证分类、日期、旧链接、资产、轨迹与三维动作。安装 Playwright 后，用 `node tools/journey-smoke.cjs http://localhost:8776/ chrome` 在已启动的站点上检查完整交互流程。将末尾的 `chrome` 改成 `webkit` 可切换浏览器。可用 `ATLAS_SHOTS` 指定截图输出目录。
+
+## 早期影片制作记录
+
+以下内容记录原版配音、音乐、特效和存档素材的制作过程。旧页入口保存在 `tests/fixtures/` 中供回归测试使用。线上 `interactive.html` 将旧链接转到地球轨迹页。
 
 ## 影片与动作
 

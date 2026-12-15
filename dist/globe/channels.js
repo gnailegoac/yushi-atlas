@@ -30,7 +30,12 @@
     let year, selected, route, request = 0, indexKind = 'war', indexScope = 'huaxia';
     let loading, loadFailed = false, indexFollowsLink = false;
     let linkedNode = enabled.size ? params.get('node') : null;
-    const linkedTrack = params.get('track');
+    let linkedTrack=params.get('track');
+    if(linkedTrack==='zhang-qian-mission'||linkedNode?.startsWith('zhang-qian-')&&enabled.has('event')){
+      linkedTrack='zhang-qian';enabled.delete('event');enabled.add('person')
+    }else if(linkedNode?.startsWith('event-')&&enabled.has('event')&&catalog?.byId.get(linkedNode)?.tracks[0].kind==='person'){
+      enabled.add('person')
+    }
 
     // An occurrence can belong to several biographies and a war. Only the
     // selected track owns its films. The standalone map omits the manifest.
@@ -40,19 +45,36 @@
     }
     function appendFilm(parent,track,detail=false) {
       const film = byTrack.get(track.id);
-      if (!film) return;
-      const nodeId = detail ? selected.id : undefined;
+      if (!film){
+        if(films && track.nodes.length>1){
+          const label=detail?'播放完整轨迹':'看轨迹';
+          const tour=action('','playEpisode',()=>{
+            if(modal.open)modal.close();
+            openExperience(null,films.dataset.player,undefined,'tour',track.id)
+          });
+          tour.append(el('span','',label));tour.dataset.journey=track.id;
+          tour.setAttribute('aria-label','播放'+track.name+'的完整轨迹');parent.append(tour)
+        }
+        return;
+      }
+      const nodeId = detail && !selected.estimated ? selected.id : undefined;
       const play = action('','playEpisode',()=>{
         if (modal.open) modal.close();
-        openExperience(film.id,films.dataset.player,nodeId);
+        openExperience(film.id,films.dataset.player,nodeId,detail && !selected.estimated ? 'node' : 'tour');
       });
       play.dataset.episode=film.id;
-      const format={'zhang-qian':'动画',chibi:'电影',galileo:'CG'}[film.id];
-      play.title='观看《'+film.title+'》 · '+format;
-      play.setAttribute('aria-label',play.title);
-      play.append(el('span','','看'+format));
+      play.title='查看《'+film.title+'》的行动轨迹和关键场景';
+      const label=detail ? (selected.estimated?'播放完整轨迹':'查看此站') : '看轨迹';
+      play.setAttribute('aria-label',label+' · '+film.title);
+      play.append(el('span','',label));
       if (detail) play.append(el('strong','',film.title));
       parent.append(play);
+      if(detail){
+        const choices=el('div','channelActions');
+        choices.append(action('选择场景','',()=>openExperience(film.id,films.dataset.player,undefined,'choose')));
+        if(!selected.estimated)choices.append(action('播放完整轨迹','',()=>openExperience(film.id,films.dataset.player,undefined,'tour')));
+        parent.append(choices);
+      }
     }
 
     function cancelRestore() {
@@ -61,9 +83,23 @@
       updateLink();
     }
 
+    let estimates=[],estimatedYear;
+    function estimatesFor(y){
+      if(!catalog||!enabled.size)return [];
+      if(estimatedYear!==y){
+        estimates=catalog.positionsAt(y);
+        estimatedYear=y;
+      }
+      return estimates.filter(node=>visibleTracks(node).length);
+    }
+    function lookup(id){
+      return catalog?.byId.get(id)||estimatesFor(year).find(node=>node.id===id);
+    }
     function restoreNode() {
       if (!linkedNode) return;
-      const node = catalog.byId.get(linkedNode);
+      const record=catalog.byId.get(linkedNode);
+      if(linkedNode.startsWith('event-')&&record?.tracks[0].kind==='person')enabled.add('person');
+      const node = lookup(linkedNode);
       linkedNode = null;
       if (node && node.year === year && visibleTracks(node).length) {
         openNode(node,chooseRoute(node,catalog.trackById.get(linkedTrack)));
@@ -93,7 +129,7 @@
     }
 
     const visibleTracks = node => node.tracks.filter(track => enabled.has(track.kind));
-    const yearNodes = y => (catalog?.byYear.get(y) || []).filter(node => visibleTracks(node).length);
+    const yearNodes = y => (catalog?.byYear.get(y) || []).filter(node => visibleTracks(node).length).concat(estimatesFor(y));
     function nodeLabel(node) {
       const visible = visibleTracks(node);
       const people = visible.filter(track => track.kind === 'person');
@@ -103,8 +139,8 @@
       const kinds = visibleTracks(node).map(track => track.kind);
       const name = nodeLabel(node);
       const label = labels.get(name)>1 ? name+' · '+node.place : name;
-      return {id:node.id,location:node.location,label,war:kinds.includes('war'),
-        person:kinds.includes('person'),event:kinds.includes('event'),chronicle:node.chronicle,selected:node === selected};
+      return {id:node.id,location:node.location,label,estimated:node.estimated,featured:visibleTracks(node).some(t=>byTrack.has(t.id)),war:kinds.includes('war'),
+        person:kinds.includes('person'),event:kinds.includes('event'),chronicle:node.chronicle,selected:node.id === selected?.id};
     }
     function chooseRoute(node,preferred) {
       const choices = visibleTracks(node);
@@ -144,6 +180,7 @@
       const meta = index ? [nodeDate(node),node.place,track.kind==='war' && node.phase].filter(Boolean).join(' · ') :
         [nodeLabel(node),node.place].filter(value=>value!==node.title).join(' · ');
       row.append(el('span','channelRowMeta',meta),el('strong','',node.title));
+      if (node.estimated) row.append(el('span','positionNote','约略位置'));
       if (node.chronicle) row.classList.add('hasChronicle');
       return row;
     }
@@ -155,7 +192,7 @@
         return;
       }
       content.append(el('p','channelEmpty','本年尚无已收录的'+[...enabled].map(k=>names[k]).join('或')+'节点。'));
-      const years = [...catalog.byYear.keys()].filter(y => yearNodes(y).length).sort((a,b)=>a-b);
+      const years = [...catalog.byYear.keys()].filter(y => catalog.byYear.get(y).some(n=>visibleTracks(n).length)).sort((a,b)=>a-b);
       const near = [years.filter(y => y < year).pop(),years.find(y => y > year)];
       const nav = el('div','channelNearby');
       for (const y of near) if (y !== undefined) {
@@ -174,12 +211,13 @@
       });
       content.append(back);
       const meta = el('div','channelMeta',[nodeDate(node),node.place,route.kind==='war' && node.phase].filter(Boolean).join(' · '));
+      if (node.estimated) meta.append(el('span','positionNote','约略位置'));
       if (node.chronicle) meta.append(el('span','channelGold',node.chronicle.scope || '文明纪事'));
       const heading = el('h3','channelTitle',node.title);
       heading.tabIndex=-1;
       content.append(meta,heading);
       appendFilm(content,route,true);
-      const single = route.kind==='event' && route.nodes.length===1;
+      const single = route.nodes.length===1 && node.tracks.length===1;
       if (!single) drawRoute(node);
       content.append(el('p','channelDetail',node.detail));
       if (node.chronicle?.politySite) {
@@ -210,11 +248,11 @@
         links.append(group);
       }
       content.append(links);
-      const position = route.nodes.indexOf(node);
+      const position = node.estimated ? node.nextIndex : route.nodes.indexOf(node);
       const nav = el('div','channelStep');
       for (const step of [-1,1]) {
-        if (step === 1) nav.append(el('span','',(position+1)+' / '+route.nodes.length));
-        const dest = route.nodes[position+step];
+        if (step === 1) nav.append(el('span','',node.estimated?date(node.year):(position+1)+' / '+route.nodes.length));
+        const dest = route.nodes[position+(node.estimated && step===1 ? 0 : step)];
         const button = action(step < 0 ? '‹ 上一节点' : '下一节点 ›','',()=>openNode(dest,route));
         button.dataset.step = step;
         button.disabled = !dest;
@@ -338,7 +376,7 @@
       get enabled(){ return enabled.size > 0; },
       get selected(){ return selected; },
       represents(event){const node = catalog?.byChronicle.get(event); return !!node && !!visibleTracks(node).length;},
-      pick(marker){const node=catalog?.byId.get(marker.id); if(node)openNode(node,chooseRoute(node,route));},
+      pick(marker){const node=lookup(marker.id); if(node)openNode(node,chooseRoute(node,route));},
       openChronicle(event){const node = catalog?.byChronicle.get(event); if (node && visibleTracks(node).length) {openNode(node,chooseRoute(node,route));return true;} return false;},
       clearSelection, cancelRestore,
       setYear(value){year=value; selected=null; route=null; draw();},

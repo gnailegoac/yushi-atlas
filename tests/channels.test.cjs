@@ -60,17 +60,17 @@ test('every chronicle has a single map node, including independent Huaxia and wo
   }
 });
 
-test('the two Zhang Qian missions reuse all five biography nodes without duplicating markers', () => {
-  const mission = trackById.get('zhang-qian-mission');
+test('the two missions belong to a single Zhang Qian biography', () => {
+  assert.ok(!trackById.has('zhang-qian-mission'));
   const person = trackById.get('zhang-qian');
-  assert.equal(mission.kind,'event');
-  assert.equal(mission.scope,'huaxia');
-  assert.deepEqual(mission.nodes.map(n=>[n.id,n.year]),[
+  assert.equal(person.kind,'person');
+  assert.equal(person.scope,'huaxia');
+  assert.deepEqual(person.nodes.map(n=>[n.id,n.year]),[
     ['zhang-qian-departure',-138],['zhang-qian-yuezhi',-129],['zhang-qian-report',-126],
     ['zhang-qian-wusun-expedition',-119],['zhang-qian-wusun-return',-115],
   ]);
-  for (const node of mission.nodes) {
-    assert.ok(person.nodes.includes(node));
+  for (const node of person.nodes) {
+    assert.deepEqual(node.tracks,[person]);
     assert.equal(byYear.get(node.year).filter(n=>n.title===node.title).length,1);
   }
 });
@@ -80,7 +80,7 @@ const manifest = html.match(/<script id="channelFilms" type="application\/json" 
 const expectedFilms = {
   galileo:['galileo','伽利略的星空'],
   'zhang-qian':['zhang-qian','张骞两使西域'],
-  'zhang-qian-mission':['zhang-qian','张骞两使西域'],
+
   'red-cliffs-campaign':['chibi','赤壁之战'],
 };
 
@@ -96,7 +96,7 @@ test('the map lists three channels and explicitly assigns each film to its suppo
   assert.deepEqual(Object.fromEntries(entries),expectedFilms);
 });
 
-function channelUI(search='',offline=false) {
+function channelUI(search='',offline=false,callbacks={}) {
   const element = tag=>({
     tag,children:[],dataset:{},classList:{add(){},toggle(){}},attributes:{},
     setAttribute(k,v){this.attributes[k]=v;},focus(){},
@@ -122,7 +122,7 @@ function channelUI(search='',offline=false) {
   const channels = window.createAtlasChannels({
     params:new URLSearchParams(search),openExperience:(id,path,node)=>played.push([id,path,node]),
     applyYear(year){channels.setYear(year);return true;},setMarkers(nodes){markers=nodes;},
-    showPanel(){},updateLink(){},focusLocation(){},
+    showPanel(){},updateLink(){},focusLocation(){},...callbacks,
   });
   const openIndex = (kind,scope)=>{
     if (!ids.channelDialog.open) ids.channelsOpen.onclick();
@@ -208,7 +208,7 @@ test('shared nodes use the current route on return and when advancing to 209', (
   ui.channels.setYear(-138);
   const departure=ui.markers.filter(m=>m.id==='zhang-qian-departure');
   assert.equal(departure.length,1);
-  assert.ok(departure[0].person && departure[0].event);
+  assert.ok(departure[0].person && !departure[0].event);
 });
 
 test('offline catalog and detail remain navigable without the player manifest', () => {
@@ -285,4 +285,224 @@ test('the new Huaxia routes share actual occurrences and retain their overseas s
   assert.equal(zhou.nodes[1].area,'europe');
   assert.equal(zhou.nodes[2].chronicle.title,'亚非会议在万隆举行');
   assert.ok(trackById.get('yijing-buddhist-pilgrim').nodes.some(n=>n.area==='southasia'));
+});
+
+const {positionsAt} = atlas.ATLAS_CHANNELS;
+const rowOf = (ui,cls) => ui.ids.channelContent.children.find(e=>e.className===cls);
+function savedLink(ui) {
+  const params = new URLSearchParams();
+  ui.channels.writeParams(params);
+  return Object.fromEntries(params);
+}
+
+test('picking Galileo on the 1605 globe focuses Padua, restores the estimate and offers the full film', () => {
+  const focused=[], played=[];
+  const ui=channelUI('channels=person',false,{
+    focusLocation:node=>focused.push(node),openExperience:(...args)=>played.push(args),
+  });
+  ui.channels.setYear(1605);
+  const markers=ui.markers.filter(m=>m.label==='伽利略');
+  assert.equal(markers.length,1);
+  const [marker]=markers;
+  assert.ok(marker.person && marker.featured && marker.estimated && !marker.selected);
+  assert.deepEqual(marker.location,[11.877,45.407]);
+  assert.ok(!byId.has(marker.id) && !byYear.get(1605).some(n=>n.id===marker.id));
+  ui.channels.pick(marker);
+  const selected=ui.channels.selected;
+  assert.equal(focused[0],selected);
+  assert.deepEqual([selected.id,selected.year,selected.place],[marker.id,1605,'帕多瓦']);
+  assert.deepEqual(selected.location,marker.location);
+  assert.ok(rowOf(ui,'channelMeta').children.some(e=>e.className==='positionNote'));
+  assert.deepEqual(ui.markers.filter(m=>m.selected).map(m=>m.id),[marker.id]);
+  ui.detail().onclick();
+  assert.deepEqual(played, [['galileo',manifest[1],undefined,'tour']]);
+
+  const link=savedLink(ui);
+  assert.deepEqual(link,{channels:'person',node:marker.id,track:'galileo'});
+  const restored=channelUI(new URLSearchParams(link));
+  restored.channels.setYear(1605);
+  restored.channels.restore();
+  assert.equal(restored.channels.selected.id,marker.id);
+  rowOf(restored,'channelStep').children[0].onclick();
+  rowOf(ui,'channelStep').children.at(-1).onclick();
+  assert.equal(restored.channels.selected,byId.get('galileo-padua-chair'));
+  assert.equal(ui.channels.selected,byId.get('galileo-telescope'));
+  assert.deepEqual(ui.channels.selected.location,[12.338,45.434]);
+  ui.channels.pick(marker);
+  assert.equal(ui.channels.selected,byId.get('galileo-telescope'),'an obsolete estimate cannot change the current year');
+});
+
+test('biography markers respect life dates and estimates yield to all recorded stops of the same year', () => {
+  const ui=channelUI('channels=person');
+  assert.equal(atlas.ATLAS_CHANNELS.positionsAt(0).length,0);
+  for(const year of [1563,1564,1574,1581,1585,1616,1642,1643]){
+    ui.channels.setYear(year);
+    const markers=ui.markers.filter(m=>m.label==='伽利略');
+    assert.equal(markers.length,year<1564 || year>1642 ? 0 : 1,String(year));
+    if(!markers.length)continue;
+    ui.channels.pick(markers[0]);
+    assert.equal(ui.channels.selected.year,year);
+    assert.equal(savedLink(ui).track,'galileo');
+    const steps=rowOf(ui,'channelStep').children;
+    assert.equal(!!steps[0].disabled,year===1564);
+    assert.equal(!!steps.at(-1).disabled,year===1642);
+  }
+  for(const id of ['galileo','zhang-qian','matteo-ricci']){
+    const track=trackById.get(id);
+    for(const year of new Set(track.nodes.map(n=>n.year))){
+      assert.ok(!positionsAt(year).some(n=>n.tracks.includes(track)),id+' '+year);
+      ui.channels.setYear(year);
+      for(const n of track.nodes.filter(n=>n.year===year)){
+        assert.equal(ui.markers.filter(m=>m.id===n.id && !m.estimated).length,1,n.id);
+      }
+    }
+  }
+});
+
+test('campaign periods are inclusive, contiguous, geolocated and sourced without duplicating recorded years', () => {
+  const periods=atlas.ATLAS_CAMPAIGN_CONTEXT;
+  for(const [id,from,to] of [
+    ['hundred-years-war',1337,1453],['thirty-years-war',1618,1648],['napoleonic-wars',1803,1815],
+    ['world-war-one',1914,1918],['second-world-war',1939,1945],['chinese-resistance',1931,1945],
+    ['korean-war',1950,1953],['vietnam-war',1955,1975],['taiping-rebellion',1851,1864],
+    ['imjin-war',1592,1598],['dai-viet-mongol-wars',1258,1288],['goryeo-khitan-wars',993,1019],
+    ['taiwan-strait-crises',1954,1979],
+  ]){
+    assert.ok(periods[id]?.length,id);
+    assert.deepEqual([periods[id][0][0],periods[id].at(-1)[1]],[from,to],id);
+  }
+  for(const [id,rows] of Object.entries(periods)){
+    const track=trackById.get(id);
+    assert.equal(track?.kind,'war',id);
+    const estimates=y=>positionsAt(y).filter(n=>n.tracks.includes(track));
+    const first=rows[0][0], last=rows.at(-1)[1];
+    assert.ok(first<=track.nodes[0].year && last>=track.nodes.at(-1).year,id);
+    assert.equal(estimates(first-1).length+estimates(last+1).length,0,id);
+    let start=first;
+    for(const row of rows){
+      const [from,to,place,lon,lat,area,detail,source,url]=row;
+      const label=id+' '+from+'–'+to;
+      assert.equal(row.length,9,label);
+      assert.equal(from,start,label);
+      assert.ok(Number.isInteger(from) && Number.isInteger(to) && from<=to && from*to>0,label);
+      assert.ok(from>=atlas.GLOBE_HISTORY.firstYear && to<=atlas.GLOBE_HISTORY.lastYear,label);
+      assert.ok(place && detail && source && new URL(url).protocol==='https:',label);
+      assert.ok(Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lon)<=180 && Math.abs(lat)<=90,label);
+      assert.ok(atlas.WORLD_NAVIGATION.areas[area] && atlas.WORLD_NAVIGATION.nearArea(area,lon,lat),label);
+      for(let y=from;y<=to;y++){
+        const points=estimates(y);
+        const recorded=track.nodes.some(n=>n.year===y);
+        assert.equal(points.length,recorded?0:1,id+' '+y);
+        if(recorded)continue;
+        const [point]=points;
+        assert.ok(point.estimated && point.detail.includes(detail) && !byId.has(point.id),label);
+        assert.deepEqual([point.year,point.place,point.location,point.area,point.source,point.sourceUrl],
+          [y,place,[lon,lat],area,source,url],label);
+      }
+      start=to+1;
+    }
+  }
+});
+
+test('picking a truce explains the interruption and steps to recorded dates, including a prelude before the first stop', () => {
+  const ui=channelUI('channels=war');
+  for(const [id,year,note,prev,next] of [
+    ['hundred-years-war',1363,/和约/,'crecy','agincourt'],
+    ['hundred-years-war',1400,/休战/,'crecy','agincourt'],
+    ['taiwan-strait-crises',1957,/间歇/,1955,1958],
+    ['taiwan-strait-crises',1965,/对峙/,1958,1979],
+    ['napoleonic-wars',1803,/1803/,null,'austerlitz'],
+    ['american-independence',1779,/不代表/,1777,1781],
+  ]){
+    for(const [step,destination] of [[0,prev],[-1,next]]){
+      ui.channels.setYear(year);
+      const marker=ui.markers.find(m=>m.label===trackById.get(id).name);
+      assert.ok(marker?.war && marker.estimated,id+' '+year);
+      ui.channels.pick(marker);
+      assert.match(rowOf(ui,'channelDetail').textContent,note);
+      assert.equal(savedLink(ui).track,id);
+      const button=rowOf(ui,'channelStep').children.at(step);
+      assert.equal(!!button.disabled,destination===null);
+      if(destination===null)continue;
+      button.onclick();
+      const node=ui.channels.selected;
+      assert.equal(typeof destination==='number'?node.year:node.id,destination);
+      assert.equal(savedLink(ui).track,id);
+      assert.ok(!node.estimated);
+    }
+  }
+});
+
+test('old Zhang Qian event links restore the biography and write a canonical person link', () => {
+  for(const [query,channels] of [['channels=event','person'],['channels=war,event&track=zhang-qian-mission','person,war']]){
+    for(const node of trackById.get('zhang-qian').nodes){
+      const ui=channelUI(query+'&node='+node.id);
+      ui.channels.setYear(node.year);
+      ui.channels.restore();
+      assert.equal(ui.channels.selected,node);
+      assert.deepEqual(savedLink(ui),{channels,track:'zhang-qian',node:node.id});
+      assert.equal(ui.markers.filter(m=>m.id===node.id && m.person && !m.event && m.selected).length,1);
+      ui.detail().onclick();
+      assert.deepEqual(ui.played,[['zhang-qian',manifest[1],node.id]]);
+    }
+  }
+});
+
+test('collective events follow the flood, eruption and uprising across years and distinct same-year stops', () => {
+  const ui=channelUI('channels=event');
+  for(const [id,scope,years] of [
+    ['zhengzhou-yellow-river-breach','huaxia',[1887,1888,1889]],
+    ['tambora-eruption','world',[1815,1816]],['india-uprising','world',[1857,1857,1858]],
+  ]){
+    const track=trackById.get(id);
+    assert.deepEqual([track.kind,track.scope,track.nodes.map(n=>n.year)],['event',scope,years]);
+    ui.channels.setYear(years[0]);
+    const marker=ui.markers.find(m=>m.id===track.nodes[0].id);
+    assert.ok(marker?.event && !marker.person && !marker.war && !marker.estimated,id);
+    ui.channels.pick(marker);
+    for(const [i,node] of track.nodes.entries()){
+      assert.equal(ui.channels.selected,node);
+      assert.equal(savedLink(ui).track,id);
+      assert.ok(ui.markers.some(m=>m.id===node.id && m.selected && m.event && !m.estimated));
+      const steps=rowOf(ui,'channelStep');
+      if(i+1<years.length)steps.children.at(-1).onclick();
+      else assert.ok(steps.children.at(-1).disabled);
+    }
+  }
+});
+
+test('ordinary journeys launch the correct route from the catalog and marker, and stay absent offline', () => {
+  for(const id of ['zheng-he','hundred-years-war','zhengzhou-yellow-river-breach','tambora-eruption','india-uprising']){
+    const {kind,scope,nodes}=trackById.get(id);
+    for(const offline of [false,true]){
+      const played=[];
+      const ui=channelUI('channels='+kind,offline,{openExperience:(...args)=>played.push(args)});
+      ui.channels.setYear(nodes[0].year);
+      const row=ui.openIndex(kind,scope).find(e=>e.children.some(c=>c.dataset.track===id));
+      assert.ok(row,'missing multi-stop directory row for '+id);
+      const indexPlay=row.children.find(e=>e.dataset.journey===id);
+      assert.equal(!!indexPlay,!offline,id);
+      indexPlay?.onclick();
+      if(offline)ui.ids.channelDialog.close();
+      assert.equal(ui.ids.channelDialog.open,false);
+      ui.channels.pick(ui.markers.find(m=>m.id===nodes[0].id));
+      const detailPlay=ui.ids.channelContent.children.find(e=>e.dataset.journey===id);
+      assert.equal(!!detailPlay,!offline,id);
+      detailPlay?.onclick();
+      const tour=[null,manifest[1],undefined,'tour',id];
+      assert.deepEqual(played,offline?[]:[tour,tour],id);
+    }
+  }
+});
+
+test('a single chronicle still opens directly without a spurious full journey', () => {
+  const event=atlas.ATLAS_CIVILIZATION_EVENTS.all.find(e=>e.title==='北非留下早期智人化石');
+  const node=byChronicle.get(event);
+  const ui=channelUI('channels=event');
+  ui.channels.setYear(node.year);
+  const row=ui.openIndex('event','world').find(r=>r.dataset.node===node.id);
+  row.onclick();
+  assert.equal(ui.channels.selected,node);
+  assert.equal(rowOf(ui,'channelStep'),undefined);
+  assert.ok(!ui.ids.channelContent.children.some(e=>e.dataset.journey || e.dataset.episode));
 });

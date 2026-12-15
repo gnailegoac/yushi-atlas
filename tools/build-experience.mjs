@@ -1,39 +1,43 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {readFileSync,writeFileSync,readdirSync,mkdirSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+const root=new URL('../dist/experiences/',import.meta.url);
+const raw=file=>readFileSync(new URL(file,root));
+const read=file=>raw(file).toString('utf8').replaceAll('\r\n','\n');
+const version=file=>file+'?v='+createHash('sha256').update(raw(file)).digest('hex').slice(0,12);
+const data=(file,mime)=>'data:'+mime+';base64,'+raw(file).toString('base64');
+const script=source=>'<script>\n'+source.replace(/<\/script/gi,'<\\/script')+'\n</script>';
+const sets=['./voxel/zhang-qian.js','./voxel/chibi.js','./voxel/galileo.js'];
+const map=['../assets/geo/globe/earth-preview.webp','../assets/geo/globe/earth.webp','../assets/geo/globe/earth-asia.webp','./voxel/italy.webp','./voxel/jingzhou.webp'];
+const sounds=readdirSync(new URL('voxel/audio/',root)).filter(f=>f.endsWith('.mp3')).sort().map(f=>'./voxel/audio/'+f);
+const catalogue=['world-navigation','civilization-events','war-tracks','person-tracks','campaign-context','collective-events','channel-catalog'].map(n=>'../globe/'+n+'.js');
 
-const root = new URL('../dist/experiences/', import.meta.url);
-const read = name => readFileSync(new URL(name, root), 'utf8').replace(/\r\n/g, '\n');
-
-// Keep the film self-contained without putting Three.js or the models in the offline globe.
-export function buildExperience() {
-  const scripts = [];
-  const audio = {};
-  for (const film of ['chibi', 'zhang-qian', 'galileo']) {
-    for (const track of ['voice', 'music']) {
-      const key = film+'-'+track;
-      audio[key] = 'data:audio/mpeg;base64,' + readFileSync(new URL('audio/'+key+'.mp3',root)).toString('base64');
-    }
-  }
-  const html = read('interactive.html')
-    .replace(/<a id="download"[^>]*>.*?<\/a>/, '')
-    .replace(/<link rel="stylesheet" href="([^"]+)">/, (_, href) => {
-      const css = read(href).replace(/url\("([^"]+\.woff2)"\)/g, (_, font) =>
-        'url("data:font/woff2;base64,' + readFileSync(new URL(font,root)).toString('base64') + '")');
-      return '<style>' + css + '</style>';
-    })
-    .replace(/<script defer src="([^"]+)"><\/script>/g, (_, src) => {
-      const bundled = src === './score.js' ? 'window.ATLAS_AUDIO='+JSON.stringify(audio)+';\n' : '';
-      scripts.push('<script>\n' + bundled + read(src).replace(/<\/script/gi,'<\\/script') + '\n</script>');
-      return '';
-    });
-  if (!scripts.length || !html.includes('</body>')) throw Error('Missing film scripts or document body');
-  const licenses = ['three-LICENSE.txt', '../assets/type/OFL.txt'].map(read).join('\n\n');
-  return html.replace('</body>', () => '<!--\n'+licenses+'\n-->\n'+scripts.join('\n')+'\n</body>');
+// The Earth page only requests a 3D set and its 18-second soundtrack on a tap.
+export function buildJourneyPage(outputDir){
+ const files={map:map.map(version)};
+ for(const f of ['./three.min.js',...catalogue,...sets,...sounds])files[f]=version(f);
+ const html=read('index.html').replace(/(src|href)="(\.\.?\/[\w./-]+\.(?:js|css))"/g,
+   (_,attr,file)=>attr+'="'+version(file)+'"').replace('</head>',()=>script('window.JOURNEY_FILES='+JSON.stringify(files)+';')+'\n</head>');
+ const out=join(outputDir,'experiences');mkdirSync(out,{recursive:true});
+ writeFileSync(join(out,'index.html'),html);
+ writeFileSync(join(out,'interactive.html'),read('interactive.html'));
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const output = process.argv[2];
-  if (!output || ['index.html','interactive.html'].some(file=>resolve(output)===fileURLToPath(new URL(file,root)))) throw Error('Specify a separate output HTML file');
-  writeFileSync(output,buildExperience());
-  console.log(resolve(output));
+
+// The downloadable companion keeps the map and all 33 scenes in one file.
+// The separate atlas download remains independent of the audio and 3D engine.
+export function buildExperience(){
+ const files={map:map.map(f=>data(f,'image/webp'))};
+ for(const file of sounds)files[file]=data(file,'audio/mpeg');
+ const css=read('voxel/journey.css').replace('../../assets/type/atlas-serif.woff2',data('../assets/type/atlas-serif.woff2','font/woff2'));
+ const assets=['three-LICENSE.txt','../assets/type/OFL.txt','../assets/geo/globe/earth-attribution.txt'].map(read).join('\n');
+ const scripts=[script('window.JOURNEY_EMBED={back:"https://gnailegoac.github.io/yushi-atlas/"};window.VOXEL_SCENES={};window.JOURNEY_FILES='+JSON.stringify(files)+';'),...['three.min.js',...sets].map(n=>script(read(n)))];
+ const html=read('index.html').replace(/<link rel="stylesheet" href="[^"]+">/,()=>'<style>'+css+'</style>')
+  .replace(/<script defer src="([^"]+)"><\/script>/g,(_,file)=>{scripts.push(script(read(file)));return ''});
+ return html.replace('</body>',()=>scripts.join('\n')+'\n<!--\n'+assets+'\n-->\n</body>');
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const output=process.argv[2];
+ if(!output||['index.html','interactive.html'].some(file=>resolve(output)===fileURLToPath(new URL(file,root))))throw Error('Specify a separate output HTML file');
+ writeFileSync(output,buildExperience());console.log(resolve(output));
 }

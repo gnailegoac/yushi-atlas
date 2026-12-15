@@ -284,6 +284,18 @@ window.ATLAS_WAR_TRACKS = [
         detail: '赤壁之战后，周瑜与曹仁在江陵一带相持。曹仁撤离，孙权一方取得南郡治所，曹操仍掌握襄阳及汉水北部。',
         source: '澳大利亚国立大学 · 张磊夫论江陵的争夺', sourceUrl: 'https://openresearch-repository.anu.edu.au/bitstream/1885/159522/1/EAH01_01.pdf#page=14',
       },
+      {
+        id:'xiang-river-accord',year:215,phase:'划界',place:'益阳一带',area:'china',location:[112.36,28.56],
+        title:'孙刘双方以湘水为界分治荆州',
+        detail:'孙权和刘备两方在益阳一带对峙。双方重新议和，约定以湘水为界划分荆州诸郡。地图标出对峙地区。',
+        source:'《三国志》卷五十四 · 吕蒙传',sourceUrl:'https://zh.wikisource.org/zh-hans/三國志/卷54',
+      },
+      {
+        id:'jiangling-219',year:219,phase:'荆州易手',place:'江陵',area:'china',location:[112.18,30.35],
+        title:'吕蒙进入江陵，孙刘联盟破裂',
+        detail:'关羽北上后，吕蒙率部进入江陵。孙权一方取得关羽所守的荆州地区，赤壁时的联盟走向破裂。',
+        source:'《三国志》卷五十四 · 吕蒙传',sourceUrl:'https://zh.wikisource.org/zh-hans/三國志/卷54',
+      },
     ],
   },
   {

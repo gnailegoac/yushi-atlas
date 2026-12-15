@@ -15,30 +15,19 @@ test('cold links request channel data only for enabled channels or after first u
   buildOnline(dir);
   const html=readFileSync(path.join(dir,'index.html'),'utf8');
   const cinema=readFileSync(path.join(dir,'experiences','index.html'),'utf8');
-  assert.match(cinema,/reels\/theatre\.js\?v=[a-f0-9]+/);
-  assert.equal((cinema.match(/\.mp3\?v=[a-f0-9]{12}/g)||[]).length,8);
-  assert.equal((cinema.match(/-foley\.mp3\?v=[a-f0-9]{12}/g)||[]).length,2);
-  assert.equal((cinema.match(/\.mp4\?v=[a-f0-9]{12}/g)||[]).length,4);
-  assert.match(cinema,/reels\/stage\.js\?v=[a-f0-9]{12}/);
-  assert.doesNotMatch(cinema,/actors\.js|journeys\.js|createFilmFinish|setupJourney|three\.min\.js/);
-  const player=readFileSync(path.join(dir,'experiences','interactive.html'),'utf8');
-  assert.equal((player.match(/\.mp3\?v=[a-f0-9]{12}/g)||[]).length,6);
-  assert.doesNotMatch(html,/\.mp3|ATLAS_AUDIO/);
-  assert.match(player,/src="\.\/score\.js\?v=[a-f0-9]+"/);
-  assert.match(player,/href="\.\/style\.css\?v=[a-f0-9]+"/);
-  const sets=JSON.parse(player.match(/const sets=(\{[^\n]+\});/)[1]);
-  assert.deepEqual(Object.keys(sets).sort(),['chibi','galileo','zhang-qian']);
-  assert.doesNotMatch(player,/<script defer src="\.\/(?:actors|world|planets|ships|player)\.js/);
-  for(const [id,set] of Object.entries(sets)){
-    assert.match(set,/^\.\/[a-z-]+-[a-f0-9]{16}\.js$/);
-    const js=readFileSync(path.join(dir,'experiences',set),'utf8');
-    assert.ok(gzipSync(js).length<95_000,id+' set size');
-    assert.ok(js.includes('window.setupJourney=') && js.includes('window.createFilmFinish='));
-    assert.equal(js.includes('window.createRiverJourney='),id==='chibi');
-    assert.equal(js.includes('window.createSilkJourney='),id==='zhang-qian');
-    assert.equal(js.includes('window.createStarJourney='),id==='galileo');
-    compileFunction(js);
+  assert.match(cinema,/voxel\/journey\.js\?v=[a-f0-9]+/);
+  assert.match(cinema,/globe\/globe\.js\?v=[a-f0-9]+/);
+  assert.equal((cinema.match(/\.mp3\?v=[a-f0-9]{12}/g)||[]).length,33);
+  assert.doesNotMatch(cinema,/reels\/theatre|\.mp4|src="[^"]*three\.min\.js/);
+  assert.doesNotMatch(html,/\.mp3|ATLAS_AUDIO|JOURNEY_FILES/);
+  const files=JSON.parse(cinema.match(/window\.JOURNEY_FILES=(\{[^\n]+\});/)[1]);
+  assert.match(files.map[3],/italy\.webp\?v=[a-f0-9]+/);
+  assert.match(files.map[4],/jingzhou\.webp\?v=[a-f0-9]+/);
+  for(const file of ['three.min','voxel/chibi','voxel/galileo','voxel/zhang-qian']){
+    assert.ok(files['./'+file+'.js'].includes('.js?v='));
   }
+  const player=readFileSync(path.join(dir,'experiences','interactive.html'),'utf8');
+  assert.match(player,/location.replace\(.*location.search/);
   const readAsset=name=>readFileSync(path.join(dir,'boot',name));
   const payload=measurePayload(dir);
   assert.throws(()=>measurePayload(dir,[0]),/Unsupported year/);

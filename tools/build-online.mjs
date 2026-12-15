@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { buildJourneyPage } from './build-experience.mjs';
 import { fileURLToPath } from 'node:url';
 import { buildBoundaryBuckets } from './build-boundary-buckets.mjs';
 import { buildYearWarmupPlan } from './build-year-warmup.mjs';
@@ -11,7 +12,7 @@ const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const read = file => readFileSync(path.join(dist, file), 'utf8').replace(/\r\n/g, '\n');
 const boundaries = new Set(['annual-boundaries', 'qin-boundaries', 'later-boundaries', 'dated-corrections', 'world-boundaries', 'modern-boundaries'].map(n=>'globe/'+n+'.js'));
 const shell = new Set(['globe/world-navigation.js', 'globe/globe.js']);
-const channelFiles = new Set(['globe/war-tracks.js', 'globe/person-tracks.js', 'globe/channel-catalog.js']);
+const channelFiles = new Set(['globe/war-tracks.js', 'globe/person-tracks.js', 'globe/campaign-context.js', 'globe/collective-events.js', 'globe/channel-catalog.js']);
 const modernPlaceFiles = new Set(['globe/modern-facts-data.js','globe/modern-places.js']);
 const hydroFiles = new Set(['assets/geo/globe/hydro.js', 'globe/world-physical.js']);
 const inline = source => source.replace(/<\/script/gi,'<\\/script');
@@ -64,86 +65,7 @@ export function buildOnline(outputDir) {
   html=html.replace(/<script id="atlas-boot">[\s\S]*?<\/script>/,()=>'<script>'+inline(renderer.join('\n;\n'))+'\nwindow.ATLAS_ONLINE.start();</script>');
   writeFileSync(path.join(outputDir,'index.html'),html);
 
-  // Keep film scripts and styles in step when a returning viewer has an
-  // earlier version cached. The atlas itself never requests these resources.
-  const films=path.join(outputDir,'experiences');
-  mkdirSync(films,{recursive:true});
-  const byFilm={
-    'zhang-qian':['actors','architecture','silk-road','zhang-qian','silk-journey'],
-    chibi:['actors','architecture','ships','river','firelight','chibi','river-journey'],
-    galileo:['observatory','planets','studies','galileo','star-journey']
-  };
-  const shared=new Set(['world','stories','sound','journeys','cinema','player']);
-  const ordered=[];
-  const shellHTML=read('experiences/interactive.html').replace(/  <script defer src="\.\/([\w.-]+)\.js"><\/script>\n/g,(tag,name)=>{
-    if (name==='three.min'||name==='score')return tag;
-    if(!shared.has(name) && !Object.values(byFilm).some(parts=>parts.includes(name)))throw Error('Unassigned set script '+name);
-    ordered.push(name);
-    return '';
-  });
-  const scenes={};
-  for (const [id,parts] of Object.entries(byFilm)) {
-    const modules=ordered.filter(name=>shared.has(name)||parts.includes(name));
-    if (modules.length!==shared.size+parts.length)throw Error('Missing set scripts for '+id);
-    const code=modules.map(name=>read('experiences/'+name+'.js')).join('\n;\n');
-    const hash=createHash('sha256').update(code).digest('hex').slice(0,16);
-    const file=id+'-'+hash+'.js';
-    writeFileSync(path.join(films,file),code);
-    scenes[id]='./'+file;
-  }
-  // Preload only the requested set alongside Three.js. Wait for the shared
-  // deferred libraries and the document before initializing the viewer.
-  const bootstrap=`<script>
-    (()=>{
-      const sets=${JSON.stringify(scenes)};
-      const key=new URLSearchParams(location.search).get('event');
-      const src=Object.prototype.hasOwnProperty.call(sets,key)?sets[key]:sets['zhang-qian'];
-      const hint=document.createElement('link');
-      hint.rel='preload';hint.as='script';hint.href=src;
-      document.head.append(hint);
-      document.addEventListener('DOMContentLoaded',()=>{
-        const scene=document.createElement('script');
-        scene.src=src;
-        scene.onerror=()=>{
-          const boot=document.getElementById('boot');
-          boot.querySelector('p').textContent='场景载入中断，请检查网络。';
-          const retry=document.createElement('a');
-          retry.href=location.href;retry.textContent='重新加载';boot.append(retry);
-        };
-        document.head.append(scene);
-      },{once:true});
-    })();
-  </script>`;
-  const player=shellHTML.replace('</head>',bootstrap+'\n</head>').replace(/(src|href)="\.\/([\w.-]+\.(?:js|css))"/g,(_,attr,file)=>{
-    const hash=createHash('sha256').update(read('experiences/'+file)).digest('hex').slice(0,12);
-    return attr+'="./'+file+'?v='+hash+'"';
-  });
-  // A revised recording must not get paired with captions from another cut.
-  const audio={};
-  for (const file of readdirSync(path.join(dist,'experiences/audio'))) {
-    if (!file.endsWith('.mp3')) continue;
-    const bytes=readFileSync(path.join(dist,'experiences/audio',file));
-    const hash=createHash('sha256').update(bytes).digest('hex').slice(0,12);
-    audio[file.slice(0,-4)]='./audio/'+file+'?v='+hash;
-  }
-  const archivalAudio=Object.fromEntries(Object.entries(audio).filter(([key])=>!key.endsWith('-foley')));
-  const media={};
-  for(const file of readdirSync(path.join(dist,'experiences/reels'))){
-    if(file!=='stage.js'&&!/\.(?:webp|mp4)$/.test(file))continue;
-    const bytes=readFileSync(path.join(dist,'experiences/reels',file));
-    const hash=createHash('sha256').update(bytes).digest('hex').slice(0,12);
-    media[file]='./reels/'+file+'?v='+hash;
-  }
-  // Keep the archival interactive version on a separate entry point. Only the
-  // cinema player loads on direct map links. Its effects are imported on demand.
-  const theatre=read('experiences/index.html').replace(/(src|href)="\.\/([\w./-]+\.(?:js|css))"/g,(_,attr,file)=>{
-    const hash=createHash('sha256').update(read('experiences/'+file)).digest('hex').slice(0,12);
-    return attr+'="./'+file+'?v='+hash+'"';
-  });
-  writeFileSync(path.join(films,'index.html'),theatre.replace('</head>',
-    '<script>window.ATLAS_AUDIO='+JSON.stringify(audio)+';window.ATLAS_REELS='+JSON.stringify(media)+'</script>\n</head>'));
-  writeFileSync(path.join(films,'interactive.html'),player.replace('</head>',
-    '<script>window.ATLAS_AUDIO='+JSON.stringify(archivalAudio)+'</script>\n</head>'));
+  buildJourneyPage(outputDir);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {

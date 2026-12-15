@@ -13,8 +13,8 @@ const read=path=>readFileSync(file(path),'utf8');
 const env={window:{}};
 vm.runInNewContext(read('stories.js'),env);
 const films=env.window.atlasEpisodes;
-test('the current theatre loads original sets and keeps the interactive archive separate',()=>{
-  const page=read('index.html'),app=read('reels/theatre.js');
+test('the archived theatre fixture matches its original sets',()=>{
+  const page=readFileSync(new URL('./fixtures/reels-legacy.html',import.meta.url),'utf8'),app=read('reels/theatre.js');
   assert.match(page,/type="module" src=".\/reels\/theatre.js"/);
   assert.doesNotMatch(page,/\.mp4|\.mp3|three.min|actors\.js|ships\.js/);
   const ids=[...page.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);

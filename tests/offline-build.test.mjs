@@ -16,7 +16,7 @@ test('the standalone atlas contains its deployment scripts, textures, font and l
   assert.doesNotMatch(html, /id="channelFilms"|id="episodeList"|<button\b[^>]*data-episode=|\.\/experiences\/|window\.atlasEpisodes/);
   assert.match(html, /<button\b[^>]*data-channel="event"[^>]*aria-label="事件频道"/);
   assert.match(html, /<button\b[^>]*data-index-kind="event"/);
-  assert.match(html, /zhang-qian-mission/);
+  assert.match(html, /zhang-qian-wusun-return/);
   assert.match(html, /red-cliffs-campaign/);
   assert.doesNotMatch(html, /["']\.\/assets\/geo\/globe\/[^"']+\.webp["']/);
   assert.ok(html.includes('data:font/woff2;base64,'));

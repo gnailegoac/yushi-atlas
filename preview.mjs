@@ -27,7 +27,7 @@ const server = createServer(async (request, response) => {
       return;
     }
     const name = path === '/' || path === '/experiences/' ? path + 'index.html' : path;
-    const directory = name === '/index.html' || name.startsWith('/boot/') ? built : root;
+    const directory = name === '/index.html' || name === '/experiences/index.html' || name.startsWith('/boot/') ? built : root;
     const file = resolve(directory, '.' + name);
     if (!file.startsWith(directory + sep) || !(await stat(file)).isFile()) throw new Error('Missing file');
     response.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream' });

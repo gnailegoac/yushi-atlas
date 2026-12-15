@@ -166,12 +166,14 @@ function locateEvent(event){
 }
 const mapTools=$('mapToolsDialog');
 $('mapToolsOpen').onclick=()=>mapTools.showModal();
-function openExperience(id,path,nodeId){
+function openExperience(id,path,nodeId,mode,track){
   // A year or channel change may still be waiting for the share URL debounce.
   if(shareTimer){clearTimeout(shareTimer);saveLink();}
   const url=new URL(path,location.href);
-  url.searchParams.set('event',id);
+  if(track)url.searchParams.set('track',track);
+  else url.searchParams.set('event',id);
   if(nodeId)url.searchParams.set('node',nodeId);
+  if(mode)url.searchParams.set('mode',mode);
   url.searchParams.set('return',location.pathname+location.search+location.hash);
   location.assign(url.href);
 }

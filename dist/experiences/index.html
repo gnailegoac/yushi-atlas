@@ -1,80 +1,104 @@
 <!doctype html>
 <html lang="zh-Hans">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#080c12">
-  <title>舆时 · 历史影厅</title>
+  <meta name="theme-color" content="#071827">
+  <title>舆时 · 历史轨迹</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./reels/theatre.css">
+  <link rel="stylesheet" href="./voxel/journey.css">
+  <script defer src="../globe/globe.js"></script>
+  <script defer src="../assets/geo/globe/hydro.js"></script>
   <script defer src="./stories.js"></script>
-  <script defer src="./score.js"></script>
-  <script type="module" src="./reels/theatre.js"></script>
+  <script defer src="./voxel/routes.js"></script>
+  <script defer src="./voxel/player.js"></script>
+  <script defer src="./voxel/journey.js"></script>
 </head>
-<body data-mode="cover">
-  <svg class="defs" aria-hidden="true"><defs>
-    <symbol id="i-back" viewBox="0 0 24 24"><path d="M4 12h16M11 5l-7 7 7 7"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4a1 1 0 0 1 1.5-.9L21 11a1.1 1.1 0 0 1 0 2L7.5 21A1 1 0 0 1 6 20Z"/></symbol>
-    <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M7 5v14M17 5v14"/></symbol>
-    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></symbol>
-    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-4-2-10 1v14"/></symbol>
-    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
-    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></symbol>
-    <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14M6 5l10 7-10 7z"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
-    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 0q3 3 0 6m3-9q6 6 0 12"/></symbol>
-    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 1 5 5m-5 0 5-5"/></symbol>
-    <symbol id="i-sub" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 11h2m4 0h6M6 15h7m4 0h1"/></symbol>
-  </defs></svg>
-  <main id="house">
-    <div id="poster"></div>
-    <div id="scene" class="watch">
-      <canvas id="film" hidden></canvas>
-      <video id="movie" hidden playsinline preload="none"></video>
+<body>
+<svg class="symbols" aria-hidden="true"><defs>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M2 5q6-2 10 1 4-3 10-1v14q-6-2-10 1-4-3-10-1zm10 1v14"/></symbol>
+  <symbol id="go" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+  <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 16l2-6 6-2-2 6z"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></symbol>
+  <symbol id="volume" viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2Zm14-1q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  <symbol id="silent" viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2Zm14 0 6 6m-6 0 6-6"/></symbol>
+</defs></svg>
+<main id="atlas">
+  <div id="bounds"></div>
+  <canvas tabindex="0" id="earth" aria-label="地球，可拖动旋转和双指缩放"></canvas>
+  <canvas id="hydro" aria-hidden="true"></canvas><canvas id="trail" aria-hidden="true"></canvas>
+  <header class="top">
+    <div class="group">
+      <a class="round" id="back" href="../" aria-label="返回舆时地图" title="返回舆时地图"><svg class="left"><use href="#arrow"/></svg></a>
+      <div><div class="eyebrow" id="series"></div><h1 id="name"></h1></div>
     </div>
-    <div id="shade"></div>
-    <header>
-      <a class="home" id="map" href="../"><svg><use href="#i-back"/></svg>返回地图</a>
-      <button class="watch" id="exit" aria-label="返回片头"><svg><use href="#i-back"/></svg><span id="playingTitle"></span></button>
-      <div class="identity home"><b>舆时</b><i></i>历史影厅</div>
-      <div class="tools">
-        <button id="sources" aria-label="史料与制作"><svg><use href="#i-book"/></svg><span>史料</span></button>
-        <button id="expand" aria-label="进入全屏"><svg><use href="#i-expand"/></svg></button>
+    <nav>
+      <button id="tour" class="chip" aria-label="播放完整轨迹"><svg><use href="#go"/></svg><span>播放轨迹</span></button>
+      <button id="menu" class="chip"><svg><use href="#sliders"/></svg>行程</button>
+      <button id="reference" class="chip" aria-label="查看史料"><svg><use href="#book"/></svg><span>史料</span></button>
+      <button id="full" class="round" aria-label="全屏"><svg><use href="#expand"/></svg></button>
+    </nav>
+  </header>
+  <div class="zoom">
+    <button id="fit" title="查看全程" aria-label="查看全程"><svg><use href="#compass"/></svg></button>
+    <button id="locate" title="回到当前地点" aria-label="回到当前地点"><svg><use href="#pin"/></svg></button>
+    <button id="plus" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+    <button id="minus" aria-label="缩小"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+  </div>
+  <div id="status" role="status" hidden></div>
+  <section id="panel">
+    <div class="narrative">
+      <div class="story" aria-live="polite">
+        <div class="metadata"><b id="when"></b><span id="place"></span><span id="actor"></span></div>
+        <h2 id="heading"></h2><p id="summary"></p>
       </div>
-    </header>
-    <section class="home cover">
-      <div class="copy">
-        <div class="format"><span id="kind"></span><i></i><span id="period"></span></div>
-        <h1></h1>
-        <p id="logline"></p>
-        <div class="start">
-          <button class="primary" id="start"><svg><use href="#i-play"/></svg><span>播放全片</span><time id="duration"></time></button>
-          <button data-chapters><svg><use href="#i-list"/></svg>选章</button>
-        </div>
-        <button id="linked" hidden><svg><use href="#i-play"/></svg><span></span></button>
+      <div class="actions">
+        <button id="launch" class="gold" hidden><svg><use href="#go"/></svg><span id="launchText">播放场景</span> <small>18 秒</small></button>
+        <button id="step"><span id="stepText"></span><svg><use href="#arrow"/></svg></button>
       </div>
-      <nav id="shelf" aria-label="其他影片"></nav>
-    </section>
-    <div class="watch" id="place"></div>
-    <p id="subtitle" class="watch"></p>
-    <footer class="watch">
-      <input type="range" id="seek" value="0" min="0" step=".05" aria-label="播放进度">
-      <div class="row">
-        <button id="play" aria-label="播放"><svg><use href="#i-play"/></svg></button>
-        <button id="next" aria-label="下一章"><svg><use href="#i-next"/></svg></button>
-        <time id="clock"></time>
-        <button id="sub" aria-pressed="true" aria-label="中文字幕"><svg><use href="#i-sub"/></svg></button>
-        <button id="audio" aria-label="静音"><svg><use href="#i-audio"/></svg></button>
-        <button data-chapters><svg><use href="#i-list"/></svg>选章</button>
-      </div>
-    </footer>
-    <section id="end" hidden><small></small><h2></h2><p></p><button id="repeat" class="primary"><svg><use href="#i-play"/></svg>重新播放</button></section>
-    <div id="notice" role="status" hidden></div>
-  </main>
-  <dialog id="sheet" aria-labelledby="sheetTitle">
-    <div class="heading"><h2 id="sheetTitle"></h2><button id="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
-    <div id="body"></div>
-  </dialog>
-  <noscript>请开启 JavaScript 后观看。</noscript>
+    </div>
+    <div class="scrubber">
+      <button class="round" id="previous" title="上一站" aria-label="上一站"><svg class="left"><use href="#arrow"/></svg></button>
+      <div id="stops" role="group" aria-label="按历史顺序选择时间点"></div>
+      <button class="round" id="forward" title="下一站" aria-label="下一站"><svg><use href="#arrow"/></svg></button>
+      <span id="count"></span>
+    </div>
+  </section>
+</main>
+<dialog id="drawer">
+  <div class="dialog-title"><h2 id="drawerTitle"></h2><button id="close" class="round" aria-label="关闭"><svg><use href="#cross"/></svg></button></div>
+  <div id="contents"></div>
+</dialog>
+<section id="viewer" hidden aria-label="体素动画">
+  <div id="screen"></div>
+  <header class="top">
+    <div class="group"><button id="exit" class="round" aria-label="回到轨迹"><svg class="left"><use href="#arrow"/></svg></button>
+      <div><div id="sceneInfo" class="eyebrow"></div><h2 id="sceneTitle"></h2></div></div>
+    <nav><div class="modes"><button id="auto" aria-pressed="true">自动运镜</button><button id="free" aria-pressed="false">自由视角</button></div>
+      <button id="home" class="round" aria-label="重置视角"><svg><use href="#pin"/></svg></button>
+      <button id="clean" class="round" aria-label="隐藏控制栏"><svg viewBox="0 0 24 24"><path d="M2 12s8-12 20 0c-8 9-14 7-20 0ZM3 3l18 18"/></svg></button>
+      <button id="cinemaFull" class="round" aria-label="全屏观看"><svg><use href="#expand"/></svg></button>
+    </nav>
+  </header>
+  <p id="caption" hidden></p>
+  <div id="loading" role="status">正在准备场景…</div>
+  <div id="conclusion" hidden><div class="eyebrow">本幕结束</div><h2 id="endTitle"></h2><div class="group">
+    <button id="replay" class="chip">重播</button><button id="resume" class="gold">回到地球</button>
+  </div></div>
+  <div id="notice" role="status" hidden></div>
+  <div id="controls">
+    <button id="play" class="round" aria-label="播放"><svg><use href="#go"/></svg></button>
+    <span id="time">00:00</span>
+    <input type="range" min="0" max="18" value="0" step="0.01" id="scrub" aria-label="场景时间">
+    <span>00:18</span>
+    <button id="cc" aria-pressed="true" aria-label="字幕">CC</button>
+    <button id="sound" aria-pressed="true" aria-label="声音"><svg><use href="#volume"/></svg></button>
+  </div>
+</section>
 </body>
 </html>

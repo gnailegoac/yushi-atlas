@@ -14,3 +14,10 @@
 授权 https://www.naturalearthdata.com/about/terms-of-use/
 
 地形、水岸和湖盆反映现代自然地理；适合作为各历史图层的共同参照。上色结合了高程、坡向以及 Natural Earth 的气候色彩，局部色值不能单独换算为精确海拔。
+
+历史轨迹的区域地形
+NOAA National Centers for Environmental Information, ETOPO 2022 15 Arc-Second Global Relief Model, ice surface. CC0 1.0.
+https://doi.org/10.25921/fd45-gt74
+海岸与湖泊取自 Natural Earth 1:10m Ocean、Lakes 和欧洲湖泊补充数据，公有领域。
+现代地形用于定位，河道、水岸及水位与历史时期可能不同。
+生成工具 tools/build-italy-relief.py
