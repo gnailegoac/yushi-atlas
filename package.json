@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "start": "node preview.mjs",
-    "build": "node -e \"require('node:fs').cpSync('dist', '_site', {recursive: true})\" && node tools/build-online.mjs _site && node tools/build-offline.mjs _site/offline.html && node tools/build-experience.mjs _site/experiences/offline.html",
+    "build": "node tools/build-site.mjs",
     "test": "node --test"
   }
 }

@@ -1,18 +1,14 @@
 """Generate the global physical layer. Requires Python 3, shapely>=2 and zhconv==1.4.3.
 
 Run python tools/build_world_physical.py [--cache DIRECTORY] to download missing
-Natural Earth and NOAA sources and reproduce world-physical.js and world-elevation.js in dist/globe.
+Natural Earth sources and reproduce world-physical.js in dist/globe.
 """
 import argparse
-import base64
-import csv
 import gzip
 import hashlib
 import json
 import re
-import struct
 import tempfile
-import urllib.parse
 import urllib.request
 from collections import defaultdict
 from pathlib import Path
@@ -22,14 +18,10 @@ from zhconv import convert
 
 ROOT = Path(__file__).resolve().parents[1]
 NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/"
-DEM = "https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo360.csv0?" + urllib.parse.quote(
-    "altitude[0:30:10800][0:30:21570]", safe=":"
-)
 SOURCES = {
     "ne_10m_rivers_lake_centerlines.geojson": "bb854a900ecbd3b408df46d5e16e3e0f974ba55993f9d8b5c26e855273c0905a",
     "ne_10m_lakes.geojson": "2d036f53dedec578001c5c30c2959ee7d4eebc1306900fa4367c49929ec8f2d9",
     "ne_10m_geography_regions_polys.geojson": "b7b26e50ea917d3696aec87f932def2bf5f890f5770e441d59c162c6f4c92a77",
-    "etopo360-30min.csv": "5024c5051bed5177ef62115ae5acfae049281f9f0058a683cdbfb27f71920218",
 }
 
 # IDs already mapped in dist/assets/geo/globe/hydro.js.
@@ -116,7 +108,7 @@ def chinese_name(value, original):
 def source(cache, name):
     path = cache / name
     if not path.exists():
-        url = DEM if name.endswith(".csv") else NE + name
+        url = NE + name
         req = urllib.request.Request(url, headers={"User-Agent":"Yushi-Atlas/1.0", "Accept-Encoding":"gzip"})
         with urllib.request.urlopen(req, timeout=150) as response:
             data = response.read()
@@ -221,14 +213,6 @@ def build(cache):
     water, river_names = rivers(read("rivers_lake_centerlines"))
     basins, lake_names = lakes(read("lakes"))
     land_names = terrain(read("geography_regions_polys"))
-    heights = []
-    with source(cache, "etopo360-30min.csv").open(encoding="ascii") as file:
-        for index, (latitude, longitude, metres) in enumerate(csv.reader(file)):
-            row, column = divmod(index, 720)
-            assert float(latitude) == row/2-90 and float(longitude) == column/2
-            heights.append(int(metres))
-    assert len(heights) == 720*361 and -12000 < min(heights) < 0 < max(heights) < 9000
-    packed = base64.b64encode(struct.pack("<"+"h"*len(heights), *heights)).decode("ascii")
     def compact(record):
         return json.dumps(record, ensure_ascii=False, separators=(",", ":"))
     vectors = """// Modern physical geography. Natural Earth public-domain vectors.
@@ -240,28 +224,9 @@ def build(cache):
   window.GLOBE_TERRAIN.push(...@LABELS@);
 })();
 """
-    elevation = """// Global elevations from NOAA ETOPO1 ice surface, sampled on a 30-minute grid.
-// Reproduce with tools/build_world_physical.py. Prefer the finer East Asia series when present.
-(() => {
-  'use strict';
-  const regional=window.globeElevation;
-  const packed='@HEIGHTS@';
-  let heights;
-  window.globeElevation=(lon,lat)=>{
-    if(!Number.isFinite(lon)||!Number.isFinite(lat)||Math.abs(lat)>90)return null;
-    const east=((lon%360)+360)%360;
-    const local=regional?.(east>180?east-360:east,lat);
-    if(local)return local;
-    if(!heights)heights=new DataView(Uint8Array.from(atob(packed),c=>c.charCodeAt(0)).buffer);
-    const row=Math.round((lat+90)*2),column=Math.round(east*2)%720;
-    return {elevation:heights.getInt16(2*(row*720+column),true),resolutionMinutes:30};
-  };
-})();
-"""
     vectors = vectors.replace("@RIVERS@",compact(water)).replace("@LAKES@",compact(basins))
     vectors = vectors.replace("@LABELS@",compact(river_names+lake_names+land_names))
     (ROOT/"dist/globe/world-physical.js").write_bytes(vectors.encode("utf-8"))
-    (ROOT/"dist/globe/world-elevation.js").write_bytes(elevation.replace("@HEIGHTS@",packed).encode("utf-8"))
     print(len(water), "river features,", len(river_names), "river names,", len(basins), "lakes,", len(land_names), "landforms")
 
 

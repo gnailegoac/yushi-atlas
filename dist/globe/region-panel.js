@@ -59,11 +59,6 @@
     svg.append(path);
     return svg;
   }
-  function sourceLink(label, url) {
-    const a = make('a','',label);
-    a.href = url; a.target = '_blank'; a.rel = 'noopener';
-    return a;
-  }
 
   window.createRegionPanel = ({highlight, enableRegions, locate, locateEvent, channelState}) => {
     const root = document.getElementById('regionPanel');
@@ -118,7 +113,6 @@
         if (event.scope) title.append(make('span','eventScope',event.scope));
         if (event.approximate) title.append(make('span','eventDateKind','约年'));
         article.append(title,make('p','eventDetail',event.detail));
-        if(event.sourceUrl)article.append(sourceLink(event.source||'查阅出处',event.sourceUrl));
         const related = make('div','eventRegions');
         if (event.politySite) {
           const site = event.politySite;
@@ -234,29 +228,6 @@
       }
       if (info.places?.length) fact('著名地点',info.places.join('、'));
       if (facts.childElementCount) details.append(facts);
-      if (info.summary) details.append(make('p','regionSummary',info.summary));
-      const evidence = make('details','regionEvidence');
-      evidence.append(make('summary','','资料依据'));
-      const sources = make('div','sourceNotes');
-      if (info.authorityRows?.some(r=>r.annual)) {
-        sources.append(make('p','','罗马官员按任职年度列名，年内卸任和补任者可在同一张卡片出现。'));
-      }
-      const from = info.boundaryFrom, to = info.boundaryTo;
-      sources.append(make('p','',info.coverageLabel));
-      if (Number.isInteger(from) && Number.isInteger(to)) {
-        sources.append(make('p','','疆域图适用年份　'+yearText(from)+(to === from ? '' : ' 至 '+yearText(to))));
-      }
-      if (selected.scopeNote) sources.append(make('p','',selected.scopeNote));
-      if (selected.chronologySourceUrl) sources.append(sourceLink('年代与归属校核',selected.chronologySourceUrl));
-      if (selected.supplement) sources.append(sourceLink('跨区域疆域补图',selected.supplement.sourceUrl));
-      const links = new Set();
-      const capitalLinks=(info.seats||info.capitalPoints||[]).map(p=>[p.source,p.sourceUrl]);
-      const rulerLinks=[...(info.rulerRows||[]),...(info.authorityRows||[])].map(r=>[r.source,r.sourceUrl]);
-      const eventLinks=relatedEvents.map(e=>[e.source,e.sourceUrl]);
-      for (const [text,url] of [...eventLinks,[info.boundarySource,info.boundarySourceUrl],[selected.world?null:frame.source,frame.sourceUrl],[info.factsSource,info.factsSourceUrl],[info.capitalSource,info.capitalSourceUrl],...capitalLinks,[info.rulerSource,info.rulerSourceUrl],...rulerLinks]) {
-        if (text && url && !links.has(url)) { sources.append(sourceLink(text,url)); links.add(url); }
-      }
-      evidence.append(sources); details.append(evidence);
     }
     function select(region) {
       if (region) channelState().clearSelection();

@@ -9,7 +9,7 @@ const source=readFileSync(join(__dirname,'../dist/globe/globe.js'),'utf8');
 
 // Keep the real projection, scheduling, clipping and collision algorithms.
 // Only the two canvas backends and the browser's event loop are simulated.
-function harness(t,{width=1110,height=840,ratio=1,obstacles=[],framing}={}){
+function harness(t,{width=1110,height=840,ratio=1,obstacles=[],framing,maxZoom}={}){
   const pending=new Map(),mutations=[],labels=[],strokes=[];
   let sequence=0,measurements=0;
   class Path2D{
@@ -55,7 +55,7 @@ function harness(t,{width=1110,height=840,ratio=1,obstacles=[],framing}={}){
     getComputedStyle:el=>({visibility:el.visibility||'visible'}),
   });
   const globe=window.createAtlasGlobe({
-    canvas,overlay,framing,home:[0,0,1],previewTexture:{width:32,height:16},deferTextureUpgrades:true,
+    canvas,overlay,framing,maxZoom,home:[0,0,1],previewTexture:{width:32,height:16},deferTextureUpgrades:true,
   });
   function tick(time=10){
     const jobs=[...pending.values()];pending.clear();
@@ -84,6 +84,58 @@ test('globe stays centered and an off-centre wheel zoom preserves the geographic
     const p=globe.project(at.lon,at.lat);
     assert.ok(p.visible&&Math.hypot(p.x-x,p.y-y)<1e-6,'fixed anchor at '+[lon,lat]);
     assert.ok(globe.getView().zoom>zoom);
+  }
+});
+
+test('60× is shared by direct focus, stacked keys, wheel and controls, but not forced on embeds',t=>{
+  const {globe,canvas,window,tick}=harness(t);
+  assert.equal(window.createAtlasGlobe.maxZoom,60);
+  globe.focus(0,0,100,false);
+  assert.equal(globe.getView().zoom,60);
+  globe.focus(179.8,70,45,false);
+  const point=globe.unproject(742,300);
+  canvas.send('wheel',{clientX:742,clientY:300,deltaY:-1,deltaMode:2});
+  assert.equal(globe.getView().zoom,60);
+  const p=globe.project(point.lon,point.lat);
+  assert.ok(Math.hypot(p.x-742,p.y-300)<1e-6);
+  globe.focus(0,0,1,false);
+  for(let i=0;i<16;i++)canvas.send('keydown',{key:'+'});
+  tick(performance.now()+1000);
+  assert.equal(globe.getView().zoom,60);
+  globe.zoomBy(.5,false);
+  assert.equal(globe.getView().zoom,30);
+  globe.zoomBy(4,false);
+  assert.equal(globe.getView().zoom,60);
+  const custom=harness(t,{maxZoom:65}).globe;
+  custom.focus(0,0,80,false);
+  assert.equal(custom.getView().zoom,65);
+});
+
+test('a translated two-finger gesture keeps its original midpoint even at the cap',t=>{
+  const {globe,canvas}=harness(t);
+  globe.focus(179.9,76,38,false);
+  const touch=(type,pointerId,clientX,clientY)=>canvas.send(type,{pointerId,clientX,clientY});
+  const point=globe.unproject(630,380);
+  touch('pointerdown',1,580,380);touch('pointerdown',2,680,380);
+  touch('pointermove',1,510,330);touch('pointermove',2,820,390);
+  const p=globe.project(point.lon,point.lat);
+  assert.equal(globe.getView().zoom,60);
+  assert.ok(Math.hypot(p.x-665,p.y-360)<1e-6);
+  touch('pointerup',2,820,390);touch('pointerup',1,510,330);
+});
+
+test('both exact poles and subpixel offsets round-trip at maximum zoom',t=>{
+  const {globe,canvas}=harness(t);
+  for(const lat of [-90,-89.9999,89.9999,90]){
+    globe.focus(-170,lat,60,false);
+    assert.equal(globe.getView().lat,lat);
+    for(const [x,y] of [[555,420],[555.0001,420],[120,19],[936,813]]){
+      const ll=globe.unproject(x,y),p=globe.project(ll.lon,ll.lat);
+      assert.ok(Math.hypot(p.x-x,p.y-y)<1e-7);
+    }
+    canvas.send('keydown',{key:'ArrowLeft'});
+    const v=globe.getView();
+    assert.ok(Math.abs(v.lon)<=180 && Math.abs(v.lat)<=90);
   }
 });
 

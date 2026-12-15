@@ -7,13 +7,13 @@ const mimeTypes = {
   '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.woff2': 'font/woff2', '.woff': 'font/woff',
 };
-const licenses = new Map([
-  ['assets/licenses/Pleiades-attribution.txt', 'Pleiades 地名署名与许可'],
-  ['assets/licenses/Jiangshan-GPL-3.0.txt', '江山疆域数据 · GNU GPL 3.0 全文'],
-  ['assets/geo/globe/earth-attribution.txt', '全球与东亚地形署名'],
-  ['assets/geo/water/attribution.txt', '在线地图水系资料与处理说明'],
-  ['assets/type/OFL.txt', '地图字体 · SIL 开放字体许可全文'],
-]);
+export const attributions = [
+  'assets/licenses/Pleiades-attribution.txt',
+  'assets/licenses/Jiangshan-GPL-3.0.txt',
+  'assets/geo/globe/earth-attribution.txt',
+  'assets/geo/water/attribution.txt',
+  'assets/type/OFL.txt',
+];
 const localUrl = /^(?![a-z][a-z\d+.-]*:|\/\/|#)/i;
 const escapeHtml = text => text.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
 
@@ -39,22 +39,15 @@ function inlineStyle(url) {
 function inlineScript(url) {
   const source = readFileSync(fileFor(url), 'utf8');
   // Relative image strings in app code are resolved against index.html by the browser.
-  return source.replace(/(["'])(\.\/assets\/[^"'\s]+\.(?:webp|png|svg|txt))\1/g, (match, quote, resource) => {
-    if (resource.endsWith('.txt')) {
-      const id = resource.slice(2);
-      if (!licenses.has(id)) throw Error('Missing local attribution: ' + resource);
-      return 'URL.createObjectURL(new Blob([document.getElementById(' + JSON.stringify(id) +
-        ').textContent],{type:"text/plain;charset=utf-8"}))';
-    }
+  return source.replace(/(["'])(\.\/assets\/[^"'\s]+\.(?:webp|png|svg))\1/g, (match, quote, resource) => {
     return JSON.stringify(dataUrl(fileFor(resource)));
   }).replace(/<\/script/gi, '<\\/script');
 }
 
 function inlineLicenses() {
-  const texts = [...licenses].map(([file, title]) =>
-    '<details><summary>' + title + '</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="' +
-    file + '">' + escapeHtml(readFileSync(fileFor(file), 'utf8')) + '</pre></details>');
-  return '<details class="sources"><summary>离线版署名与许可</summary>' + texts.join('\n') + '</details>';
+  const texts = attributions.map(file =>
+    '<pre data-source="' + file + '">' + escapeHtml(readFileSync(fileFor(file), 'utf8')) + '</pre>');
+  return '<template id="atlas-attributions">\n' + texts.join('\n') + '\n</template>\n';
 }
 
 export function buildOffline() {
@@ -62,8 +55,6 @@ export function buildOffline() {
   // Online, the bootstrap downloads the inert script tags with network retry handling.
   // Offline, the same tags supply the ordered list of scripts we embed below.
   html = html.replace(/<script\b[^>]*\bid=["']atlas-boot["'][^>]*>[\s\S]*?<\/script>/i, '');
-  html = html.replace(/<p\b[^>]*\bid="offlineDownload"[^>]*>[\s\S]*?<\/p>/i, '');
-  html = html.replace(/<script\b[^>]*\bid="channelFilms"[^>]*>[\s\S]*?<\/script>/i, '');
   html = html.replace(/<link\b[^>]*>/gi, tag => {
     const rel = tag.match(/\brel=["']([^"']+)["']/i)?.[1];
     const href = tag.match(/\bhref=["']([^"']+)["']/i)?.[1];
@@ -78,10 +69,9 @@ export function buildOffline() {
     return '';
   });
   if (!scripts.length || !html.includes('</body>')) throw Error('Atlas script list or document body missing');
-  // A classic inline script ignores defer. Run scripts only after the UI and license texts exist.
-  html = html.replace(/(<dialog\b[^>]*id="aboutDialog"[^>]*>[\s\S]*?)(<\/dialog>)/i,
-    (original, body, close) => body + inlineLicenses() + close);
-  return html.replace('</body>', () => scripts.join('\n') + '\n</body>');
+  // Keep full source notices in the file without adding controls to the map.
+  // Classic inline scripts ignore defer, so only execute them after the UI exists.
+  return html.replace('</body>', () => inlineLicenses() + scripts.join('\n') + '\n</body>');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

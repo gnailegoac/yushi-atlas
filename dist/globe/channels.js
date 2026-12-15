@@ -16,14 +16,13 @@
     element.onclick = handler;
     return element;
   }
-  window.createAtlasChannels = ({params,applyYear,focusLocation,showPanel,refreshPanel,setMarkers,updateLink,openExperience}) => {
+  window.createAtlasChannels = ({params,applyYear,focusLocation,showPanel,refreshPanel,setMarkers,updateLink,openTrip,stopTrip}) => {
     let catalog = window.ATLAS_CHANNELS;
     const enabled = new Set((params.get('channels') || '').split(',').filter(k => Object.hasOwn(names,k)));
     const content = document.getElementById('channelContent');
     const panel = document.getElementById('regionPanel');
     const modal = document.getElementById('channelDialog');
     const indexBody = document.getElementById('channelIndexBody');
-    const films = document.getElementById('channelFilms');
     const toggles = document.querySelectorAll('.channelBar [data-channel]');
     const tabs = document.querySelectorAll('#channelIndexTabs [data-index-kind]');
     const scopeButtons = document.querySelectorAll('#channelIndexScopes [data-index-scope]');
@@ -37,44 +36,27 @@
       enabled.add('person')
     }
 
-    // An occurrence can belong to several biographies and a war. Only the
-    // selected track owns its films. The standalone map omits the manifest.
-    const byTrack = new Map();
-    if (films) for (const film of JSON.parse(films.textContent)) {
-      for (const id of film.tracks) byTrack.set(id,film);
-    }
-    function appendFilm(parent,track,detail=false) {
-      const film = byTrack.get(track.id);
-      if (!film){
-        if((films||window.createAtlasTrip) && track.nodes.length>1){
-          const label=detail?'播放完整轨迹':'看轨迹';
-          const tour=action('','playEpisode',()=>{
-            if(modal.open)modal.close();
-            openExperience(null,films?.dataset.player,undefined,'tour',track.id)
-          });
-          tour.append(el('span','',label));tour.dataset.journey=track.id;
-          tour.setAttribute('aria-label','播放'+track.name+'的完整轨迹');parent.append(tour)
-        }
-        return;
-      }
-      const nodeId = detail && !selected.estimated ? selected.id : undefined;
-      const play = action('','playEpisode',()=>{
+    function appendJourney(parent,track,detail=false) {
+      if (track.nodes.length<2) return;
+      const tour=action('','playJourney',()=>{
         if (modal.open) modal.close();
-        openExperience(film.id,films.dataset.player,nodeId,detail && !selected.estimated ? 'node' : 'tour');
+        openTrip(track.id,{mode:'tour'});
       });
-      play.dataset.episode=film.id;
-      play.title='查看《'+film.title+'》的行动轨迹和关键场景';
-      const label=detail ? (selected.estimated?'播放完整轨迹':'查看此站') : '看轨迹';
-      play.setAttribute('aria-label',label+' · '+film.title);
-      play.append(el('span','',label));
-      if (detail) play.append(el('strong','',film.title));
-      parent.append(play);
-      if(detail){
-        const choices=el('div','channelActions');
-        choices.append(action('选择场景','',()=>openExperience(film.id,films.dataset.player,undefined,'choose')));
-        if(!selected.estimated)choices.append(action('播放完整轨迹','',()=>openExperience(film.id,films.dataset.player,undefined,'tour')));
-        parent.append(choices);
+      tour.dataset.journey=track.id;
+      tour.setAttribute('aria-label','播放'+track.name+'的完整轨迹');
+      tour.append(el('span','',detail?'播放完整轨迹':'看轨迹'));
+      if (!detail) {parent.append(tour);return;}
+      const controls=el('div','channelActions');
+      controls.append(tour);
+      if (!selected.estimated||track.kind==='person') {
+        const node=selected.id;
+        const options={mode:'node',node};
+        if(selected.estimated)options.year=selected.year;
+        const here=action(selected.estimated?'从本年查看':'从此站查看','journeyHere',()=>openTrip(track.id,options));
+        here.dataset.journeyNode=node;
+        controls.append(here);
       }
+      parent.append(controls);
     }
 
     function cancelRestore() {
@@ -139,7 +121,7 @@
       const kinds = visibleTracks(node).map(track => track.kind);
       const name = nodeLabel(node);
       const label = labels.get(name)>1 ? name+' · '+node.place : name;
-      return {id:node.id,location:node.location,label,estimated:node.estimated,featured:visibleTracks(node).some(t=>byTrack.has(t.id)),war:kinds.includes('war'),
+      return {id:node.id,location:node.location,label,estimated:node.estimated,featured:visibleTracks(node).some(t=>Object.hasOwn(window.ATLAS_JOURNEYS,t.id)),war:kinds.includes('war'),
         person:kinds.includes('person'),event:kinds.includes('event'),chronicle:node.chronicle,selected:node.id === selected?.id};
     }
     function chooseRoute(node,preferred) {
@@ -148,6 +130,7 @@
       return choices.includes(preferred) ? preferred : choices.find(t=>t.kind==='person') || choices[0];
     }
     function openNode(node,track) {
+      stopTrip?.();
       const id = ++request;
       // Loading a remote year can be superseded by another node or a dial change.
       const go = ok => {
@@ -179,8 +162,8 @@
       if (index && node === selected && track === route) row.setAttribute('aria-current','true');
       const meta = index ? [nodeDate(node),node.place,track.kind==='war' && node.phase].filter(Boolean).join(' · ') :
         [nodeLabel(node),node.place].filter(value=>value!==node.title).join(' · ');
-      row.append(el('span','channelRowMeta',meta),el('strong','',node.title));
-      if (node.estimated) row.append(el('span','positionNote','约略位置'));
+      row.append(el('span','channelRowMeta',meta),el('strong','',index&&node.annualNote?node.detail:node.title));
+      if (node.estimated&&node.positionNote!=='') row.append(el('span','positionNote',node.positionNote||'约略位置'));
       if (node.chronicle) row.classList.add('hasChronicle');
       return row;
     }
@@ -211,12 +194,12 @@
       });
       content.append(back);
       const meta = el('div','channelMeta',[nodeDate(node),node.place,route.kind==='war' && node.phase].filter(Boolean).join(' · '));
-      if (node.estimated) meta.append(el('span','positionNote','约略位置'));
+      if (node.estimated&&node.positionNote!=='') meta.append(el('span','positionNote',node.positionNote||'约略位置'));
       if (node.chronicle) meta.append(el('span','channelGold',node.chronicle.scope || '文明纪事'));
       const heading = el('h3','channelTitle',node.title);
       heading.tabIndex=-1;
       content.append(meta,heading);
-      appendFilm(content,route,true);
+      appendJourney(content,route,true);
       const single = route.nodes.length===1 && node.tracks.length===1;
       if (!single) drawRoute(node);
       content.append(el('p','channelDetail',node.detail));
@@ -224,15 +207,6 @@
         const site = node.chronicle.politySite;
         content.append(el('p','channelNote',site.name+' · '+site.place));
       }
-      const source = el('details','regionEvidence');
-      source.append(el('summary','','资料依据'));
-      const notes = el('div','sourceNotes');
-      for (const record of [node,node.chronicle?.politySite].filter(Boolean)) {
-        const a = el('a','',record.source);
-        a.href=record.sourceUrl; a.target='_blank'; a.rel='noopener';
-        notes.append(a);
-      }
-      source.append(notes); content.append(source);
     }
     function drawRoute(node) {
       const choices = visibleTracks(node);
@@ -312,13 +286,14 @@
         const range = first.year === last.year ? (track.nodes.every(n=>n.approximate)?'约':'')+date(first.year) : nodeDate(first)+' – '+nodeDate(last);
         const row = el('div','channelRow indexTrack');
         const name = action('','trackName',()=>indexNodes(track));
-        const meta = range+' · '+track.nodes.length+' 个节点';
+        const meta = range+' · '+(kind==='person'&&track.nodes.length>1?
+          catalog.personCalendar(track).byYear.size+' 年':'共 '+track.nodes.length+' 个节点');
         name.dataset.track=track.id;
         name.setAttribute('aria-label',track.name+'，'+meta);
         if (track === route) name.setAttribute('aria-current','true');
         name.append(el('strong','',track.name));
         row.append(name);
-        appendFilm(row,track);
+        appendJourney(row,track);
         row.append(el('span','channelRowMeta',meta));
         indexBody.append(row);
       }
@@ -332,7 +307,23 @@
         indexBody.querySelector('[data-track="'+track.id+'"]').focus();
       });
       indexBody.append(back,el('h3','channelIndexName',track.name));
-      for (const node of track.nodes) indexBody.append(nodeButton(node,track,true));
+      if(track.kind==='person'&&track.nodes.length>1){
+        for(const [position,s] of catalog.personCalendar(track).steps.entries()){
+          const node=catalog.byId.get(s.node);
+          if(node){
+            indexBody.append(nodeButton(node,track,true));
+            continue;
+          }
+          const row=action('','channelRow',()=>{
+            modal.close();
+            openTrip(track.id,{mode:'node',position,year:s.year});
+          });
+          row.dataset.year=String(s.year);
+          row.append(el('span','channelRowMeta',[s.date,s.place,s.positionNote].filter(Boolean).join(' · ')),
+            el('strong',s.interim?'annualSummary':'',s.interim?s.story:s.title));
+          indexBody.append(row);
+        }
+      }else for (const node of track.nodes) indexBody.append(nodeButton(node,track,true));
       indexBody.scrollTop = 0; back.focus({preventScroll:true});
     }
     function bindIndexSwitch(buttons,activate) {
@@ -384,7 +375,16 @@
       pick(marker){const node=lookup(marker.id); if(node)openNode(node,chooseRoute(node,route));},
       openChronicle(event){const node = catalog?.byChronicle.get(event); if (node && visibleTracks(node).length) {openNode(node,chooseRoute(node,route));return true;} return false;},
       clearSelection, cancelRestore,
-      setYear(value){year=value; selected=null; route=null; draw();},
+      setYear(value){
+        const following=route?.kind==='person'&&route.nodes.length>1;
+        const previous=year;
+        year=value;
+        if(following&&value!==previous){
+          selected=yearNodes(value).find(n=>n.tracks.includes(route));
+          if(!selected)route=null;
+        }else if(!following){selected=null;route=null;}
+        draw();
+      },
       restore(){
         if (catalog) restoreNode();
         else if (enabled.size) loadCatalog();

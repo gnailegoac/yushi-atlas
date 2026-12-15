@@ -59,7 +59,12 @@ async function capture(page, root, site, all, folder) {
   await page.goto(url.href, {waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.GLOBE_HISTORY && document.querySelector('#loadState').hidden &&
     !document.querySelector('.rail').inert && window.ATLAS_ONLINE?.globe);
-  await page.click('#focusMap');
+  // Isolate the renderer for comparable, centred crops without a UI mode.
+  await page.addStyleTag({content:`
+    main .masthead,main .timeline,main .rail,main #coordinates,main .scale{visibility:hidden}
+    main #mapFocus{inset:0!important}
+    main .space::after{display:none}
+  `});
   const regional = lon > 75 && lon < 135 && lat > 15 && lat < 55;
   await page.waitForFunction(({regional,lon,lat,zoom,all})=>{
     const v = window.ATLAS_ONLINE.globe.getView();

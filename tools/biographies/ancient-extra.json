@@ -1,0 +1,181 @@
+{
+  "bio-胡夫": {
+    "sources": ["https://egymonuments.gov.eg/historical-periods/old-kingdom/","https://egymonuments.gov.eg/monuments/the-great-pyramid/","https://www.aeraweb.org/wp-content/uploads/2018/05/AG_18_1.pdf#page=20","https://egymonuments.gov.eg/world-heritage/memphis-and-its-necropolis/","https://gizamedia.rc.fas.harvard.edu/images/MFA-images/Giza/GizaImage/full/library/hassan_giza_10.pdf#page=50"],
+    "years": {
+      "-2589": ["按埃及文物部门采用的编年，胡夫约于此时继斯尼夫鲁为王。","孟菲斯（古王国都城）",31.254,29.849,true],
+      "-2567": ["胡夫在位末年，监工梅勒的日志记下从图拉船运石灰岩到吉萨的行程。","吉萨 · 胡夫金字塔",31.134,29.98,true],
+      "-2566": ["胡夫的统治约在此时结束，王位由杰德夫拉继承。","吉萨（胡夫陵墓）",31.134,29.98,true]
+    },
+    "periods": [
+      [-2588,-2579,"胡夫选定吉萨高原为王陵所在地，金字塔工程的确切开工年未定。","吉萨 · 胡夫金字塔",31.134,29.98,true],
+      [-2577,-2568,"胡夫的陵墓工程除金字塔外，还包括祭殿、堤道等配套建筑。","吉萨 · 胡夫金字塔",31.134,29.98,true]
+    ]
+  },
+  "bio-汉谟拉比": {
+    "sources": ["https://ir.vanderbilt.edu/bitstream/handle/1803/3863/King_Hammurabi.pdf#page=4","https://www.louvre.fr/en/the-code-of-hammurabi","https://deepblue.lib.umich.edu/bitstream/handle/2027.42/174442/imladjov_1.pdf#page=37","https://cdli.earth/articles/cdlb/2023-2"],
+    "years": {
+      "-1763": ["按两河流域中年表，汉谟拉比将拉尔萨并入巴比伦王国。","拉尔萨（今森凯雷遗址）",45.854,31.286,true],
+      "-1762": ["迪亚拉河流域的埃什嫩纳失势，巴比伦在当地取得优势。","埃什嫩纳（今阿斯马尔遗址）",44.729,33.485,true],
+      "-1761": ["幼发拉底河中游的马里归入汉谟拉比统治，王宫档案也止于这一时期。","马里（今哈里里遗址）",40.89,34.55,true],
+      "-1760": ["在位第三十三年，巴比伦以一条名为“汉谟拉比带给人民丰饶”的运河纪年。","巴比伦",44.42,32.54,true]
+    },
+    "periods": [
+      [-1759,-1755,"汉谟拉比通过书信向地方官交办沟渠维护和田地分配等事务。","巴比伦",44.42,32.54,true],
+      [-1754,-1751,"统治后期，汉谟拉比的王权已覆盖巴比伦和南方多座苏美尔城市。","巴比伦",44.42,32.54,true]
+    ]
+  },
+  "bio-周平王": {
+    "sources": ["https://www.cssn.cn/wx/wx_zggdwx/202208/t20220802_5442935.shtml","https://www.chnmuseum.cn/portals/0/web/zt/gudai/detail3.html","https://zh.wikisource.org/zh-hans/%E5%8F%B2%E8%A8%98/%E5%8D%B7004","https://si-mian.ecnu.edu.cn/26/60/c19254a206432/page.htm"],
+    "years": {
+      "-771": ["据传世文献，幽王去世前后，申侯等人拥立宜臼为王，纪年另有异说。","西申（地望有争议，取眉县说）",107.75,34.28,true]
+    },
+    "periods": [
+    ]
+  },
+  "bio-居鲁士": {
+    "sources": ["https://www.iranicaonline.org/articles/cyrus-iii/","https://www.metmuseum.org/perspectives/cyrus-and-the-judean-diaspora"],
+    "years": {
+      "-550": ["米底王阿斯提阿格斯失势，居鲁士进入米底都城埃克巴坦那。","埃克巴坦那（今哈马丹）",48.515,34.805,true],
+      "-547": ["巴比伦编年史记载，居鲁士在阿尔贝拉下游一带渡过底格里斯河。"],
+      "-546": ["约在这一时期，吕底亚国都萨第斯易主，居鲁士将其纳入波斯版图。","萨第斯",28.04,38.49,true]
+    },
+    "periods": [
+      [-549,-548,"米底王权瓦解后，居鲁士逐步接收其在伊朗高原各地的属地。"],
+      [-545,-540,"吕底亚易主后，居鲁士把统治范围扩展到伊朗高原以东，具体路线待考。"]
+    ]
+  },
+  "bio-子产": {
+    "sources": ["https://public.zhengzhou.gov.cn/D1102X/4346492.jhtml","https://www.nopss.gov.cn/n1/2021/0224/c435063-32035493.html","https://www.changge.gov.cn/uploadfile/3ac045f8-fddd-4ee5-af33-a539aa875806/20211022110048573007.pdf#page=24","https://ctext.org/chun-qiu-zuo-zhuan/xiang-gong-san-shi-yi-nian/zhs","https://ctext.org/wiki.pl?chapter=2021916&if=gb&remap=gb","https://ctext.org/chun-qiu-zuo-zhuan/zhao-gong-er-shi-nian/zhs","https://ctext.org/chun-qiu-zuo-zhuan/zhao-gong-shi-ba-nian/zh","https://ctext.org/wiki.pl?chapter=124691&if=gb&remap=gb","https://ctext.org/wiki.pl?chapter=66182&if=gb&remap=gb","https://www11.ihp.sinica.edu.tw/storage/w2_file/3530qtTCXFJ.pdf#page=25","https://ctext.org/datawiki.pl?if=en&remap=gb&res=944482"],
+    "years": {
+      "-543": ["子产主持郑国政务，着手划定田界、整顿沟洫。","新郑（郑国都城）",113.72,34.39],
+      "-542": ["有人提议拆毁乡校，子产主张保留，借此听取民众对政事的意见。","新郑（郑国都城）",113.72,34.39],
+      "-541": ["赴晋探问晋侯的病情，与叔向讨论疾病的缘由。","新田（晋国都城）",111.36,35.62],
+      "-538": ["推行按丘征赋的办法，面对非议仍坚持新制。","新郑（郑国都城）",113.72,34.39],
+      "-537": ["子产主持郑国政事，田界和赋役的改革已在推行。","新郑（郑国都城）",113.72,34.39],
+      "-535": ["郑人因伯有的传闻惊恐不安，子产立伯有之子良止为大夫，安定人心。","新郑（郑国都城）",113.72,34.39],
+      "-526": ["韩宣子索求郑商的玉环，子产以与商人有约在先为由拒绝干预。","新郑（郑国都城）",113.72,34.39],
+      "-525": ["子产在郑定公朝掌政，处理都城事务及对外礼聘。","新郑（郑国都城）",113.72,34.39],
+      "-524": ["郑国都城发生火灾，子产分派官员疏散居民、救济受灾人家。","新郑（郑国都城）",113.72,34.39],
+      "-523": ["子产执政晚期，子太叔等人协助处理郑国政务。","新郑（郑国都城）",113.72,34.39],
+      "-522": ["病中嘱咐子太叔如何治理郑国，谈及宽厚与严厉各自的难处。","新郑（郑国都城）",113.72,34.39]
+    },
+    "periods": [
+      [-540,-539,"子产依照田地和乡里的划分整顿赋役，郑国国内对新制反应不一。","新郑（郑国都城）",113.72,34.39],
+      [-534,-531,"刑书公布后，子产继续执政，在晋、楚等大国之间维持郑国的往来。"],
+      [-530,-527,"子产主持国政，遇有诸侯间的交涉，分派熟悉礼仪辞令的大夫应对。"]
+    ]
+  },
+  "bio-克利斯提尼": {
+    "sources": ["https://academic.oup.com/edited-volume/61673/chapter-abstract/548725772","https://academic.oup.com/reference/62365/reference-article-abstract/554636006","https://online.ucpress.edu/ca/article-abstract/19/2/232/25458/Exile-Ostracism-and-the-Athenian-Democracy?redirectedFrom=fulltext"],
+    "years": {
+      "-507": ["雅典人召回一度流亡的克利斯提尼，按地域重组公民的改革得以推行。","雅典",23.723,37.975,true]
+    },
+    "periods": [
+    ]
+  },
+  "bio-孟子": {
+    "sources": ["https://shandong-chorography.org/database/zzmj/section/19/article/3/","https://shandong-chorography.org/database/zzmj/section/19/article/9/"],
+    "years": {
+      "-319": ["据《孟子志》编年，孟子在魏都大梁与梁惠王问答，讨论怎样安民。","大梁",114.33,34.8,true],
+      "-318": ["梁襄王即位前后，孟子离开魏国，前往齐国。","临淄",118.34,36.86,true],
+      "-317": ["据一种编年，孟子在齐国遭母丧，护送母亲灵柩回鲁安葬。","鲁地（今曲阜一带）",116.99,35.6,true],
+      "-314": ["服丧期满回到齐国，燕国的变局使他暂缓离去。","临淄",118.34,36.86,true],
+      "-313": ["齐国占有燕地期间，孟子提醒齐宣王应当听取燕人的意愿。","临淄",118.34,36.86,true],
+      "-312": ["辞去齐国职务，南下到宋国，在那里会见途经的滕国世子。","宋国（今商丘一带）",115.62,34.38,true],
+      "-311": ["从宋国经薛地回到邹国，向邹穆公讲述君主与百姓的相待之道。","邹国（今邹城一带）",116.99,35.36,true],
+      "-310": ["在邹国居住期间，与来访的弟子讨论民生和君主应负的责任。","邹国（今邹城一带）",116.99,35.36,true],
+      "-309": ["据《孟子志》记载，鲁平公打算去见孟子，因臧仓阻拦未能成行。","邹国（今邹城一带）",116.99,35.36,true],
+      "-306": ["在故乡与万章、公孙丑等弟子讲学论辩，相关言论传为《孟子》。","邹国（今邹城一带）",116.99,35.36,true]
+    },
+    "periods": [
+      [-316,-315,"为母亲服丧，暂时离开齐国，关于这段行程的年代有不同说法。"],
+      [-308,-307,"回到邹国后，孟子与弟子讨论诸侯之政和古代圣王的事迹。","邹国（今邹城一带）",116.99,35.36,true]
+    ]
+  },
+  "bio-赵武灵王": {
+    "sources": ["https://zh.wikisource.org/zh-hans/%E5%8F%B2%E8%A8%98/%E5%8D%B7043","https://szhd.cbpt.cnki.net/portal/journal/portal/client/paper/3a60bb1de615206e932f93756a14f724","https://www.hebzx.gov.cn/system/2024/03/22/030281716.shtml","https://sszk.cbpt.cnki.net/portal/journal/portal/client/paper/9171b4197197a8b56f91b1a9707d7ebe"],
+    "years": {
+      "-309": ["出巡九门，登台察看齐国与中山国方向的地势。","九门（今藁城一带）",114.72,38.13],
+      "-308": ["派人从燕国迎接秦国公子稷归国，公子稷后来即秦昭王。","邯郸",114.49,36.59],
+      "-306": ["西行到榆中，接受林胡王赠马，回国后分派使者访问五国。"],
+      "-305": ["中山国愿以四座城邑议和，赵武灵王接受了这一提议。"],
+      "-304": ["与中山议和之后，河北南北往来仍受中山国阻隔。"],
+      "-303": ["赵国与中山再起冲突，两年前的议和未能持久。"],
+      "-302": ["赵武灵王继续经营北方，赵与中山之间的争端尚未平息。"],
+      "-301": ["惠后去世，赵武灵王安排周袑辅导王子何。","邯郸",114.49,36.59],
+      "-300": ["赵国控制的地方向北延伸到燕、代之间，西边及于云中、九原。"],
+      "-299": ["在东宫举行传位典礼，王子何即位为赵惠文王，自己改称主父。","邯郸",114.49,36.59],
+      "-298": ["惠文王即位之初，主父曾以使者身份前往秦国，确切时间未详。","秦都咸阳",108.87,34.42,true],
+      "-297": ["主父巡视新入赵的地区，经代地西行，在西河会见楼烦王。"],
+      "-296": ["中山并入赵国，通往代地的道路贯通，长子章受封为安阳君。","灵寿（中山故都一带）",114.24,38.35],
+      "-295": ["与惠文王同游沙丘，公子章引发宫廷变乱，主父受困后死于沙丘宫。","沙丘宫（广宗一带，具体遗址有争议）",115.14,37.18]
+    },
+    "periods": [
+    ]
+  },
+  "bio-埃拉托色尼": {
+    "sources": ["https://mathshistory.st-andrews.ac.uk/Biographies/Eratosthenes/","https://mathshistory.st-andrews.ac.uk/SH/eratosthenes_sh.pdf#page=3","https://mathshistory.st-andrews.ac.uk/BEA/eratosthenes_bea.pdf#page=1"],
+    "years": {
+      "-246": ["在雅典求学多年后，约于这一时期应托勒密三世之邀赴埃及。","雅典",23.723,37.975,true],
+      "-245": ["来到亚历山大城，受托教导王子，后来又主持王家图书馆。","亚历山大城",29.92,31.2,true]
+    },
+    "periods": [
+      [-244,-241,"在亚历山大城从事教学和研究，尝试用几何方法处理地理问题。","亚历山大城",29.92,31.2,true]
+    ]
+  },
+  "bio-耶稣": {
+    "sources": ["https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/jesus-nazareth","https://www.pure.ed.ac.uk/ws/files/10489469/Dating_the_Death_of_Jesus_Memory_and_the_Religious_Imagination.pdf#page=2","https://bibleinterp.arizona.edu/articles/not368010","https://bibleinterp.arizona.edu/articles/gibson"],
+    "years": {
+      "28": ["据福音书记载，耶稣曾在约旦河接受约翰的洗礼，具体时间与河段待考。","约旦河谷（河段示意）",35.55,31.84,true],
+      "29": ["在加利利传道时，耶稣以迦百农为据点，与门徒走访周围村镇。","迦百农",35.575,32.881,true]
+    },
+    "periods": [
+    ]
+  },
+  "bio-王景": {
+    "sources": ["https://shandong-chorography.org/database/f063/section/32/article/89/","https://shandong-chorography.org/database/f063/section/32/article/13/","https://zh.wikisource.org/zh-hans/%E5%BE%8C%E6%BC%A2%E6%9B%B8_%28%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC%29/%E5%8D%B7106"],
+    "years": {
+      "69": ["在洛阳向汉明帝陈述治水方略，夏天与王吴着手修治黄河和汴渠。","洛阳",112.65,34.73],
+      "71": ["河、汴分流工程完成后，王景因治水有功获得升迁，官至侍御史。"],
+      "72": ["随汉明帝东巡至无盐，因治河有功受任河堤谒者。","无盐（今山东东平东南）",116.52,35.89],
+      "82": ["据《王景传》，建初七年由河堤谒者转任徐州刺史。"],
+      "83": ["出任庐江太守，任内组织民众修复芍陂灌区，推广牛耕。","芍陂（今安徽安丰塘）",116.74,32.4,true]
+    },
+    "periods": [
+      [73,81,"在朝廷任河堤谒者，黄河与汴渠分流后的堤防养护是其职责。"]
+    ]
+  },
+  "bio-安世高": {
+    "sources": ["https://www11.ihp.sinica.edu.tw/storage/w2_file/3225uTdUfhp.pdf#page=38","https://yyzw.blcu.edu.cn/info/1015/2995.htm","https://eprints.soas.ac.uk/23582/1/Shi_4296.pdf#page=27","https://mu.repo.nii.ac.jp/record/2000837/files/Bukkyoken42Y-3.pdf#page=3"],
+    "years": {
+      "170": ["据早期经录，到灵帝建宁年间，安世高的译经生涯已延续二十余年。","洛阳",112.65,34.73,true]
+    },
+    "periods": [
+      [149,153,"到洛阳后学习汉语，尝试为佛典中的印度语言词汇寻找相应的汉语说法。","洛阳",112.65,34.73],
+      [154,159,"在洛阳译介早期佛教的禅修方法，相关译本有《安般守意经》等。","洛阳",112.65,34.73],
+      [160,164,"译经之外还在洛阳向听众讲解佛法，门下逐渐聚集起学习者。","洛阳",112.65,34.73],
+      [165,169,"桓帝末年至灵帝初年，仍从事佛经翻译，所译各经的次序难以确定。","洛阳",112.65,34.73]
+    ]
+  },
+  "bio-托勒密": {
+    "sources": ["https://mathshistory.st-andrews.ac.uk/Biographies/Ptolemy/","https://guides.loc.gov/ptolemaic-atlases","https://classicalliberalarts.com/resources/PTOLEMY_ALMAGEST_ENGLISH.pdf#page=206","https://archive.nyu.edu/bitstream/2451/59916/2/Jones%20preprint%20Precision%20of%20Time%20Observation.pdf#page=6","https://archive.nyu.edu/jspui/bitstream/2451/48027/2/Jones%202005%20Canobic%20Inscription%20SCIAMVS_06_053-097.pdf#page=1","https://assets.press.princeton.edu/chapters/s13256.pdf#page=2","https://www.jhuapl.edu/Content/techdigest/pdf/APL-V16-N02/APL-16-02-Newton.pdf#page=10","https://etheses.durham.ac.uk/id/eprint/990/1/990.pdf#page=74"],
+    "years": {
+      "127": ["《天文学大成》中归于托勒密的最早一条可定年观测记于三月。","亚历山大城",29.91,31.2],
+      "133": ["《天文学大成》记下五月的月食，将它列为推算月球运动的一组依据。","亚历山大城",29.91,31.2],
+      "134": ["《天文学大成》列出十月在亚历山大城观测的月食，与前一次记录相参照。","亚历山大城",29.91,31.2],
+      "135": ["《天文学大成》记下十月月球经过当地子午圈时的高度。","亚历山大城",29.91,31.2],
+      "136": ["《天文学大成》把三月的月食与先前两次合为一组，推算月球运动。","亚历山大城",29.91,31.2],
+      "137": ["研究月球运动时，将历次月食的时刻与几何模型联系起来。","亚历山大城",29.91,31.2],
+      "138": ["《天文学大成》列出十二月月球与行星在天球上相会的记录。","亚历山大城",29.91,31.2],
+      "139": ["托勒密在《天文学大成》中报告这一年秋分的观测时刻。","亚历山大城",29.91,31.2],
+      "140": ["《天文学大成》载有春分时刻，托勒密借此与前人记录比对，推算回归年。","亚历山大城",29.91,31.2],
+      "141": ["二月的记录是《天文学大成》中托勒密自述观测的最晚一条。","亚历山大城",29.91,31.2],
+      "146": ["约在这一年或次年，托勒密在卡诺波斯立碑，刻下天体运动模型的参数。","卡诺波斯（今阿布基尔附近）",30.082,31.303,true]
+    },
+    "periods": [
+      [128,132,"在亚历山大城从事天文研究，把较早的观测资料与当代记录对照。","亚历山大城",29.91,31.2],
+      [142,145,"这一时期整理天体位置和运动周期等数据，建立数学模型。","亚历山大城",29.91,31.2,true],
+      [147,149,"约在这一阶段从事地理研究，探讨如何用经纬度标定城镇、河口和海角。","亚历山大城",29.91,31.2,true]
+    ]
+  }
+}

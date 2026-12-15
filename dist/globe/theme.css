@@ -5,26 +5,21 @@ dialog{width:min(520px,calc(100vw - 30px));max-height:82dvh;overflow:auto;margin
 .dialog-head button:hover{background:var(--button-surface)}
 .identity strong{font:600 24px var(--display-face)}
 input{width:100%;min-width:0;padding:11px 12px}
-#timeForm,#compareForm{display:flex;gap:8px}
-#timeForm button,#compareForm button{padding:6px 17px;white-space:nowrap;border-radius:6px;color:#162330;background:var(--brass)}
+#timeForm{display:flex;gap:8px}
+#timeForm button{padding:6px 17px;white-space:nowrap;border-radius:6px;color:#162330;background:var(--brass)}
 .error{color:#ffbca8}
 .scroll-list{margin-top:12px;max-height:48dvh;overflow:auto;overscroll-behavior:contain}
 .list-row{display:flex;align-items:baseline;width:100%;gap:10px;padding:12px 4px;text-align:left;border-bottom:1px solid var(--fine)}
 .list-row>strong{font-weight:550}.list-row>span,.list-row>small{color:var(--muted);font-size:12px}
 .list-row>small{margin-left:auto;white-space:nowrap}.list-row.chronicle strong{color:var(--accent)}
 .scroll-list p{color:var(--type)}
-.sources{color:var(--type);font-size:13px;line-height:1.8}
-.sources h3{font-size:16px;margin:18px 0 5px;color:var(--ink)}
-.sources p{margin:5px 0}.sources a{color:var(--accent);text-underline-offset:3px}
-.sources a+a::before{content:" · ";display:inline-block;text-decoration:none;margin:0 4px;color:var(--muted)}
 .layers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .layer{display:flex;align-items:center;border:1px solid var(--fine);border-radius:7px;font-size:13px}
 .layer>svg{width:16px;height:16px}
 .terrainHeading{margin-top:24px}.color-key{height:6px;margin:13px 0 6px;border-radius:4px;background:linear-gradient(90deg,#628971,#859567 26%,#b2a176 52%,#aa8d6d 70%,#cabda3 88%,#e3dfce)}
 .key-labels{display:flex;justify-content:space-between;color:var(--type);font-size:12px}
-.water-note{font-size:12px;margin:14px 0 0;color:var(--muted)}
-#comparePresets{margin-top:13px}
-#compareNote{color:var(--type)}#shareUrl{margin-top:9px}
+
+#shareUrl{margin-top:9px}
 .milestoneScope {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px;}
 #timeScope {display:flex;gap:2px;padding:2px;border:1px solid #40546a;border-radius:6px;background:var(--inset-surface);}
 #timeScope button {padding:4px 8px;min-height:29px;border:1px solid transparent;border-radius:4px;font-size:12px;color:var(--muted);}
@@ -51,7 +46,7 @@ input{width:100%;min-width:0;padding:11px 12px}
 .time .timeNav button:not(:disabled):active,.layer:active,#timeForm button:active {
   box-shadow:inset 0 1px 3px #04100a5e;
 }
-button:focus-visible,input:focus-visible,canvas:focus-visible,.regionEvidence summary:focus-visible {
+button:focus-visible,input:focus-visible,canvas:focus-visible {
   outline:2px solid #dfc696;outline-offset:2px;
 }
 #timeOpen.year-dial:focus-visible {outline-color:var(--accent);}
@@ -74,7 +69,7 @@ dialog input::placeholder {color:#abb5a6;}
 #timeForm button {display:flex;align-items:center;gap:5px;border:1px solid #c6b893;border-radius:6px;font-size:13px;}
 #timeForm button svg {width:13px;height:13px;}
 .list-row {border-bottom-color:#53615170;}
-.list-row strong,.sources h3 {color:#e5e6d7;}
+.list-row strong {color:#e5e6d7;}
 .list-row>span,.list-row>small {color:#b1bdaf;}
 .scroll-list,#timeList,dialog {scrollbar-color:#455f7c transparent;scrollbar-width:thin;}
 #timeDialog {width:min(570px,calc(100vw - 28px));max-height:86dvh;}

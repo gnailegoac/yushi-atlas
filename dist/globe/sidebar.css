@@ -15,12 +15,8 @@
 .regionRowName{font:500 15px/1.5 var(--ui);letter-spacing:.07em;overflow-wrap:anywhere}
 .seatName{font-size:12px;color:var(--muted);max-width:6em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .rowArrow{color:#9cacc2;font:18px var(--num);justify-self:end}
-#coverageOpen{display:flex;align-items:center;flex:none;gap:8px;min-height:46px;padding:8px var(--rail-inset);border-top:1px solid var(--fine);color:var(--muted);font-size:12px;text-align:left}
-#coverageOpen:hover{color:var(--accent)}
-#coverageOpen svg{width:15px;height:15px}
-#coverageOpen svg:last-child{margin-left:auto;width:12px}
 .railTools{display:none}
-.regionHint,.regionSummary,.sourceNotes {font-size:12px;line-height:1.75;color:#acbdb7;}
+.regionHint {font-size:12px;line-height:1.75;color:#acbdb7;}
 .regionHint {margin:9px 0;}
 #regionBack,.compactClose {display:grid;place-items:center;width:30px;height:30px;color:#bac9c1;border-radius:50%;}
 #regionBack:hover,.compactClose:hover {background:#2c3d3e;}
@@ -46,7 +42,6 @@
 .regionFacts dt {color:#a6b8b0;}
 .regionFacts dd {margin:0;text-align:right;color:#e0e6dc;font-weight:530;}
 .regionFacts .rulerScope {display:block;margin-top:1px;color:#a6b8b0;font-size:11px;font-weight:400;}
-.regionSummary {margin:9px 0;color:#bdcbc4;}
 .civilizationNotes {
   margin:9px 0 13px;padding:10px 13px 11px;
   border-inline-start:2px solid var(--event-gold,#ffd06a);
@@ -73,16 +68,8 @@
   background:var(--event-gold,#ffd06a);
 }
 .regionRow.eventPolity .regionRowName::before {margin:0 8px 3px 1px;}
-.regionEvidence {font-size:11px;color:#aebfb3;}
-.regionEvidence summary {cursor:pointer;width:fit-content;padding:4px 3px 4px 0;text-underline-offset:3px;}
-.regionEvidence summary:hover {color:#e4d6b5;text-decoration:underline;}
-.sourceNotes {margin-top:4px;font-size:11px;}
-.sourceNotes p {margin:4px 0;}
-.sourceNotes a {display:block;color:#c6d8bb;text-underline-offset:3px;margin:4px 0;}
 
-.regionFacts{font-size:13px;gap:7px 10px}.regionFacts dt,.regionHint,.regionSummary,.sourceNotes,.regionDate,.regionFacts .rulerScope{color:var(--muted)}
-.regionFacts dd,.regionSummary{color:var(--type)}
-.sourceNotes,.regionEvidence{font-size:12px}
-.regionEvidence summary,.sourceNotes a{color:var(--accent)}
+.regionFacts{font-size:13px;gap:7px 10px}.regionFacts dt,.regionHint,.regionDate,.regionFacts .rulerScope{color:var(--muted)}
+.regionFacts dd{color:var(--type)}
 .moreRows{display:block;width:100%;padding:14px 0;color:var(--brass);font-size:13px}
 .regionTitle h3{font-size:clamp(24px,2vw,32px)}

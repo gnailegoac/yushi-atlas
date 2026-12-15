@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { buildOffline } from '../tools/build-offline.mjs';
+import { attributions, buildOffline } from '../tools/build-offline.mjs';
 
 test('the standalone atlas contains its deployment scripts, textures, font and license texts', () => {
   const html = buildOffline();
@@ -11,9 +11,9 @@ test('the standalone atlas contains its deployment scripts, textures, font and l
   assert.equal([...html.matchAll(/<script>/gi)].length, expected);
   assert.doesNotMatch(html, /<script\b[^>]*(?:\bsrc=|atlas-boot|application\/x-atlas-script)/i);
   assert.doesNotMatch(html, /<link\b[^>]*\brel="(?:stylesheet|preload)"/i);
-  assert.match(entry, /<script\b[^>]*id="channelFilms"[^>]*data-player="\.\/experiences\/index\.html"/);
-  // The standalone player has its own download. Keep its source tracks on the offline map.
-  assert.doesNotMatch(html, /id="channelFilms"|id="episodeList"|<button\b[^>]*data-episode=|\.\/experiences\/|window\.atlasEpisodes/);
+  assert.doesNotMatch(html, /channelFilms|aboutDialog|episodeList|tripLaunch|tripChoose|\.\/experiences\/|window\.atlasEpisodes|openAtlasScene|data:(?:audio|video)\//);
+  assert.match(html,/window\.createAtlasTrip\s*=/);
+  assert.match(html,/window\.ATLAS_JOURNEYS\s*=/);
   assert.match(html, /<button\b[^>]*data-channel="event"[^>]*aria-label="事件频道"/);
   assert.match(html, /<button\b[^>]*data-index-kind="event"/);
   assert.match(html, /zhang-qian-wusun-return/);
@@ -27,5 +27,11 @@ test('the standalone atlas contains its deployment scripts, textures, font and l
   }
   assert.ok(html.includes('GNU GENERAL PUBLIC LICENSE') && html.includes('SIL OPEN FONT LICENSE'));
   assert.ok(html.includes('Pleiades: A Gazetteer of Past Places'));
+  const notices=html.match(/<template id="atlas-attributions">([\s\S]*?)<\/template>/)[1];
+  for(const file of attributions){
+    const text=readFileSync(new URL('../dist/'+file,import.meta.url),'utf8');
+    const escaped=text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+    assert.ok(notices.includes('<pre data-source="'+file+'">'+escaped+'</pre>'),file);
+  }
   assert.ok(html.indexOf('id="earth"') < html.indexOf('<script>'));
 });

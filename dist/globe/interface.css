@@ -18,7 +18,7 @@
   --map-right:max(var(--edge),env(safe-area-inset-right,0px));
   --map-left:max(var(--edge),env(safe-area-inset-left,0px));
   --header:calc(var(--map-top) + 62px); --track:calc(var(--map-bottom) + 76px);
-  --west:calc(var(--map-left) + var(--rail)); --east:clamp(32px,5vw,96px);
+  --west:calc(var(--map-left) + var(--rail)); --east:var(--map-right);
 }
 @font-face{font-family:AtlasWord;src:url("../assets/type/atlas-wordmark.woff2") format("woff2");font-display:swap}
 @font-face{font-family:AtlasSerif;src:url("../assets/type/atlas-serif.woff2") format("woff2");font-display:swap;font-weight:200 900}
@@ -50,9 +50,8 @@ main{position:relative;height:100%;min-height:0;overflow:hidden;isolation:isolat
 #hit{position:absolute;min-width:135px;max-width:min(262px,92%);z-index:4;padding:13px 32px 14px 16px;border:1px solid var(--edge-light);border-radius:10px;background:var(--case-surface);color:var(--ink);box-shadow:var(--case-shadow);line-height:1.45}
 #hit button{position:absolute;right:2px;top:2px;display:grid;place-items:center;width:32px;height:32px}
 #hit button svg{width:14px;height:14px}
-#hit small,#hit strong,#hit span,#hit a{display:block}
-#hit small,#hit a{color:var(--accent);font-size:12px}
+#hit small,#hit strong,#hit span{display:block}
+#hit small{color:var(--accent);font-size:12px}
 #hit strong{font:600 22px/1.5 var(--display-face);letter-spacing:.03em;margin:4px 0}
 #hit span{color:var(--type);font-size:12px;line-height:1.7}
-#hit a{margin-top:6px;text-underline-offset:3px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

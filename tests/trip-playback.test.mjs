@@ -14,7 +14,9 @@ function harness(online) {
   function element(key){
     if(!nodes.has(key))nodes.set(key,{
       dataset:{},classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}},
-      getBoundingClientRect(){return {height:230}},setAttribute(){},closest:element,
+      getBoundingClientRect(){return {height:230}},setAttribute(k,v){this[k]=v;},closest:element,
+      children:[],removeAttribute(k){delete this[k]},prepend(el){this.children.unshift(el)},append(...els){this.children.push(...els)},replaceChildren(){this.children=[]},
+      showModal(){this.open=true},close(){this.open=false},scrollIntoView(){},
       querySelector:sel=>element(key+' '+sel),addEventListener(){},focus(){},
     });
     return nodes.get(key);
@@ -22,7 +24,7 @@ function harness(online) {
   const window={ATLAS_CHANNELS:atlas.ATLAS_CHANNELS,ATLAS_JOURNEYS:atlas.ATLAS_JOURNEYS,
     ATLAS_CAMPAIGN_CONTEXT:atlas.ATLAS_CAMPAIGN_CONTEXT,ATLAS_ONLINE:online};
   runInNewContext(read('chronology.js'),{window});
-  const document={getElementById:element,addEventListener(){},hidden:false};
+  const document={getElementById:element,createElement:tag=>element(Symbol.for(tag).toString()+nodes.size),addEventListener(){},hidden:false};
   runInNewContext(source,{window,document,URL,matchMedia:()=>({matches:false}),
     requestAnimationFrame:callback=>{tasks.set(++id,callback);return id},
     cancelAnimationFrame:handle=>tasks.delete(handle),
@@ -34,7 +36,7 @@ function harness(online) {
     enter(){},leave(){},save(){},focus(){},timeline,
     globe:{
       project(x,y){return {x,y,z:1,visible:true}},
-      setTripDetail(){},setTravelLabel(){}
+      setTravelLabel(){}
     }
   });
   function run(limit=8000){
@@ -46,10 +48,11 @@ function harness(online) {
     }
     return tasks.size;
   }
-  return {window,trip,years,stations,run,timeline,element};
+  const selectYear=y=>{year=y;trip.syncYear(y);run();};
+  return {window,trip,years,stations,run,timeline,element,selectYear};
 }
 
-test('every multi-stop channel advances the home calendar without skipping years or automatically entering a scene',()=>{
+test('every multi-stop channel advances the home calendar without skipping years or same-year stops',()=>{
   const h=harness();
   for(const t of atlas.ATLAS_CHANNELS.tracks.filter(t=>t.nodes.length>1)){
     const key=t.id,project=h.window.atlasTripData.projectFor(key);
@@ -92,4 +95,59 @@ test('a failed year retries in place, and a pause during a transfer survives com
   h.timeline.toggle();h.run(14);
   assert.deepEqual(h.years,[1564]);
   h.trip.stop();
+});
+
+test('annual picker jumps, pauses, restores older bookmarks and follows manual years',()=>{
+  const h=harness(),panel=h.element('tripPanel'),entries=h.element('tripEntries');
+  assert.ok(h.trip.open('galileo',{chapter:'venice'}));
+  h.run();
+  assert.equal(h.years.at(-1),1609);
+  assert.match(h.element('tripTitle').textContent,/威尼斯/);
+  const params=new URLSearchParams();
+  h.trip.write(params);
+  assert.equal(params.get('stop'),'7');
+  h.element('tripList').onclick();
+  assert.equal(h.element('tripDialog').open,true);
+  assert.equal(entries.children.filter(el=>el.dataset.year==='1609').length,3);
+  assert.equal(entries.children.filter(el=>el.dataset.year==='1610').length,4);
+  assert.equal(entries.children.filter(el=>el['aria-current']==='step').length,1);
+  const goto=y=>entries.children.find(el=>el.dataset.year===String(y)).onclick();
+  goto(1605);h.run();
+  assert.equal(h.element('tripDialog').open,false);
+  assert.equal(panel.dataset.state,'stopped');
+  assert.equal(h.years.at(-1),1605);
+  assert.match(h.element('tripMeta').textContent,/帕多瓦/);
+  h.trip.write(params);
+  assert.equal(params.has('stop'),false);
+  assert.equal(params.get('journey'),'galileo');
+  h.selectYear(1610);
+  assert.equal(panel.dataset.year,'1610');
+  assert.equal(panel.dataset.state,'stopped');
+  const first=h.element('tripTitle').textContent;
+  h.element('tripNext').onclick();h.run();
+  const second=h.element('tripTitle').textContent;
+  assert.notEqual(first,second);
+  h.selectYear(1610);
+  assert.equal(h.element('tripTitle').textContent,second);
+  h.element('tripPrev').onclick();h.run();
+  assert.equal(h.element('tripTitle').textContent,first);
+  h.selectYear(1643);
+  assert.equal(h.trip.active,false);
+  h.trip.open('galileo',{year:1605});h.run();
+  assert.equal(panel.dataset.year,'1605');
+  h.element('tripGuide').onclick();
+  entries.children[0].onclick();h.run(2);
+  assert.equal(panel.dataset.state,'playing');
+  assert.equal(panel.dataset.year,'1564');
+});
+
+test('BCE and CE advance with no year zero and preserve the person when moving back',()=>{
+  const h=harness();
+  h.trip.open('octavian-augustus',{year:-1});h.run();
+  h.element('tripNext').onclick();h.run();
+  assert.equal(h.years.at(-1),1);
+  h.element('tripPrev').onclick();h.run();
+  assert.equal(h.years.at(-1),-1);
+  assert.ok(h.trip.annual);
+  assert.ok(!h.years.includes(0));
 });

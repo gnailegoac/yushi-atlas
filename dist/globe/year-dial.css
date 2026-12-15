@@ -28,10 +28,10 @@
 #timeOpen .dial-event b,#timeOpen .dial-event span{color:var(--event-gold)}
 .dial-event b::after{content:'';position:absolute;top:12%;width:7px;height:7px;transform:rotate(45deg);background:currentColor}
 .timeNav{display:grid;grid-template-columns:40px 1fr 40px;gap:8px}
-.timeNav button,.cameraTools .toolStack,.timeline #compare{
+.timeNav button{
   border:1px solid #acbfd038;border-radius:8px;background:#829aba12;
   min-height:36px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;
 }
-.timeNav button:hover:not(:disabled),.timeline #compare:hover{border-color:#eac28280;background:#dbb27515}
+.timeNav button:hover:not(:disabled){border-color:#eac28280;background:#dbb27515}
 .timeNav #indexOpen{letter-spacing:.08em;color:var(--accent);border-color:#eac28259;background:#d7ac6415}
 .timeNav svg{width:15px;height:15px}

@@ -8,6 +8,20 @@
   // Only reclassify chronicles whose principal subject is the named person's
   // own work or action. A disaster or social change can mention a person too.
   const subjects=['胡夫','萨尔贡','汉谟拉比','周平王','居鲁士','子产','克利斯提尼','波你尼','孟子','赵武灵王','欧几里得','埃拉托色尼','秦始皇','耶稣','王景','许冲','安世高','托勒密','张角','张仲景','曹丕','刘徽','阿耶波多','贾思勰','陆法言','隋炀帝','文成公主','侯赛因','陆羽','花拉子米','唐武宗','朱温','石敬瑭','赵匡胤','伊本·海赛姆','伊本·西那','元昊','毕昇','完颜阿骨打','斐波那契','宋慈','黄道婆','帕乔利','魏良辅','德川家康','伽利略','纳皮尔','努尔哈赤','哈维','詹纳','莱特兄弟','弗莱明','加加林'];
+  // Match the label to the chronicle's actual pin. A publishing city
+  // describes the location of the work and need not be its author's home.
+  const pinLabels={
+    胡夫:'吉萨',萨尔贡:'美索不达米亚中部',汉谟拉比:'巴比伦',周平王:'洛邑',居鲁士:'巴比伦',
+    子产:'新郑',克利斯提尼:'雅典',波你尼:'犍陀罗一带',孟子:'大梁',赵武灵王:'邯郸',
+    欧几里得:'亚历山大港',埃拉托色尼:'亚历山大港',耶稣:'耶路撒冷',王景:'荥阳一带',
+    许冲:'洛阳',安世高:'洛阳',托勒密:'亚历山大港',张角:'巨鹿一带',张仲景:'南阳一带',
+    曹丕:'邺城一带',刘徽:'齐地一带',阿耶波多:'华氏城一带',贾思勰:'青州一带',陆法言:'大兴城',
+    隋炀帝:'大兴城',文成公主:'逻些（今拉萨）',侯赛因:'卡尔巴拉',陆羽:'湖州',花拉子米:'巴格达',
+    唐武宗:'长安',朱温:'开封',石敬瑭:'太原',赵匡胤:'开封',伊本·海赛姆:'开罗',元昊:'兴庆府',
+    毕昇:'北宋中原地区',完颜阿骨打:'会宁府一带',斐波那契:'比萨',宋慈:'湖南一带',黄道婆:'松江乌泥泾',
+    帕乔利:'威尼斯 · 出版地',魏良辅:'昆山一带',纳皮尔:'爱丁堡',努尔哈赤:'赫图阿拉',
+    哈维:'法兰克福 · 出版地',詹纳:'伯克利（英格兰）',莱特兄弟:'基蒂霍克附近',弗莱明:'伦敦',加加林:'拜科努尔发射场'
+  };
   for(const event of chronicles.values()){
     const name=subjects.find(w=>event.title.startsWith(w)||event.title.startsWith('郑国执政'+w));
     if(!name)continue;
@@ -18,7 +32,22 @@
       track={id:'bio-'+name,name,scope,nodes:[]};people.push(track)
     }
     if(!track.nodes.some(n=>n.chronicleTitle===event.title)){
-      track.nodes.push({id:'event-'+event.title,place:event.politySite?.place||event.regions.join('、')||area.name,chronicleTitle:event.title})
+      track.nodes.push({id:'event-'+event.title,place:event.politySite?.place||pinLabels[name]||event.regions.join('、')||area.name,chronicleTitle:event.title})
+    }
+  }
+  // A previously isolated chronicle can now have independently dated life
+  // events. Add only located, dated records to the occurrence index. The
+  // person calendar handles intervening years, including periods of uncertain location.
+  for(const person of people){
+    if(!person.id.startsWith('bio-'))continue;
+    const original=chronicles.get(person.nodes[0].chronicleTitle);
+    const notes=window.ATLAS_PERSON_YEARS?.[person.id]||{};
+    for(const [year,note] of Object.entries(notes)){
+      if(note.period||!note.location||+year===original.year)continue;
+      const area=window.WORLD_NAVIGATION.nearArea(original.area,...note.location)?original.area:'world';
+      person.nodes.push({id:'year-'+person.id+'-'+year,year:+year,place:note.place,location:note.location,
+        title:person.name+' · '+note.place,detail:note.text,annualNote:true,area,
+        approximate:!!note.approximate,source:person.name+'年表',sourceUrl:note.sourceUrl});
     }
   }
   const groups=[['war',window.ATLAS_WAR_TRACKS],['person',people],['event',events]];
@@ -85,45 +114,100 @@
       [-118,-116,'乌孙 · 伊犁河流域',81.3,43.9,'centralasia']
     ]
   };
+  // The directory, the markers and the journey card use the same chronology.
+  // Build biographies lazily and keep the underlying historical nodes intact.
+  const calendars=new Map();
+  const stamp=y=>(y<0?'前 ':'')+Math.abs(y)+' 年';
+  function personCalendar(track){
+    if(calendars.has(track))return calendars.get(track);
+    const notes=window.ATLAS_PERSON_YEARS?.[track.id]||{};
+    const anchors=window.ATLAS_JOURNEYS?.[track.id]?.steps||track.nodes.map(n=>({
+      year:n.year,date:(n.approximate?'约 ':'')+stamp(n.year),approximate:!!n.approximate,
+      title:n.title,place:n.place,point:n.location,area:n.area,story:n.detail,node:n.id,actor:track.name,brief:n.annualNote
+    }));
+    const steps=[],byYear=new Map();
+    let cursor=0;
+    const areaFor=(point,region)=>region&&window.WORLD_NAVIGATION.nearArea(region,...point)?region:'world';
+    function add(step){
+      const prev=steps.at(-1);
+      const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+      const upcoming=anchors[cursor];
+      const path=step.path||(upcoming&&same(upcoming.point,step.point)?upcoming.path:null)||[];
+      // Only the original legs carry waypoints. After an intervening annual
+      // estimate, start at the point actually shown, never back at the depot.
+      if(!prev||same(prev.point,step.point))step.path=[];
+      else if(!path.length||!same(path[0],prev.point))step.path=[prev.point,step.point];
+      else step.path=path;
+      steps.push(step);
+    }
+    for(let y=anchors[0].year;y<=anchors.at(-1).year;y++){
+      if(!y)continue;
+      byYear.set(y,steps.length);
+      if(anchors[cursor].year===y){
+        while(anchors[cursor]?.year===y){
+          const s=anchors[cursor++];
+          const area=s.area||byId.get(s.node)?.area||steps.at(-1)?.area;
+          add({...s,anchor:cursor,area:areaFor(s.point,area)});
+        }
+        continue;
+      }
+      const prev=steps.at(-1),before=anchors[cursor-1],after=anchors[cursor];
+      const note=notes[y],known=movements[track.id]?.find(([a,b])=>a<=y&&y<=b);
+      const point=note?.location||known?.slice(3,5)||prev.point;
+      const place=note?.place||known?.[2]||prev.place;
+      const period=note?.period;
+      const approximate=!!note?.approximate;
+      const inherited=!note?.location&&!known;
+      let title,story;
+      if(note?.text){
+        title=period?stamp(period[0])+'至'+stamp(period[1])+' · 阶段概况':track.name+' · '+place;
+        story=note.text;
+      }else{
+        title=stamp(before.year)+'至'+stamp(after.year)+' · 阶段概况';
+        story=before.date+'，'+before.title+'。'+after.date+'，'+after.title+'。本年未收录单独记事。';
+      }
+      add({year:y,date:(approximate?'约 ':'')+stamp(y),approximate,title,story,point,place,
+        area:areaFor(point,known?.[5]||prev.area),actor:track.name,interim:true,
+        positionNote:inherited?'沿用前一地点':period||approximate||!note?'约略位置':'',
+        phase:!!period||!note,node:'position-'+track.id+'-'+y});
+    }
+    const calendar={steps,byYear};
+    calendars.set(track,calendar);
+    return calendar;
+  }
   function positionsAt(year){
     const positions=[];
     if(!Number.isInteger(year)||year===0)return positions;
     for(const track of sequences){
       if(track.nodes.some(n=>n.year===year))continue;
-      const known=(movements[track.id]||window.ATLAS_CAMPAIGN_CONTEXT?.[track.id])?.find(([from,to])=>year>=from&&year<=to);
       const next=track.nodes.findIndex(n=>n.year>year);
+      const id='position-'+track.id+'-'+year;
+      if(track.kind==='person'){
+        if(next<=0)continue;
+        const calendar=personCalendar(track);
+        const s=calendar.steps[calendar.byYear.get(year)];
+        positions.push({id,tracks:[track],year,estimated:true,approximate:s.approximate,
+          title:track.name+' · '+s.place,place:s.place,area:s.area,location:s.point,nextIndex:next,
+          positionNote:s.positionNote??'约略位置',detail:(s.phase?s.title+'。':'')+s.story});
+        continue;
+      }
+      const known=window.ATLAS_CAMPAIGN_CONTEXT?.[track.id]?.find(([from,to])=>year>=from&&year<=to);
       if(!known&&next<=0)continue;
       const base=track.nodes[next===0?0:next<0?track.nodes.length-1:next-1];
       const place=known?.[2]||base.place;
-      const point={id:'position-'+track.id+'-'+year,tracks:[track],year,estimated:true,
-        title:track.name+' · '+place,place,area:known?known[5]||'europe':base.area,
-        location:known?known.slice(3,5):base.location,source:base.source,sourceUrl:base.sourceUrl,
-        nextIndex:next<0?track.nodes.length:next,
-        detail:known?'根据生平阶段标示大致活动区域，不代表当年的确切行踪。':
-          '本年没有单独的行程记载，暂沿用上一个收录地点「'+base.place+'」。实际行踪可能不同。'};
+      const point={id,tracks:[track],year,estimated:true,title:track.name+' · '+place,
+        place,area:known?known[5]:base.area,location:known?known.slice(3,5):base.location,
+        nextIndex:next<0?track.nodes.length:next};
       if(track.kind==='war'){
-        point.phase='战事间期';
-        point.detail='地图沿用上一节点的战区，表示战争的历史跨度，不代表该年此处发生战斗。';
-        if(known){
-          point.phase='阶段概况';point.detail=known[6];point.source=known[7];point.sourceUrl=known[8]
-        }
-      }
-      if(track.kind==='event')point.detail='该事件跨越多个年份。位置取自上一条记录。';
-      if(track.kind!=='person'){
-        const fmt=n=>(n.year<0?'前':'')+Math.abs(n.year)+'年，'+n.title;
-        if(next>0)point.detail+=' 上一节点为'+fmt(track.nodes[next-1])+'。';
-        if(next>=0)point.detail+=' 下一节点为'+fmt(track.nodes[next])+'。'
-      }
-      if(track.id==='galileo'){
-        point.source='莱斯大学 · 伽利略生平年表';point.sourceUrl='https://galileo.library.rice.edu/chron/galileo.html';
-        if(year>=1592&&year<1610)point.detail='伽利略于 1592 年到帕多瓦任教，1610 年离开。这里标出他的主要工作地点，并非逐日行踪。';
-      }
-      if(track.id==='zhang-qian'){
-        point.source='中国科学院 · 张骞两使西域';point.sourceUrl='https://igsnrr.cas.cn/cbkx/kpyd/dlxj/202009/t20200910_5692662.html';
-      }
+        point.phase=known?'阶段概况':'战事间期';
+        point.detail=known?known[6]:'地图沿用上一节点的战区，表示战争的历史跨度，不代表该年此处发生战斗。';
+      }else point.detail='该事件跨越多个年份。位置取自上一条记录。';
+      const fmt=n=>(n.year<0?'前':'')+Math.abs(n.year)+'年，'+n.title;
+      if(next>0)point.detail+=' 上一节点为'+fmt(track.nodes[next-1])+'。';
+      if(next>=0)point.detail+=' 下一节点为'+fmt(track.nodes[next])+'。';
       positions.push(point);
     }
     return positions;
   }
-  window.ATLAS_CHANNELS = {tracks,byId,byYear,byChronicle,trackById,positionsAt};
+  window.ATLAS_CHANNELS = {tracks,byId,byYear,byChronicle,trackById,positionsAt,personCalendar};
 })();

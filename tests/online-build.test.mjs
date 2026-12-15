@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { compileFunction, runInNewContext } from 'node:vm';
 import { gzipSync } from 'node:zlib';
 import { buildOnline } from '../tools/build-online.mjs';
+import { mapAssets } from '../tools/build-site.mjs';
 import { measurePayload } from '../tools/measure-payload.mjs';
 import stateTools from '../tools/atlas-year-states.cjs';
 
@@ -14,12 +15,17 @@ test('cold links request channel data only for enabled channels or after first u
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   buildOnline(dir);
   const html=readFileSync(path.join(dir,'index.html'),'utf8');
-  const cinema=readFileSync(path.join(dir,'experiences','index.html'),'utf8');
-  assert.match(cinema,/location\.replace\(home.href\)/);
-  assert.doesNotMatch(cinema,/<canvas|src=|stylesheet|\.mp3/);
-  const redirect=cinema.match(/<script id="journey-redirect">([\s\S]*?)<\/script>/)[1];
+  const legacy=path.join(dir,'experiences');
+  const names=['index.html','interactive.html','offline.html'];
+  assert.deepEqual(readdirSync(legacy).sort(),names);
+  const page=readFileSync(path.join(legacy,'index.html'),'utf8');
+  for(const name of names)assert.equal(readFileSync(path.join(legacy,name),'utf8'),page);
+  assert.doesNotMatch(page,/<canvas|src=|stylesheet|\.mp3/);
+  const redirect=page.match(/<script id="journey-redirect">([\s\S]*?)<\/script>/)[1];
   for(const [request,expected] of [
     ['?event=zhang-qian&mode=tour',{journey:'zhang-qian',mode:'tour'}],
+    ['offline.html#galileo',{journey:'galileo'}],
+    ['interactive.html?event=chibi&chapter=meeting',{journey:'chibi',chapter:'meeting'}],
     ['?track=hundred-years-war&mode=tour',{journey:'hundred-years-war',mode:'tour',track:'hundred-years-war'}],
     ['?event=galileo&node=galileo-trial&return=%2Ftest%2F%3Fyear%3D1605',{journey:'galileo',journeyNode:'galileo-trial',year:'1605'}],
     ['?event=chibi&return=https://other.test/test/?year=1999',{journey:'chibi'}]
@@ -30,15 +36,18 @@ test('cold links request channel data only for enabled channels or after first u
     assert.deepEqual(Object.fromEntries(dest.searchParams),expected);
   }
   assert.doesNotMatch(html,/\.mp3|ATLAS_AUDIO|JOURNEY_FILES|ATLAS_SCENE_FILES/);
-  const player=readFileSync(path.join(dir,'experiences','interactive.html'),'utf8');
-  assert.match(player,/location.replace\(.*location.search/);
+  const publicFiles=mapAssets();
+  for (const file of ['globe/orbit.svg','assets/type/atlas-wordmark.woff2','assets/type/atlas-serif.woff2',
+    'assets/geo/water/index.json','assets/geo/relief/1/0-0.webp','assets/geo/relief/2/0-0.webp']) {
+    assert.ok(publicFiles.has(file),file);
+  }
+  for(const file of publicFiles.keys())assert.match(file,/^(globe|assets)\/.+\.(?:webp|json|avif|svg|woff2|txt)$/);
   const readAsset=name=>readFileSync(path.join(dir,'boot',name));
   const payload=measurePayload(dir);
   assert.throws(()=>measurePayload(dir,[0]),/Unsupported year/);
   assert.match(html,/id="terrainPreview"[^>]+src="data:image\/webp;base64,/);
   assert.match(html,/window\.createAtlasGlobe=createAtlasGlobe/);
-  assert.match(html,/id="channelFilms"[^>]*data-player="\.\/experiences\/index\.html"/);
-  assert.doesNotMatch(html,/id="episodeList"|<button\b[^>]*data-episode=/);
+  assert.doesNotMatch(html,/channelFilms|aboutDialog|tripLaunch|tripChoose|id="episodeList"|<button\b[^>]*data-episode=/);
   assert.match(html,/data-channel="event"/);
   assert.doesNotMatch(html,/(?:src=|href=|url\()["']?[^"'()\s]*experiences\/|window\.atlasEpisodes/);
   const head=html.match(/<script>(window\.ATLAS_ASSETS=[\s\S]*?)<\/script>/)[1];
@@ -132,11 +141,8 @@ test('cold links request channel data only for enabled channels or after first u
   assert.doesNotMatch(app,/window\.atlasEpisodes|\.\/experiences\/|location\.assign\(/);
   const channels=readAsset(normal.window.ATLAS_ASSETS.channels).toString();
   assert.match(channels,/window\.createAtlasTrip=/);
-  const media=JSON.parse(channels.match(/window\.ATLAS_SCENE_FILES=(\{[^\n]+\});/)[1]);
-  assert.equal(Object.keys(media).filter(f=>f.endsWith('.mp3')).length,33);
-  for(const file of ['three.min.js','stories.js','voxel/player.js','voxel/chibi.js','voxel/galileo.js','voxel/zhang-qian.js','voxel/italy.webp','voxel/jingzhou.webp']){
-    assert.match(media['./experiences/'+file],/\?v=[a-f0-9]{12}$/);
-  }
+  assert.match(channels,/window\.ATLAS_JOURNEYS\s*=/);
+  assert.doesNotMatch(channels,/ATLAS_SCENE_FILES|openAtlasScene|channelFilms|\.\/experiences\/|\.mp[34]|\.webm|VOXEL_SCENES/);
   assert.ok(open('?journey=galileo&mode=tour').requests.includes(normal.window.ATLAS_ASSETS.channels));
   for (const [year,kinds] of [[208,'war'],[250,'person'],[-138,'event'],[209,'war,person'],[250,'war,person,event'],[250,'other']]) {
     const base=open('?year='+year).requests;

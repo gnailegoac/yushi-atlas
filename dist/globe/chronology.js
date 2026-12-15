@@ -19,7 +19,7 @@
     return {left,span,major};
   }
   window.atlasDates={index,year,windowFor,parseYear};
-  window.createAtlasTimeline=({min,max,events,current,choose,preview,setDial,goView,stopDial,compareRecords,atYear,updateLink})=>{
+  window.createAtlasTimeline=({min,max,events,current,choose,preview,setDial,stopDial})=>{
     const $=id=>document.getElementById(id);
     const ruler=$('ruler'),ticks=$('ticks'),tip=$('dateTip'),cursor=$('cursorYear');
     const interval=$('interval'),play=$('playYears');
@@ -29,7 +29,7 @@
       dates.get(item.year).add((item.approximate?'约 · ':'')+item.title);
     }
     const years=[...dates.keys()].sort((a,b)=>a-b);
-    let tripAction,y,scale,drag,compared,timer,playing=false,session=0,customStep=false;
+    let tripAction,y,scale,drag,timer,playing=false,session=0,customStep=false;
     ruler.setAttribute('aria-valuemin',min);ruler.setAttribute('aria-valuemax',max);
     function draw(){
       if(!y||!ticks.clientWidth)return;
@@ -183,57 +183,7 @@
         if(y===max&&!playing)playState(false);
         else if(!playing&&play.title==='已到最后一年')playState(false);
       }
-      if(compared){
-        for(const [i,el] of [$('dateA'),$('dateB')].entries())el.setAttribute('aria-pressed',String(compared[i]===y));
-      }
     }
-    const dialog=$('compareDialog');
-    function compare(a,b){
-      compared=[a,b];
-      if(dialog.open)dialog.close();
-      updateLink();
-      $('comparison').hidden=false;
-      for(const [i,el] of [$('dateA'),$('dateB')].entries()){
-        el.textContent=stamp(compared[i]);
-        el.onclick=()=>choose(compared[i]);
-      }
-      setYear(current());
-    }
-    $('compare').onclick=()=>{
-      $('compareNote').textContent='固定当前视角，在'+stamp(current())+'与另一个年份之间切换，或选择一组历史转折。';
-      $('compareError').hidden=true;
-      $('compareInput').value='';dialog.showModal();$('compareInput').focus();
-    };
-    $('compareForm').onsubmit=e=>{
-      e.preventDefault();
-      const other=parseYear($('compareInput').value,min,max);
-      if(!other||other===current()){
-        $('compareError').textContent='请另选公元前 170 万年至公元 2000 年之间的年份，纪年没有零年。';
-        $('compareError').hidden=false;return;
-      }
-      compare(current(),other);choose(other);
-    };
-    for(const [a,b,view,label] of [[262,263,'china','魏灭蜀汉'],[1126,1127,'china','宋金形势'],[1420,1421,'china','明朝迁都'],[1989,1990,'europe','德国统一'],[1990,1991,'europe','苏联解体']]){
-      const row=document.createElement('button');
-      row.className='list-row';row.textContent=label;
-      const dates=document.createElement('small');dates.textContent=a+' ↔ '+b;row.append(dates);
-      row.onclick=async()=>{compare(a,b);if(await choose(a))goView(view);};
-      $('comparePresets').append(row);
-    }
-    $('diffOpen').onclick=async()=>{
-      if(!compared)return;
-      const active=compared,dates=[...compared].sort((a,b)=>a-b);
-      $('diffBody').textContent='正在核对两年的地图资料…';
-      $('diffDialog').showModal();
-      try{
-        const online=window.ATLAS_ONLINE;
-        if(online)await Promise.all(dates.filter(y=>!online.hasYear(y)).map(y=>online.loadYear(y)));
-        if(active===compared&&$('diffDialog').open)compareRecords(...dates.map(y=>atYear(y)));
-      }catch{
-        $('diffBody').textContent='部分年份资料暂时无法载入，请关闭后重试。';
-      }
-    };
-    $('endCompare').onclick=()=>{compared=null;$('comparison').hidden=true;$('compare').focus();updateLink();};
     return {
       setYear,pause,
       followTrip(action,running,label){
@@ -244,14 +194,6 @@
         play.setAttribute('aria-pressed',String(running));
         play.title=label;play.setAttribute('aria-label',label);
         play.querySelector('use').setAttribute('href',running?'#i-pause':'#i-play');
-      },
-      restore(params){
-        const pair=params.get('compare')?.split(',').map(s=>parseYear(s,min,max));
-        if(pair?.length===2&&pair.every(Boolean)&&pair[0]!==pair[1])compare(...pair);
-      },
-      writeParams(params){
-        if(compared)params.set('compare',compared.join(','));
-        else params.delete('compare');
       }
     };
   };

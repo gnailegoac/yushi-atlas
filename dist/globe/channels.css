@@ -22,26 +22,25 @@
 .channelBar #channelsOpen {flex:.75;gap:1px;padding-inline:0;border:0;background:none;color:var(--muted);white-space:nowrap;}
 #channelsOpen svg {width:12px;height:12px;}
 .channelBar button[data-channel=event][aria-pressed=true] {color:#ffe3ab;border-color:#af905e;}
-.playEpisode {
+.playJourney {
   position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;
   padding:0 8px;min-height:26px;border:1px solid #bfa26888;border-radius:14px;
   font:600 11px/1.35 var(--ui);color:var(--accent);
   background:linear-gradient(108deg,#493f31,#232f41 75%);box-shadow:var(--button-shadow);
 }
-.playEpisode span {display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
-.playEpisode span::before {
+.playJourney span {display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.playJourney span::before {
   content:'';width:7px;height:7px;border:1px solid currentColor;transform:rotate(45deg);background:radial-gradient(circle,currentColor 1px,transparent 1.5px);
 }
-#channelContent .playEpisode {
-  width:100%;flex-wrap:wrap;gap:4px 10px;min-height:42px;padding:7px 6px;margin:1px 0 5px;border-radius:7px;
+#channelContent .playJourney {
+  flex:1.2;min-height:42px;padding:7px 6px;border-radius:7px;font-size:13px;
 }
-#channelContent .playEpisode strong {font:600 15px/1.35 var(--display-face);color:var(--ink);}
-.playEpisode:hover,.channelBar button:hover {border-color:var(--brass);color:var(--ink);}
-.playEpisode:focus-visible {outline:2px solid var(--brass);outline-offset:2px;}
+.playJourney:hover,.channelBar button:hover {border-color:var(--brass);color:var(--ink);}
+.playJourney:focus-visible {outline:2px solid var(--brass);outline-offset:2px;}
 @media(pointer:coarse) {
   .channelBar button {min-height:37px;}
-  #channelContent .playEpisode {min-height:44px;}
-  .indexTrack .playEpisode::after {content:'';position:absolute;inset:-9px -3px;}
+  #channelContent .playJourney {min-height:44px;}
+  .indexTrack .playJourney::after {content:'';position:absolute;inset:-9px -3px;}
 }
 #channelContent {margin-bottom:12px;}
 .regionPanel.hasSelection #channelContent,.regionPanel.channelFocused:not(.hasSelection) :is(#regionList,#regionCount) {display:none;}
@@ -58,6 +57,7 @@
 .channelRowMeta,.channelMeta {font:450 11px/1.5 var(--ui);color:var(--muted);}
 .channelRow.hasChronicle .channelRowMeta,.channelGold {color:var(--event-gold);}
 .channelRow strong {font:550 14px/1.45 var(--display-face);overflow-wrap:anywhere;}
+.channelRow .annualSummary{font:400 13px/1.6 var(--ui);color:var(--type)}
 .channelBack {padding:5px 0 9px;color:var(--muted);font:500 12px/1.3 var(--ui);}
 .channelGold {margin-left:8px;white-space:nowrap;}
 .channelTitle,.channelIndexName {margin:5px 0 8px;color:var(--ink);font:550 21px/1.35 var(--display-face);overflow-wrap:anywhere;}
@@ -114,11 +114,11 @@
 }
 @media(orientation:landscape) and (max-height:470px), (orientation:portrait) and (max-height:690px) {
   /* Keep playback in view even when a long node title spans several lines. */
-  .regionPanel.channelFocused:not(.hasSelection) #channelContent:has(.playEpisode) {
+  .regionPanel.channelFocused:not(.hasSelection) #channelContent:has(.playJourney) {
     display:grid;grid-template-columns:minmax(0,1fr);
   }
   #channelContent .channelBack {justify-self:start;}
-  #channelContent .playEpisode {grid-row:2;}
+  #channelContent .channelActions {grid-row:2;}
 }
 @media(orientation:landscape) and (max-height:510px) {
   #channelDialog {max-height:calc(100dvh - 20px);padding-block:10px;}
@@ -132,13 +132,12 @@
 @media(orientation:landscape) and (max-height:400px) {
   .channelTitle {font-size:17px;}
   #channelContent .channelBack {padding-block:3px 5px;}
-  #channelContent .playEpisode {padding:4px;gap:6px;min-height:36px;}
-  #channelContent .playEpisode strong {font-size:12px;}
+  #channelContent .playJourney {padding:4px;gap:6px;min-height:36px;}
   .channelSectionTitle {display:none;}
   #channelContent .channelRow {padding-block:4px;}
   #channelContent .channelRowMeta {order:1;}
 }
 .channelActions {display:flex;gap:8px;width:100%;margin:3px 0 9px;}
-.channelActions button {background:#a9deff0c;color:#c3e7fa;font-size:13px;line-height:1.3;min-height:39px;border:1px solid #96c8dd58;border-radius:7px;flex:1;cursor:pointer;}
+.channelActions .journeyHere {background:#a9deff0c;color:#c3e7fa;font-size:13px;line-height:1.3;min-height:39px;border:1px solid #96c8dd58;border-radius:7px;flex:1;cursor:pointer;}
 .channelActions button:hover {border-color:var(--brass);color:var(--brass);}
 .positionNote {color:#adcadb;font:11px/1.5 var(--ui);padding-left:5px;}

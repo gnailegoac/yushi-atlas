@@ -52,4 +52,4 @@ node tools/browser-smoke.mjs http://127.0.0.1:8776/
 node tools/browser-smoke.mjs https://gnailegoac.github.io/yushi-atlas/
 ```
 
-传入构建好的 `offline.html` 的绝对 `file:///` 地址可以复测离线地图。浏览器检查涵盖年界、拖动、播放、对照与差异来源、跨年搜索、图层、沉浸模式及分享链接。线上模式还检查频道深层链接和影片入口。
+传入构建好的 `offline.html` 的绝对 `file:///` 地址可以复测离线地图。浏览器检查涵盖年界、拖动、逐年播放、跨年搜索、图层、缩放上限、地图点选和分享链接。线上模式还检查旧书签的轨迹跳转。用 `node tools/journey-smoke.cjs http://127.0.0.1:8776/ chrome` 复测人物年表、同年多站、跨年战争和事件。

@@ -57,11 +57,14 @@
       const bounds=[west,south,east,north], tiles=cells(bounds,step);
       if(tiles.length>(saveData?12:36))continue;
       const level=step===5?2:1;
-      const scale=Math.min(1200/step, Math.ceil(density*1.25/20)*20);
+      // Project first, then cap each axis at the actual source resolution.
+      // Applying the cap before cos(latitude) would discard half of a tile's
+      // columns at 60° latitude, even when each texel spans several pixels.
+      const scale=Math.ceil(density*1.25/20)*20;
       const width=east-west, height=north-south;
       const cos=Math.max(.16,Math.cos(Math.max(0,Math.min(Math.abs(south),Math.abs(north)))*rad));
       const xres=Math.min(1200/step,Math.ceil(scale*cos/10)*10,max/width);
-      const yres=Math.min(scale,max/height);
+      const yres=Math.min(1200/step,scale,max/height);
       const fit=Math.min(1,Math.sqrt(8e6/(width*xres*height*yres)));
       // Make every tile boundary an integer pixel to avoid hairlines. Crop to
       // the requested box, so even a 4x5 tile window fits in one mobile texture.
@@ -96,7 +99,7 @@
   function createAtlasRelief({unproject,upload,updateWater,maxSize=4096}) {
     const cache=new Map();
     const save=!!navigator.connection?.saveData;
-    let bytes=0, timer, active, current, requested, waterKey='', stamp='';
+    let bytes=0, timer, active, current, requested, waterKey='', stamp='',suspended=false;
     async function load(path,signal){
       let blob=cache.get(path);
       if(blob)cache.delete(path);
@@ -176,6 +179,7 @@
       active=null;
     }
     function update(v,version,dpr,busy,rivers){
+      if(suspended)return;
       const next=[version,dpr,busy,rivers].join('/');
       if(stamp===next)return;
       stamp=next;
@@ -207,7 +211,13 @@
         active=null;
       },155);
     }
-    return {update,retry(){requested=stamp='';},destroy(){stop();cache.clear();}};
+    return {
+      update,
+      retry(){requested=stamp='';},
+      suspend(){suspended=true;stop();requested=stamp='';},
+      resume(){suspended=false;},
+      destroy(){stop();cache.clear();}
+    };
   }
 
   window.createAtlasRelief=createAtlasRelief;

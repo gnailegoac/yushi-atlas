@@ -45,18 +45,7 @@
       clearTimeout(timer);
       timer=setTimeout(()=>drawSky(sky),sky.width===300?0:130);
     }).observe(main);
-    function immersive(on){
-      main.classList.toggle('immersive',on);
-      $('focusMap').setAttribute('aria-pressed',String(on));
-      $('focusMap').title=on?'退出沉浸模式 (Esc)':'沉浸模式';
-      $('focusMap').querySelector('use').setAttribute('href',on?'#i-collapse':'#i-expand');
-    }
-    $('focusMap').onclick=()=>immersive(!main.classList.contains('immersive'));
-    document.addEventListener('keydown',e=>{
-      if(e.key==='Escape'&&!document.querySelector('dialog[open]'))immersive(false);
-    });
     return {
-      reveal:()=>immersive(false),
       move(view){
         const {lat,lon,radius,zoom}=view;
         const coords=coordinate(lat,'N','S')+'   '+coordinate(lon,'E','W');
@@ -65,7 +54,7 @@
         if(radius===lastRadius)return;
         lastRadius=radius;
         // Orthographic projection. Measure a great-circle arc across the centre.
-        const length=[5000,3000,2000,1000,500,300,200,100,50,20,10].find(k=>2*radius*Math.sin(k/12742)<=108)||10;
+        const length=[5000,3000,2000,1000,500,300,200,100,50,20,10,5,2,1].find(k=>2*radius*Math.sin(k/12742)<=108)||1;
         $('scaleText').textContent=length.toLocaleString('zh-CN')+' km';
         $('scaleBar').style.width=2*radius*Math.sin(length/12742)+'px';
       }

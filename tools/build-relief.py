@@ -8,15 +8,100 @@ See dist/assets/geo/globe/earth-attribution.txt for data sources and licenses.
 
 import argparse
 import concurrent.futures
-import runpy
+import hashlib
+import struct
+import tempfile
 import time
+import urllib.request
+import zipfile
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-geo = runpy.run_path(str(Path(__file__).with_name("build-italy-relief.py")))
-CACHE = geo["CACHE"]
+SAMPLES = 240  # ETOPO, 15 arc seconds
+
+CACHE = Path(tempfile.gettempdir()) / "atlas-etopo-italy"
+
+NATURAL_EARTH = "https://naturalearth.s3.amazonaws.com/5.1.2/10m_physical"
+
+VECTORS = {
+    "lakes": "0803a06f9c3cb4671d89b68c48b142aad9366ba40f665245e12a913fbc61722a",
+    "lakes_europe": "c0b1f0da4dce6af3b27c49b3ed11a664d801ff3d140ca5b9814e7e85a35c1de1",
+    "ocean": "db626fcd5d50b096b156c78a2cc95011b39f32a61b4e47d147e3f7a77b8b2719",
+}
+
+
+class Region(NamedTuple):
+    west: int
+    south: int
+    east: int
+    north: int
+
+    def size(self, samples=SAMPLES):
+        return (self.east - self.west) * samples, (self.north - self.south) * samples
+
+def fetch(url, expected):
+    path = CACHE / url.rsplit("/", 1)[-1]
+    if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == expected:
+        return path
+    print("Downloading", path.name, flush=True)
+    with urllib.request.urlopen(url, timeout=120) as response:
+        data = response.read()
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError(f"Unexpected SHA256 for {url}")
+    path.write_bytes(data)
+    return path
+
+def water(region, layer, excluded=()):
+    """Read only Polygon records intersecting the image. No GIS dependencies."""
+    name = "ne_10m_" + layer
+    with zipfile.ZipFile(fetch(f"{NATURAL_EARTH}/{name}.zip", VECTORS[layer])) as archive:
+        shp = archive.read(name + ".shp")
+        dbf = archive.read(name + ".dbf")
+    first, stride = struct.unpack_from("<HH", dbf, 8)
+    col = 1  # dBase deletion flag, then fixed-width fields in header order
+    for pointer in range(32, first-1, 32):
+        length = dbf[pointer+16]
+        if dbf[pointer:pointer+10].lower() == b"featurecla":
+            break
+        col += length
+    else:
+        raise ValueError(f"Missing featurecla field in {name}")
+    if struct.unpack_from("<i", shp, 32)[0] != 5:
+        raise ValueError(f"Unrecognized schema for {name}")
+    # The original data have clockwise outer shells and counter-clockwise holes.
+    # Fill larger rings first so that a smaller island can erase an ocean pixel.
+    rings = []
+    pos = 100
+    while pos < len(shp):
+        ix, size = struct.unpack_from(">ii", shp, pos)
+        start = pos + 8
+        pos = start + size * 2
+        row = first + (ix - 1) * stride
+        if ix in excluded or b"Reservoir" in dbf[row + col:row + col + length]:
+            continue
+        _, x0, y0, x1, y1, parts, n = struct.unpack_from("<i4d2i", shp, start)
+        if x0 > region.east or x1 < region.west or y0 > region.north or y1 < region.south:
+            continue
+        offsets = np.frombuffer(shp, "<i4", parts, start + 44)
+        points = np.frombuffer(shp, "<f8", 2*n, start + 44 + parts*4).reshape(-1, 2)
+        for polygon in np.split(points, offsets[1:]):
+            x, y = polygon.T
+            if (x.max() < region.west or x.min() > region.east or
+                    y.max() < region.south or y.min() > region.north):
+                continue
+            area2 = np.sum(x[:-1]*y[1:] - x[1:]*y[:-1])
+            rings.append((area2, polygon))
+    mask = Image.new("L", region.size(2*SAMPLES))
+    brush = ImageDraw.Draw(mask)
+    for area2, xy in sorted(rings, key=lambda r: -abs(r[0])):
+        screen = (xy - (region.west, region.north)) * (2*SAMPLES, -2*SAMPLES)
+        brush.polygon([tuple(p) for p in screen.astype(np.int32)], 255 if area2 < 0 else 0)
+    return mask.resize(region.size(), Image.Resampling.BOX)
+
+
 ROOT = Path(__file__).resolve().parents[1] / "dist/assets/geo"
 DEST = ROOT / "relief"
 MASK = CACHE / "shore-10m-v4"
@@ -37,10 +122,10 @@ def masks(bands=rows):
         if all(p.exists() for p in files):
             continue
         north = 90 - 15*y
-        region = geo["Region"](-180, north-15, 180, north)
-        wet = geo["water"](region, "ocean")
+        region = Region(-180, north-15, 180, north)
+        wet = water(region, "ocean")
         for layer in ["lakes", "lakes_europe"]:
-            wet = ImageChops.lighter(wet, geo["water"](region, layer, EXCLUDED[layer]))
+            wet = ImageChops.lighter(wet, water(region, layer, EXCLUDED[layer]))
         for x, p in enumerate(files):
             temp = p.with_suffix(".tmp")
             wet.crop((x*N, 0, (x+1)*N, N)).save(temp, format="PNG", compress_level=1)
@@ -60,7 +145,11 @@ LAND = palette([
     [1450, 192, 176, 138], [2200, 201, 179, 151], [2900, 213, 194, 169],
     [4100, 225, 210, 190], [5000, 234, 223, 211], [6050, 246, 244, 238]
 ])
-SEA = palette(geo["SEA"])
+SEA = palette([
+    [-4800, 17, 46, 60], [-3000, 25, 62, 77], [-1700, 32, 73, 87],
+    [-650, 39, 83, 97], [-150, 45, 91, 106], [-10, 54, 102, 114],
+    [0, 60, 110, 118]
+])
 
 
 def climate():

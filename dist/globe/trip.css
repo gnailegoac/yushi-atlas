@@ -2,9 +2,9 @@
    remain the atlas controls, with the same map drawn to the device edges. */
 .following :is(#regionPanel,.railTools,.interval){display:none!important}
 #tripPanel{min-height:0;flex:1;display:flex;flex-direction:column;padding:6px var(--rail-inset) 12px;overflow:auto;pointer-events:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.tripBar,.tripNav,.tripFooter,#tripButtons{display:flex;align-items:center;gap:7px;flex:none}
+.tripBar,.tripNav,.tripFooter{display:flex;align-items:center;gap:7px;flex:none}
 .tripBar,.tripFooter{justify-content:space-between}
-.tripBar button,.tripNav button,#tripButtons button,.tripStart,.tripEntry{display:flex;align-items:center;justify-content:center;gap:5px}
+.tripBar button,.tripNav button,.tripStart,.tripEntry{display:flex;align-items:center;justify-content:center;gap:5px}
 #tripList{font-size:13px;color:var(--type);min-width:0;flex:1;justify-content:flex-start;text-align:left;min-height:36px}
 #tripList svg{width:14px}
 #tripName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -14,16 +14,36 @@
 #tripMeta{font-size:12px;line-height:1.5;color:var(--accent);margin-bottom:5px}
 #tripTitle{font:600 clamp(19px,1.55vw,25px)/1.4 var(--display-face);letter-spacing:.03em;text-wrap:pretty}
 #tripText{font:14px/1.75 var(--ui);color:var(--type);margin:8px 0 0}
-.tripNav button,#tripButtons button,.tripStart{border:1px solid var(--edge-light);border-radius:8px;min-height:39px;font-size:13px;background:#6683a51c;padding:0}
+#tripYears{display:none}
+@media(min-width:761px) and (orientation:landscape) and (min-height:680px),(min-width:1101px) and (min-height:680px){
+  #tripPanel:has(#tripYears:not([hidden])) #tripCard{flex:0 1 auto;min-height:64px;max-height:22dvh;margin-bottom:12px}
+  #tripYears:not([hidden]){display:block;position:relative;flex:1 1 130px;min-height:72px;overflow:auto;
+    scrollbar-width:thin;overscroll-behavior:contain;border-block:1px solid var(--fine);margin-bottom:12px}
+  .tripYear{display:grid;align-items:baseline;grid-template-columns:45px 1fr;gap:6px;text-align:left;
+    min-height:42px;width:100%;padding:9px 6px;color:var(--type);font:13px/1.55 var(--ui);border-radius:6px}
+  .tripYear time{font:14px/1.5 var(--num);color:var(--muted);white-space:nowrap}
+  .tripYear em,.tripYear[aria-current] span{display:none}
+  .tripYear[aria-current] em{display:block;font-style:normal}
+  .tripPeriod{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:6px 0}
+  .tripPeriod p{grid-column:1 / -1;font:13px/1.55 var(--ui);margin:2px 6px 5px;color:var(--type)}
+  .tripPeriod p:before{content:"阶段";color:var(--accent);margin-right:5px;font-size:11px}
+  .tripPeriod:has([aria-current]) p{display:none}
+  .tripPeriod .tripYear{display:flex;align-items:center;justify-content:center;min-height:37px;padding:0;background:#6586b21a}
+  .tripPeriod .tripYear time{font-size:13px}
+  .tripPeriod .tripYear[aria-current]{background:#f5cd801a}
+  @media(hover:hover){.tripYear:hover{background:#7797be30}}
+  .tripYear[aria-current]{background:#f5cd801a;box-shadow:inset 2px 0 var(--accent)}
+  .tripYear[aria-current],.tripYear[aria-current] time{color:var(--accent)}
+  .tripYear:focus-visible{outline-offset:-2px}
+  #tripPanel:has(#tripYears:not([hidden])) #tripTitle{font-size:18px}
+}
+.tripNav button,.tripStart{border:1px solid var(--edge-light);border-radius:8px;min-height:39px;font-size:13px;background:#6683a51c;padding:0}
 .tripNav button{width:37px}
-.tripNav svg,#tripButtons svg{width:16px;height:16px}
+.tripNav svg{width:16px;height:16px}
 #tripPlay{flex:1;color:var(--accent);white-space:nowrap}
-#tripPlay svg,#tripLaunch svg{fill:currentColor}
+#tripPlay svg{fill:currentColor}
 #tripPlay[aria-pressed=true] svg{fill:none}
-#tripButtons{margin-top:9px}
-#tripChoose{flex:1;white-space:nowrap}
-#tripButtons #tripLaunch,.tripStart{background:var(--accent);color:#122033;border-color:transparent;font-weight:600;padding:0 12px}
-#tripLaunch small{font-size:11px;font-weight:400}
+.tripStart{background:var(--accent);color:#122033;border-color:transparent;font-weight:600;padding:0 12px}
 .tripFooter{margin-top:6px;color:var(--muted);font:12px var(--num)}
 #tripGuide{min-height:30px;font:12px var(--ui)}
 .tripProgress{height:2px;background:var(--fine);flex:none}
@@ -38,42 +58,34 @@
 @keyframes trip-wave{from{transform:scale(.6);opacity:1}to{transform:scale(1.55);opacity:0}}
 #tripDialog{width:min(520px,94vw);padding-bottom:10px}
 #tripEntries{max-height:66dvh;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
-#tripEntries p{font-size:13px;color:var(--type);line-height:1.7}
-#tripEntries a{display:block;color:var(--accent);padding:8px 0;font-size:13px}
 .tripStart{margin:10px 0 12px}
 .tripEntry{width:100%;text-align:left;justify-content:space-between;border-top:1px solid var(--fine);padding:12px 2px;line-height:1.5}
 .tripEntry[aria-current]{color:var(--accent)}
 .tripEntry small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
-.tripEntry em{font:12px var(--ui);white-space:nowrap;color:var(--accent)}
+.tripEntry em{font:12px var(--num);white-space:nowrap;color:var(--accent)}
 @media(max-width:760px),(orientation:portrait) and (max-width:1100px){
-  .following #coverageOpen{display:none}
   .following .channelBar{margin:0}
   .following #tripPanel{position:fixed;bottom:var(--track);left:var(--map-left);right:var(--map-right);max-width:580px;margin:auto;max-height:36dvh;border-radius:15px;background:var(--case-surface);box-shadow:var(--case-shadow);border:1px solid var(--edge-light);padding:2px 15px 10px}
-  .following:not(.immersive) #mapFocus{bottom:calc(var(--track) + var(--tripHeight,240px) + 6px)}
-  .following .cameraTools{bottom:calc(var(--track) + var(--tripHeight,240px) + 10px)}
+  main.following #mapFocus{bottom:calc(var(--track) + var(--tripHeight,240px) + 6px)}
   #tripCard{min-height:60px;margin:1px 0 10px}
   #tripTitle{font-size:19px}#tripText{font-size:13px;line-height:1.52;margin-top:4px}
   .tripFooter{margin:0;position:absolute;right:55px;top:13px}
   #tripGuide{display:none}
   #tripName{max-width:calc(100% - 85px)}
   .tripProgress{margin-top:9px}
-  #tripButtons button{min-height:36px}
   #tripMeta{margin-bottom:2px}
   #tripMarker span{font-size:13px}
 }
 @media(orientation:landscape) and (max-height:530px){
   .following #tripPanel{position:static;box-shadow:none;background:none;max-height:none;border:none;padding:0 10px 6px;margin:0;border-radius:0}
-  .following:not(.immersive) #mapFocus{bottom:var(--track)}
-  .following .cameraTools{bottom:auto}
-  .following .channelBar,.following .tripFooter,.following #tripLocate,#tripLaunch small{display:none}
+  main.following #mapFocus{bottom:var(--track)}
+  .following .channelBar,.following .tripFooter,.following #tripLocate{display:none}
   .following #tripTitle{font-size:16px}#tripText{font-size:12px;line-height:1.4}
   .following #tripCard{min-height:48px;margin:0 0 5px}
   .following #tripName{max-width:100%}
-  .following #tripButtons{margin-top:4px}
-  .following #tripButtons button,.following .tripNav button{min-height:31px;font-size:12px}
-  .following #tripButtons #tripLaunch{padding:0 5px}
+  .following .tripNav button{min-height:31px;font-size:12px}
 }
 @media(max-width:400px) and (max-height:710px) and (orientation:portrait){
   .following #tripPanel{max-height:39dvh}
-  #tripButtons{margin-top:5px}#tripCard{margin-bottom:5px}
+  #tripCard{margin-bottom:5px}
 }

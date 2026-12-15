@@ -17,7 +17,7 @@ test('the time ruler crosses eras with no year zero, and a position round-trips'
   }
 });
 
-test('an exact typed date has the same meaning for jump and comparison',()=>{
+test('typed historical dates resolve to an exact year',()=>{
   for(const [s,value] of [['前 260',-260],['公元前１７０００００年',min],['－1',-1],['−25',-25],['公元 2000 年',max],['26',26]]){
     assert.equal(parseYear(s,min,max),value,s);
   }

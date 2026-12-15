@@ -109,6 +109,26 @@ test('globe and moving camera never start work, settled views select detail on d
   h.engine.destroy();
 });
 
+test('a suspended page drops pending tiles and resumes at the current zoom',async()=>{
+  const h=harness();
+  h.move({zoom:15});
+  h.engine.suspend();
+  h.move({zoom:60});
+  await h.tick();
+  assert.deepEqual(h.requests,[]);
+  h.engine.resume();
+  h.move();
+  await h.tick();
+  assert.equal(h.view.reliefLevel,2);
+  assert.equal(h.uploads.length,1);
+  const count=h.requests.length;
+  h.engine.suspend();h.engine.resume();
+  h.move();
+  await h.tick();
+  assert.equal(h.requests.length,count);
+  h.engine.destroy();
+});
+
 test('a date-line view stitches adjacent 71 and 0 tiles into one bounded crop',async()=>{
   const h=harness({maxSize:2048});
   h.move({lon:179.7,lat:-12,zoom:15});
@@ -149,6 +169,28 @@ test('a failed crop never replaces the base or disables water and can recover',a
   await save.tick();
   assert.equal(save.view.reliefLevel,1);
   assert.ok(!save.requests.some(r=>r.includes('relief/2/')));
+});
+
+test('60× keeps native columns at high latitudes, bounded crops and moderate polar caps',async()=>{
+  const h=harness();
+  h.move({lon:179.9,lat:60,zoom:60});
+  await h.tick();
+  const {canvas,bounds}=h.uploads[0];
+  assert.equal(h.view.reliefLevel,2);
+  assert.equal(h.view.waterDetail,true);
+  assert.ok(bounds[0]<180&&bounds[2]>180);
+  assert.equal(canvas.width,240*(bounds[2]-bounds[0]));
+  assert.equal(canvas.height,240*(bounds[3]-bounds[1]));
+  assert.ok(canvas.width*canvas.height<=8e6);
+  for(const lat of [90,-90]){
+    h.move({lat,zoom:60});
+    await h.tick();
+    const cap=h.uploads.at(-1);
+    assert.equal(cap.level,1);
+    assert.equal(cap.canvas.draws.length,24);
+    assert.equal(cap.bounds[2]-cap.bounds[0],360);
+    assert.ok(cap.canvas.width<=4096&&cap.canvas.height<=4096);
+  }
 });
 
 test('a superseded request cannot publish its stale image or water overlay',async()=>{

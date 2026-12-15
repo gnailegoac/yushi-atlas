@@ -21,7 +21,7 @@ try{
     });
     const click=s=>p.locator(s).first().click();
     const ready=()=>p.waitForFunction(()=>window.GLOBE_HISTORY&&document.querySelector('#loadState').hidden&&!document.querySelector('.rail').inert);
-    const at=y=>p.waitForFunction(y=>+document.querySelector('#timeOpen').getAttribute('aria-valuenow')===y&&document.querySelector('#loadState').hidden&&!document.querySelector('#timeNote').textContent.includes('地图显示'),y);
+    const at=y=>p.waitForFunction(y=>+document.querySelector('#timeOpen').getAttribute('aria-valuenow')===y&&document.querySelector('#loadState').hidden&&!document.querySelector('#eraName').hidden,y);
     const jump=async y=>{
       await click('#indexOpen');await p.fill('#timeInput',String(y));
       await p.press('#timeInput','Enter');await at(y);
@@ -29,10 +29,10 @@ try{
     await p.goto(url,{waitUntil:'domcontentloaded',timeout:60000});await ready();await at(250);
     if(!offline)assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('experiences/'))),false);
     assert.ok(await p.locator('.regionRow').count()>0);
-    await click('#coverageOpen');assert.match(await p.innerText('#sources'),/全球收录/);await p.keyboard.press('Escape');
+    assert.equal(await p.locator('#coverageOpen,#aboutDialog,#compare,#compareDialog,.cameraTools,#focusMap,#north,#zoomIn,#zoomOut,#tripLaunch,#channelFilms,a[href^="http"]').count(),0);
     if(compact)await click('#regionsOpen');
     await click('.regionRow[data-region="罗马帝国"]');assert.match(await p.innerText('#regionDetails'),/罗马/);
-    await click('.regionEvidence summary');assert.ok(await p.locator('.regionEvidence a').count());
+    assert.equal(await p.locator('.regionEvidence,#regionDetails a').count(),0);
     await click(compact?'#regionClose':'#regionBack');
     await jump(-1);await click('#next');await at(1);await click('#previous');await at(-1);
     await jump(-1700000);assert.equal(await p.isDisabled('#previous'),true);
@@ -43,11 +43,7 @@ try{
     await p.mouse.move(rect.x+rect.width*.5,rect.y+20);
     await p.mouse.down();await p.mouse.move(rect.x+rect.width*.75,rect.y+20,{steps:6});await p.mouse.up();
     assert.ok(+await p.getAttribute('#timeOpen','aria-valuenow')>251);
-    await click('#compare');await click('#comparePresets button');await at(262);
-    await click('#dateB');await at(263);await click('#diffOpen');
-    await p.waitForFunction(()=>document.querySelector('#diffBody').textContent.includes('蜀汉'));
-    assert.match(await p.locator('#diffBody a').first().getAttribute('href'),/^https?:\/\//);
-    await p.keyboard.press('Escape');await click('#dateA');await at(262);await click('#endCompare');
+    await jump(262);await click('#next');await at(263);
     await click('#quickSearch');await p.fill('#searchInput','蔡伦');await click('#results .chronicle');await at(105);
     if(compact)await click('#regionClose');
     await click('#quickSearch');await p.fill('#searchInput','长安');await click('#results .list-row:not(.chronicle)');
@@ -55,11 +51,10 @@ try{
     await p.selectOption('#viewMenu','europe');
     await jump(1991);await p.locator('.regionRow[data-region="乌克兰"]').waitFor({state:'attached'});
     await click('#quickLayers');await click('[data-layer="terrain"]');await p.keyboard.press('Escape');
-    await click('#plus');await click('#focusMap');assert.equal(await p.isVisible('.masthead'),false);
-    await p.keyboard.press('Escape');assert.ok(await p.isVisible('.masthead'));
+    await p.focus('#earth');await p.keyboard.press('+');
     if(!offline){
-      await click('#compare');await p.fill('#compareInput','1990');await p.press('#compareInput','Enter');await at(1990);
-      await click('#dateA');await at(1991);await click('#shareView');
+      await p.evaluate(()=>window.ATLAS_ONLINE.globe.focus(11,43,60,false));
+      await click('#shareView');
       const shared=await p.evaluate(()=>window.copiedMap);
       assert.equal(new URL(shared).searchParams.get('hide'),'terrain');
       const original=await p.evaluate(()=>window.ATLAS_ONLINE.globe.getView());
@@ -67,11 +62,12 @@ try{
       const restored=await p.evaluate(()=>window.ATLAS_ONLINE.globe.getView());
       for(const key of ['lat','lon','zoom'])assert.ok(Math.abs(original[key]-restored[key])<.001,key);
       assert.equal(restored.layers.terrain,false);
-      assert.equal(await p.innerText('#dateB'),'公元1990年');
+      assert.equal(restored.zoom,60);
       await p.goto(new URL('?year=-209&view=china&channels=war,person&node=dazexiang-uprising&track=chen-sheng',url).href,{waitUntil:'domcontentloaded'});
       await ready();await p.locator('.channelTitle').waitFor();
       await p.goto(new URL('experiences/?event=galileo&node=galileo-trial',url).href,{waitUntil:'domcontentloaded'});
-      await p.getByText('伽利略的星空',{exact:false}).first().waitFor({state:'attached'});
+      await p.locator('#tripPanel:not([hidden]) #tripName').filter({hasText:'伽利略'}).waitFor();
+      assert.match(await p.innerText('#tripName'),/伽利略/);
     }else assert.ok(await p.isHidden('#shareView'));
     console.log(width+'x'+height+' OK '+url);
     await context.close();
@@ -107,8 +103,11 @@ try{
     await p.waitForFunction(()=>window.ATLAS_ONLINE.globe.getView().zoom>2);
     await checkMap();
     await p.setViewportSize({width:1024,height:768});await checkMap();
-    await p.tap('#focusMap');await checkMap();
-    await p.tap('#focusMap');await checkMap();
+    await p.evaluate(()=>window.ATLAS_ONLINE.globe.focus(-145,-35,60,false));
+    await p.waitForFunction(()=>window.ATLAS_ONLINE.globe.getView().zoom===60);
+    await p.tap('#earth',{position:{x:715,y:400}});
+    assert.ok(await p.isHidden('#hit'));
+    await checkMap();
     await p.setViewportSize({width:768,height:1024});await checkMap();
     await p.close();
     console.log('Tablet rotation, map edges and controls OK '+url);
