@@ -1,0 +1,365 @@
+{
+  "han-xin": {
+    "years": {},
+    "periods": [
+      [
+        -200,
+        -197,
+        "被降封后留居京师，逐渐远离朝廷政务。",
+        "长安",
+        108.86,
+        34.35
+      ]
+    ],
+    "sources": [
+      "https://zh.wikisource.org/wiki/史記/卷092"
+    ]
+  },
+  "huo-qubing": {
+    "years": {
+      "-122": [
+        "受封冠军侯后，仍在汉武帝身边任职。",
+        "长安",
+        108.86,
+        34.35
+      ],
+      "-120": [
+        "河西战事过后，与卫青同为汉军主要将领。",
+        "长安",
+        108.86,
+        34.35
+      ],
+      "-118": [
+        "以大司马骠骑将军身份参与汉廷政务。",
+        "长安",
+        108.86,
+        34.35
+      ]
+    },
+    "periods": [],
+    "sources": [
+      "https://zh.wikisource.org/wiki/史記/卷111",
+      "https://www.zhangye.gov.cn/szb/dzdt/njbz/201605/t20160524_51901_ghb.html"
+    ]
+  },
+  "cao-zhi": {
+    "years": {
+      "228": [
+        "封国期间多次自陈，希望朝廷允许自己承担国事。"
+      ]
+    },
+    "periods": [
+      [
+        225,
+        226,
+        "仍为雍丘王。魏文帝去世，侄子曹叡继位，曹植重新寻求施展才华的机会。"
+      ],
+      [
+        230,
+        231,
+        "在东阿居住，向朝廷请求放宽宗室之间交往的限制。"
+      ]
+    ],
+    "sources": [
+      "https://zh.wikisource.org/wiki/三國志/卷19"
+    ]
+  },
+  "sun-quan": {
+    "years": {},
+    "periods": [
+      [
+        201,
+        202,
+        "统合兄长留下的部众，延揽各地人才，巩固江东诸郡的统治。"
+      ],
+      [
+        204,
+        206,
+        "江东各郡陆续平定，地方行政与孙氏政权的联系逐渐加强。"
+      ]
+    ],
+    "sources": [
+      "https://zh.wikisource.org/wiki/三國志/卷47",
+      "https://wwh.library.suda.edu.cn/Filedispp.aspx?ID=18174"
+    ]
+  },
+  "tao-yuanming": {
+    "years": {
+      "407": [
+        "在家乡亲自耕种，过着时常为衣食发愁的生活。"
+      ]
+    },
+    "periods": [],
+    "sources": [
+      "https://zh.wikisource.org/wiki/宋書/卷93",
+      "https://ehipassa.org/classics/tao/chronicle/",
+      "https://www.chinawriter.com.cn/n1/2020/0316/c404064-31633632.html"
+    ]
+  },
+  "xie-lingyun": {
+    "years": {},
+    "periods": [
+      [
+        424,
+        425,
+        "居住始宁庄园，游历周边山水，描写山中生活与景物。"
+      ],
+      [
+        427,
+        430,
+        "任职不久又离开朝廷，重返会稽。具体往返行程难以按年确定。",
+        "会稽一带",
+        120.58,
+        30
+      ]
+    ],
+    "sources": [
+      "https://zh.wikisource.org/wiki/宋書/卷67",
+      "https://ccj.pku.edu.cn/Article/DownLoad?id=271012413&type=ArticleFile#page=1"
+    ]
+  },
+  "wang-wei": {
+    "years": {},
+    "periods": [
+      [
+        759,
+        760,
+        "在长安任职，晚年官至尚书右丞，后世因此称他为王右丞。"
+      ]
+    ],
+    "sources": [
+      "https://zh.wikisource.org/wiki/舊唐書/卷190下"
+    ]
+  },
+  "liu-zongyuan": {
+    "years": {},
+    "periods": [
+      [
+        807,
+        808,
+        "寓居永州，阅读、写作并与友人通信，讨论文学与思想问题。"
+      ],
+      [
+        811,
+        814,
+        "继续访游永州山水，写作寓言、书信和游记，等待朝廷召还。"
+      ],
+      [
+        816,
+        818,
+        "主持柳州地方政务，教导前来求学的人，并与其他南方州郡的友人通信。"
+      ]
+    ],
+    "sources": [
+      "https://zh.wikisource.org/wiki/舊唐書/卷160",
+      "https://yzcity.gov.cn/cnyz/yzmr/202603/fdecf85d40e14850ae67f96b6f465d52.shtml",
+      "https://www.yzcity.gov.cn/cnyz/lwh/200510/2d40634fa8974062b4f49007a54d41e3.shtml"
+    ]
+  },
+  "liu-yuxi": {
+    "years": {
+      "820": [
+        "居丧期间整理亡友柳宗元的遗文。"
+      ],
+      "823": [
+        "继续任职夔州，吟咏白帝城一带的江山古迹。"
+      ],
+      "825": [
+        "在和州处理政务，与江淮一带的诗人保持往来。"
+      ]
+    },
+    "periods": [
+      [
+        816,
+        818,
+        "在连州任刺史，关心当地风俗与民生，也与同在岭南的柳宗元往还。"
+      ]
+    ],
+    "sources": [
+      "https://zh.wikisource.org/wiki/舊唐書/卷160"
+    ]
+  },
+  "ouyang-xiu": {
+    "years": {
+      "1047": [
+        "留任滁州，主持地方治理，继续与友人书信唱和。"
+      ]
+    },
+    "periods": [],
+    "sources": [
+      "https://zh.wikisource.org/wiki/宋史/卷319",
+      "https://shandong-chorography.org/database/b7/section/1/article/1808/"
+    ]
+  },
+  "lu-you": {
+    "years": {
+      "1171": [
+        "在夔州任职，游白帝城、登临江楼，写下三峡一带的生活见闻。"
+      ],
+      "1177": [
+        "仍在成都一带生活，写诗记述锦城风物，送别离蜀的友人。"
+      ]
+    },
+    "periods": [],
+    "sources": [
+      "https://zh.wikisource.org/wiki/宋史/卷395",
+      "https://www.thepaper.cn/newsDetail_forward_31967205"
+    ]
+  },
+  "hai-rui": {
+    "years": {
+      "1565": [
+        "在户部供职，关注朝廷开支和百姓承担的赋役。"
+      ]
+    },
+    "periods": [],
+    "sources": [
+      "https://zh.wikisource.org/wiki/明史/卷226",
+      "https://www.dpm.org.cn/court/figure/104050.html",
+      "https://dfz.nanjing.gov.cn/ztzl/dqgz/202405/t20240530_4679229.html"
+    ]
+  },
+  "zhang-juzheng": {
+    "years": {
+      "1579": [
+        "朝廷持续清查田赋，试图厘清各地土地实际数目与赋税负担。",
+        "北京",
+        116.39,
+        39.91
+      ]
+    },
+    "periods": [
+      [
+        1574,
+        1576,
+        "在内阁主持政务，整顿地方钱粮征收，并为年幼的万历皇帝安排经筵讲读。"
+      ]
+    ],
+    "sources": [
+      "https://zh.wikisource.org/wiki/明史/卷213",
+      "https://www.dpm.org.cn/court/lineage/226265.html"
+    ]
+  },
+  "zeng-guofan": {
+    "years": {
+      "1859": [
+        "在皖南、江西一带往来，主持长江中游的军事与后勤事务。"
+      ]
+    },
+    "periods": [],
+    "sources": [
+      "https://zh.wikisource.org/wiki/清史稿/卷405",
+      "https://www.xuges.com/mj/z/zgf/np/index.htm"
+    ]
+  },
+  "li-hongzhang": {
+    "years": {
+      "1866": [
+        "奉命接替曾国藩，主持清廷镇压捻军的事务。"
+      ]
+    },
+    "periods": [],
+    "sources": [
+      "https://zh.wikisource.org/wiki/清史稿/卷411",
+      "https://lihongzhang.org.cn/xszz/265.html"
+    ]
+  },
+  "hu-shi": {
+    "years": {},
+    "periods": [
+      [
+        1911,
+        1914,
+        "在康奈尔大学读书，转入文科，参加留学生社团和英文演说活动。"
+      ]
+    ],
+    "sources": [
+      "https://hushih.mh.sinica.edu.tw/Hushih_Content?mid=116"
+    ]
+  },
+  "lao-she": {
+    "years": {
+      "1928": [
+        "在伦敦写作《二马》，构思一对北京父子在异国生活的故事。"
+      ]
+    },
+    "periods": [],
+    "sources": [
+      "https://www.qlyxb.sdu.edu.cn/info/1185/10049.htm",
+      "https://peoplesart.net.cn/h-pd-1809.html"
+    ]
+  },
+  "xian-xinghai": {
+    "years": {},
+    "periods": [
+      [
+        1942,
+        1943,
+        "辗转中亚，在阿拉木图与当地音乐家交往，创作取材于哈萨克民间故事的作品。",
+        "阿拉木图一带",
+        76.9,
+        43.24
+      ]
+    ],
+    "sources": [
+      "https://xinghai.zty.cc/chronicle",
+      "https://yau.edu.cn/info/1064/342607.htm",
+      "https://xuexi.12371.cn/2016/03/24/ARTI1458776162032148.shtml"
+    ]
+  },
+  "ding-ling": {
+    "years": {},
+    "periods": [
+      [
+        1934,
+        1935,
+        "在南京受到监禁和软禁，无法自由从事原有的文学与社会活动。",
+        "南京",
+        118.79,
+        32.04
+      ]
+    ],
+    "sources": [
+      "https://sdaj.hunan.gov.cn/sdaj/wszt/xxsl/xxrw/200810/t20081017_1977981.html",
+      "https://mlxy.yau.edu.cn/info/1577/37958.htm"
+    ]
+  },
+  "lin-qiaozhi": {
+    "years": {},
+    "periods": [
+      [
+        1943,
+        1945,
+        "在北平维持私人诊所，兼顾出诊与助产。协和医院尚未恢复原有的临床教学。"
+      ]
+    ],
+    "sources": [
+      "https://cpc.people.com.cn/n1/2022/0518/c443712-32424042.html",
+      "https://www.shlgbj.gov.cn/gx/article/2375"
+    ]
+  },
+  "li-siguang": {
+    "years": {
+      "1953": [
+        "地质调查队伍陆续进入各地，李四光主持制订普查任务并推动专业人员培训。"
+      ]
+    },
+    "periods": [],
+    "sources": [
+      "https://pubs.cstam.org.cn/data/article/dzlxxb/preview/pdf/20190526.pdf#page=1",
+      "https://www.igm.cgs.gov.cn/lsg/"
+    ]
+  },
+  "ba-jin": {
+    "years": {
+      "1932": [
+        "在上海继续写作和翻译，酝酿以青年爱情与理想为主题的小说。"
+      ]
+    },
+    "periods": [],
+    "sources": [
+      "https://www.chinawriter.com.cn/xdzj/36.shtml",
+      "https://news.sina.com.cn/c/2005-10-19/02458046714.shtml"
+    ]
+  }
+}

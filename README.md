@@ -8,6 +8,8 @@
 
 打开「人物」「战争」或「事件」，点击地图标记，也可以从「目录」选择项目。选择「播放完整轨迹」从第一站出发，或从当前年份查看。地球只标出当前位置，年代、疆域、地名和左栏纪事随播放同步更新。
 
+在「目录」搜索框中输入名称、地点或年份，可同时查找三个频道。用空格组合关键词，例如输入「二战 中途岛」可直接查看该站，再从这里继续播放。
+
 - [1605 年的伽利略](https://gnailegoac.github.io/yushi-atlas/?journey=galileo&year=1605) · [张骞的行程](https://gnailegoac.github.io/yushi-atlas/?journey=zhang-qian&mode=tour)
 - [赤壁之战与荆州争夺](https://gnailegoac.github.io/yushi-atlas/?journey=red-cliffs-campaign&mode=tour) · [百年战争](https://gnailegoac.github.io/yushi-atlas/?journey=hundred-years-war&mode=tour)
 - [郑州黄河决口与堵口](https://gnailegoac.github.io/yushi-atlas/?journey=zhengzhou-yellow-river-breach&mode=tour)

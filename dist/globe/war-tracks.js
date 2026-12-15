@@ -9,9 +9,24 @@ window.ATLAS_WAR_TRACKS = [
         source: '《伊朗百科全书》· 伊奥尼亚起义', sourceUrl: 'https://www.iranicaonline.org/articles/ionian-revolt/',
       },
       {
+        id: 'greco-persian-wars-sardis', year: -498, phase: '起义扩大', place: '萨第斯', area: 'westasia', location: [28.04, 38.49],
+        title: '起义者与雅典等城邦的援军进入萨第斯', detail: '波斯总督仍守住城堡。城区大火和随后的撤退，使这场沿海起义牵动更多城邦。',
+        source: '《世界历史百科全书》· 阿尔塔弗涅斯年表', sourceUrl: 'https://www.worldhistory.org/timeline/artaphernes/',
+      },
+      {
+        id: 'greco-persian-wars-miletus', year: -494, phase: '起义受挫', place: '米利都', area: 'westasia', location: [27.28, 37.53],
+        title: '拉德海战后米利都陷落', detail: '伊奥尼亚城邦的联合舰队失利，起义中心米利都被波斯占领。部分居民被迁往远方。',
+        source: '《世界历史百科全书》· 伊奥尼亚', sourceUrl: 'https://www.worldhistory.org/ionia/',
+      },
+      {
         id: 'marathon', year: -490, phase: '会战', place: '马拉松平原', area: 'europe', location: [23.98, 38.12],
         title: '雅典与普拉提亚军队在马拉松获胜', detail: '在雅典东北的平原上，雅典人和普拉提亚盟军击败波斯远征军。大流士一世此次对雅典的远征告终。',
         source: '希腊文化部 · 马拉松胜利纪念碑', sourceUrl: 'https://2500years.culture.gov.gr/en/chapters/persiki-polemi/to-tropaio-ton-athinaion-ston-marathona',
+      },
+      {
+        id: 'greco-persian-wars-thermopylae', year: -480, phase: '关口失守', place: '温泉关', area: 'europe', location: [22.54, 38.8],
+        title: '薛西斯率领的大军通过温泉关', detail: '列奥尼达斯与一部分希腊守军战死。通往中希腊的道路打开，雅典居民大批撤离。',
+        source: '《世界历史百科全书》· 温泉关年表', sourceUrl: 'https://www.worldhistory.org/timeline/thermopylae/',
       },
       {
         id: 'salamis', year: -480, phase: '转折', place: '萨拉米斯海峡', area: 'europe', location: [23.57, 37.95],
@@ -38,9 +53,34 @@ window.ATLAS_WAR_TRACKS = [
         source: '北京市国防动员办公室 · 秦灭赵之战', sourceUrl: 'https://gdb.beijing.gov.cn/rf_rfwh/rf_fkfzzs/201911/t20191121_518041.html',
       },
       {
+        id: 'qin-unification-ji', year: -226, phase: '燕都失守', place: '蓟城', area: 'china', location: [116.35, 39.89],
+        title: '秦军取得燕都蓟城', detail: '王翦等击败燕、代联军后进入蓟城。燕王喜率余部退往辽东，燕国尚未完全消亡。',
+        source: '《史记》卷六 · 秦始皇本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/秦始皇本纪',
+      },
+      {
         id: 'daliang-falls', year: -225, phase: '灭魏', place: '大梁', area: 'china', location: [114.35, 34.80],
         title: '大梁陷落，魏国灭亡', detail: '魏都大梁失守，魏王假降秦。秦取得魏地，战国时期以大梁为中心的魏国政权终结。',
         source: '陕西地方志 · 秦王政二十二年大事记', sourceUrl: 'https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsz/szdylpdf/201404/P020240923616206405975.pdf#page=50',
+      },
+      {
+        id: 'qin-unification-chu', year: -223, phase: '楚国灭亡', place: '寿春一带', area: 'china', location: [116.78, 32.57],
+        title: '秦军控制楚地，楚国王统终结', detail: '楚王负刍被俘后，项燕等继续拥立昌平君。昌平君败亡，楚地陆续设郡。',
+        source: '《史记》卷六 · 秦始皇本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/秦始皇本纪',
+      },
+      {
+        id: 'qin-unification-liaodong', year: -222, phase: '燕国灭亡', place: '辽东·襄平一带', area: 'china', location: [123.17, 41.27],
+        title: '秦军在辽东俘获燕王喜', detail: '燕王离开蓟城数年后，王贲进入辽东。燕的残余政权至此终结。',
+        source: '《史记》卷六 · 秦始皇本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/秦始皇本纪',
+      },
+      {
+        id: 'qin-unification-dai', year: -222, phase: '代国灭亡', place: '代地（今蔚县一带）', area: 'china', location: [114.57, 39.84],
+        title: '王贲回师，代王嘉被俘', detail: '邯郸失守后赵公子嘉在北方延续的政权也告结束。东方六国只余齐国。',
+        source: '《史记》卷六 · 秦始皇本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/秦始皇本纪',
+      },
+      {
+        id: 'qin-unification-linzi', year: -221, phase: '齐国归降', place: '临淄', area: 'china', location: [118.34, 36.86],
+        title: '秦军进入临淄，齐王建降秦', detail: '齐国首都易手，延续数代的诸侯国兼并战争由此结束，秦王政随后改用皇帝称号。',
+        source: '《史记》卷六 · 秦始皇本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/秦始皇本纪',
       },
       {
         id: 'qin-unifies', phase: '结束', place: '咸阳', chronicleTitle: '秦统一六国',
@@ -59,10 +99,32 @@ window.ATLAS_WAR_TRACKS = [
         title: '罗马使团在迦太基宣布开战', detail: '罗马派使节到迦太基追究萨贡托陷落的责任。交涉破裂，两国进入战争状态。',
         source: '美国中西部及南部古典学会 · 李维与波利比乌斯笔下的使团', sourceUrl: 'https://camws.org/sites/default/files/26862%20Livius%20Criticus.pdf#page=1',
       },
+      {ref: 'hannibal-trebia'},
+      {ref: 'hannibal-trasimene'},
       {
         id: 'cannae', year: -216, phase: '会战', place: '坎尼', area: 'europe', location: [16.15, 41.30],
         title: '汉尼拔在坎尼击败罗马军队', detail: '罗马在意大利南部蒙受重创。汉尼拔赢得了这场会战，罗马仍继续作战，战争又延续了十多年。',
         source: '意大利文化部 · 坎尼考古公园', sourceUrl: 'https://cultura.gov.it/luogo/parco-archeologico-di-canne-della-battaglia-e-antiquarium',
+      },
+      {
+        id: 'second-punic-war-syracuse', year: -212, phase: '西西里', place: '叙拉古', area: 'europe', location: [15.29, 37.06],
+        title: '罗马军队攻占叙拉古', detail: '叙拉古在希耶隆二世去世后改变阵营。马塞卢斯围城多时，破城时学者阿基米德遇难。',
+        source: '《世界历史百科全书》· 第二次布匿战争年表', sourceUrl: 'https://www.worldhistory.org/timeline/Second_Punic_War/',
+      },
+      {
+        id: 'second-punic-war-carthago-nova', year: -209, phase: '伊比利亚', place: '新迦太基（今卡塔赫纳）', area: 'europe', location: [-0.99, 37.6],
+        title: '西庇阿占领新迦太基', detail: '迦太基在伊比利亚的重要港口及城内财物落入罗马手中，半岛战局逐渐逆转。',
+        source: '《世界历史百科全书》· 第二次布匿战争年表', sourceUrl: 'https://www.worldhistory.org/timeline/Second_Punic_War/',
+      },
+      {
+        id: 'second-punic-war-metaurus', year: -207, phase: '意大利', place: '梅陶罗河下游一带', area: 'europe', location: [12.87, 43.75],
+        title: '哈斯德鲁巴在梅陶罗河战败身亡', detail: '汉尼拔的弟弟从伊比利亚进入意大利，未能与汉尼拔会师。罗马的北方压力减轻。',
+        source: '《世界历史百科全书》· 第二次布匿战争年表', sourceUrl: 'https://www.worldhistory.org/timeline/Second_Punic_War/',
+      },
+      {
+        id: 'second-punic-war-ilipa', year: -206, phase: '伊比利亚', place: '伊利帕（今塞维利亚附近）', area: 'europe', location: [-5.99, 37.51],
+        title: '西庇阿在伊利帕获胜', detail: '迦太基在伊比利亚的主力战败，随后退出主要据点。罗马开始把战争重心转向北非。',
+        source: '《世界历史百科全书》· 第二次布匿战争年表', sourceUrl: 'https://www.worldhistory.org/timeline/Second_Punic_War/',
       },
       {
         id: 'zama', year: -202, phase: '转折', place: '扎马一带', area: 'africa', location: [9.29, 36.11],
@@ -122,9 +184,24 @@ window.ATLAS_WAR_TRACKS = [
         source: '陕西师范大学 · 武则天的洛阳、玄宗的长安', sourceUrl: 'https://www.snu.edu.cn/info/1016/2855.htm',
       },
       {
+        id: 'an-shi-rebellion-mawei', year: 756, phase: '西行', place: '马嵬坡', area: 'china', location: [108.38, 34.32],
+        title: '唐玄宗西行途中发生马嵬坡事变', detail: '潼关失守后，玄宗离开长安。随行军士在马嵬哗变，杨国忠等人被杀，杨贵妃身亡。',
+        source: '《兴平县志》· 马嵬坡事变', sourceUrl: 'https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/xys_16200/201405/P020240923610153985830.pdf#page=35',
+      },
+      {
         id: 'tang-recovers-changan', year: 757, phase: '转折', place: '长安', area: 'china', location: [108.94, 34.25],
         title: '唐军收复长安', detail: '唐军与回纥援军收复长安，随后收复洛阳。朝廷得以返回都城，河北等地的战事仍在继续。',
         source: '陕西地方志 · 《武功县志》', sourceUrl: 'https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/xys_16200/201405/P020240923609703350740.pdf#page=47',
+      },
+      {
+        id: 'an-shi-rebellion-yecheng', year: 759, phase: '相州失利', place: '邺城', area: 'china', location: [114.62, 36.34],
+        title: '唐军围攻邺城失败', detail: '安庆绪被围期间，史思明率部南下。相州战事结束后，史思明杀安庆绪，夺取燕政权。',
+        source: '《资治通鉴》卷二百二十一 · 唐纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/資治通鑑_(維基文庫點校本)/卷221',
+      },
+      {
+        id: 'an-shi-rebellion-luoyang', year: 762, phase: '东都易手', place: '洛阳', area: 'china', location: [112.46, 34.68],
+        title: '唐与回纥联军重新取得洛阳', detail: '史朝义从东都败退河北，多名燕将随后向唐廷归降。叛乱进入最后阶段。',
+        source: '《资治通鉴》卷二百二十二 · 唐纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/資治通鑑_(四部叢刊本)/卷第二百二十二',
       },
       {
         id: 'shi-chaoyi-defeat', year: 763, phase: '结束', place: '幽州一带', area: 'china', location: [116.3, 40.0],
@@ -259,6 +336,21 @@ window.ATLAS_WAR_TRACKS = [
         source: '司马迁《史记》· 高祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/史記/卷008',
       },
       {
+        id: 'chu-han-contention-xingyang', year: -204, phase: '被围', place: '荥阳一带', area: 'china', location: [113.4, 34.95],
+        title: '刘邦在荥阳被围后脱身', detail: '楚汉围绕成皋和荥阳反复交战。刘邦离开荥阳，汉方守臣周苛等人随后遇害。',
+        source: '《史记》卷七 · 项羽本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/史記/卷007',
+      },
+      {
+        id: 'chu-han-contention-chenggao', year: -203, phase: '成皋易手', place: '成皋（今荥阳汜水一带）', area: 'china', location: [113.19, 34.82],
+        title: '汉军再度取得成皋', detail: '项羽东往处理彭越的活动，曹咎等战败。刘邦得以重新控制成皋及其附近的粮仓。',
+        source: '《史记》卷七 · 项羽本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/史記/卷007',
+      },
+      {
+        id: 'chu-han-contention-honggou', year: -203, phase: '议和', place: '鸿沟（荥阳一带）', area: 'china', location: [113.48, 34.9],
+        title: '楚汉约定以鸿沟为界', detail: '两方议定分界，项羽送还刘邦的家属。协议未能持久，楚汉双方很快重新交战。',
+        source: '《史记》卷七 · 项羽本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/史記/卷007',
+      },
+      {
         id: 'chu-han-gaixia', year: -202, phase: '决战', place: '垓下一带', area: 'china', location: [117.64, 33.33],
         title: '垓下决战后楚军瓦解',
         detail: '刘邦会合韩信、彭越等部，在垓下击败项羽。项羽突围后身亡，刘邦在随后数月建立汉朝。',
@@ -327,6 +419,12 @@ window.ATLAS_WAR_TRACKS = [
         chronicleTitle: '靖康之变与南宋建立',
       },
       {
+        id: 'jin-song-early-wars-huangtiandang', year: 1130, phase: '江南', place: '黄天荡一带', area: 'china', location: [119.06, 32.18],
+        title: '韩世忠与完颜宗弼在黄天荡相持', detail: '金军南下后准备渡江北还，在镇江、建康之间与宋军周旋，最后由建康一带北渡。',
+        source: '《宋史纪事本末》卷六十四', sourceUrl: 'https://zh.wikisource.org/zh-hans/宋史紀事本末/卷64',
+      },
+      {ref: 'yue-fei-xiangyang'},
+      {
         id: 'yue-fei-yancheng', year: 1140, phase: '会战', place: '郾城', area: 'china', location: [114.01, 33.58],
         title: '岳飞所部在郾城击退金军',
         detail: '宋金在河南多地交战。岳飞驻军郾城，其部击退进攻的金军。此后宋廷召回北进的各路部队。',
@@ -340,6 +438,21 @@ window.ATLAS_WAR_TRACKS = [
   },
   {
     id: 'genpei-war', name: '源平战争', scope: 'world', nodes: [
+      {
+        id: 'genpei-war-uji', year: 1180, phase: '开战', place: '宇治', area: 'eastasia', location: [135.81, 34.89],
+        title: '以仁王与源赖政在宇治败亡', detail: '反对平氏掌权的呼吁传到各地。宇治的失败并未终止起事，源赖朝随后在东国举兵。',
+        source: '《世界历史百科全书》· 源平战争', sourceUrl: 'https://www.worldhistory.org/Genpei_War/',
+      },
+      {
+        id: 'genpei-war-kurikara', year: 1183, phase: '北陆', place: '俱利伽罗山', area: 'eastasia', location: [136.8, 36.68],
+        title: '木曾义仲击败平氏北陆军', detail: '北陆战场的失利使平氏难以维持在京都的优势，源氏一方沿西南方向前进。',
+        source: '《世界历史百科全书》· 源平战争', sourceUrl: 'https://www.worldhistory.org/Genpei_War/',
+      },
+      {
+        id: 'genpei-war-kyoto', year: 1183, phase: '离京', place: '平安京', area: 'eastasia', location: [135.75, 35.01],
+        title: '平氏带着安德天皇离开京都', detail: '木曾义仲进入平安京，后鸟羽天皇随后即位。平氏继续拥戴安德天皇，出现两位天皇并立的局面。',
+        source: '《世界历史百科全书》· 源平战争', sourceUrl: 'https://www.worldhistory.org/Genpei_War/',
+      },
       {
         id: 'genpei-ichinotani', year: 1184, phase: '转折', place: '一之谷', area: 'eastasia', location: [135.106, 34.636],
         title: '源氏在一之谷击败平氏',
@@ -374,7 +487,22 @@ window.ATLAS_WAR_TRACKS = [
         detail: '樊城失守后，长期被围的襄阳投降。汉水中游的南宋防线崩溃，元军获得向长江流域推进的通道。',
         source: '湖北日报 · 襄阳保卫战', sourceUrl: 'https://news.hubeidaily.net/pc/c_2111904.html',
       },
+      {
+        id: 'mongol-song-war-ezhou', year: 1274, phase: '长江中游', place: '鄂州（今武汉武昌）', area: 'china', location: [114.31, 30.55],
+        title: '伯颜率元军进入鄂州', detail: '襄阳归元后，宋元争夺转到长江中游。鄂州、汉阳等地守臣先后归降。',
+        source: '《元史》卷一百二十七 · 伯颜传', sourceUrl: 'https://zh.wikisource.org/zh-hans/元史/卷127',
+      },
       {ref: 'wen-tianxiang-ganzhou'},
+      {
+        id: 'mongol-song-war-dingjiazhou', year: 1275, phase: '江南', place: '丁家洲（今铜陵一带）', area: 'china', location: [117.85, 30.96],
+        title: '贾似道所部在丁家洲失利', detail: '元军继续东下，宋朝廷罢免贾似道。长江下游州府相继面临去留抉择。',
+        source: '《元史》卷一百二十七 · 伯颜传', sourceUrl: 'https://zh.wikisource.org/zh-hans/元史/卷127',
+      },
+      {
+        id: 'mongol-song-war-changzhou', year: 1275, phase: '常州失守', place: '常州', area: 'china', location: [119.95, 31.78],
+        title: '常州反复易手后被元军攻陷', detail: '当地军民在姚訔等人带领下抵抗数月，城破后遭到屠戮。临安附近的局势愈发危急。',
+        source: '《元史》卷一百二十七 · 伯颜传', sourceUrl: 'https://zh.wikisource.org/zh-hans/元史/卷127',
+      },
       {
         id: 'linan-submission', year: 1276, phase: '都城易手', place: '临安', area: 'china', location: [120.17, 30.21],
         title: '宋恭帝在临安降元',
@@ -465,10 +593,21 @@ window.ATLAS_WAR_TRACKS = [
         source: '剑桥大学出版社 · 《亚历山大的征服》年表', sourceUrl: 'https://assets.cambridge.org/97811076/45394/frontmatter/9781107645394_frontmatter.pdf#page=11',
       },
       {
+        id: 'alexander-persian-campaign-tyre', year: -332, phase: '地中海岸', place: '推罗', area: 'westasia', location: [35.2, 33.27],
+        title: '推罗在数月围城后陷落', detail: '腓尼基港口推罗抵抗到夏季，城破后许多居民遭到奴役。亚历山大继续南行，进入埃及。',
+        source: '《世界历史百科全书》· 推罗之围', sourceUrl: 'https://www.worldhistory.org/article/107/alexanders-siege-of-tyre-332-bce/',
+      },
+      {ref: 'alexander-founds-alexandria'},
+      {
         id: 'alexander-gaugamela', year: -331, phase: '转折', place: '高加米拉一带', area: 'westasia', location: [43.49, 36.58],
         title: '亚历山大在高加米拉击败大流士三世',
         detail: '马其顿军在阿尔贝拉附近获胜，大流士三世逃离。巴比伦随即向亚历山大投降，波斯帝国的主要王都陆续易手。',
         source: '《遥感》· 高加米拉战场地点考证', sourceUrl: 'https://www.mdpi.com/2072-4292/13/5/904',
+      },
+      {
+        id: 'alexander-persian-campaign-susa', year: -331, phase: '波斯王都', place: '苏萨', area: 'westasia', location: [48.25, 32.19],
+        title: '亚历山大接收苏萨', detail: '高加米拉会战之后，波斯的王都之一苏萨归降。阿契美尼德王室积累的大批财物随之易手。',
+        source: '《世界历史百科全书》· 亚历山大年表', sourceUrl: 'https://www.worldhistory.org/timeline/Alexander_the_Great/',
       },
       {
         id: 'alexander-persepolis', year: -330, phase: '王朝覆亡', place: '波斯波利斯', area: 'westasia', location: [52.89, 29.93],
@@ -553,10 +692,25 @@ window.ATLAS_WAR_TRACKS = [
         source: '劳特利奇中世纪史料库 · 十字军东征年表', sourceUrl: 'https://routledgetextbooks.com/textbooks/medievalportal/9781405872935.php',
       },
       {
+        id: 'first-crusade-constantinople', year: 1096, phase: '汇合', place: '君士坦丁堡', area: 'westasia', location: [28.98, 41.01],
+        title: '西欧各路远征者陆续抵达拜占庭首都', detail: '皇帝阿莱克修斯一世与诸侯分别交涉，要求归还过去属于帝国的城市。',
+        source: '《世界历史百科全书》· 第一次十字军东征年表', sourceUrl: 'https://www.worldhistory.org/timeline/First_Crusade/',
+      },
+      {
         id: 'nicaea-surrender', year: 1097, phase: '易手', place: '尼西亚', area: 'westasia', location: [29.72, 40.43],
         title: '尼西亚向拜占庭方面投降',
         detail: '六月，鲁姆苏丹国原先的都城在十字军与拜占庭方面围攻后投降，由拜占庭接管。东征队伍继续向小亚细亚内陆前进。',
         source: '劳特利奇中世纪史料库 · 十字军东征年表', sourceUrl: 'https://routledgetextbooks.com/textbooks/medievalportal/9781405872935.php',
+      },
+      {
+        id: 'first-crusade-dorylaion', year: 1097, phase: '小亚细亚', place: '多里莱翁一带', area: 'westasia', location: [30.56, 39.79],
+        title: '十字军在多里莱翁击败塞尔柱军', detail: '尼西亚易手后，远征者向安纳托利亚内陆行进。夏季缺水和食物匮乏困扰着队伍。',
+        source: '《世界历史百科全书》· 第一次十字军东征年表', sourceUrl: 'https://www.worldhistory.org/timeline/First_Crusade/',
+      },
+      {
+        id: 'first-crusade-edessa', year: 1098, phase: '建立伯国', place: '埃德萨', area: 'westasia', location: [38.79, 37.16],
+        title: '鲍德温在埃德萨建立伯国', detail: '远征队主力围困安条克时，鲍德温在幼发拉底河以东取得政权，建立第一个十字军国家。',
+        source: '《世界历史百科全书》· 第一次十字军东征年表', sourceUrl: 'https://www.worldhistory.org/timeline/First_Crusade/',
       },
       {
         id: 'antioch-1098', year: 1098, phase: '转折', place: '安条克', area: 'westasia', location: [36.16, 36.2],
@@ -585,10 +739,25 @@ window.ATLAS_WAR_TRACKS = [
         source: '剑桥大学出版社 · 《十字军东征文学指南》年表', sourceUrl: 'https://assets.cambridge.org/97811084/74511/frontmatter/9781108474511_frontmatter.pdf#page=13',
       },
       {
+        id: 'third-crusade-siege', year: 1189, phase: '围城开始', place: '阿卡', area: 'westasia', location: [35.08, 32.92],
+        title: '居伊从推罗前往阿卡', detail: '失去耶路撒冷王位实际控制权的居伊率部围城，各地十字军陆续抵达，僵局延续近两年。',
+        source: '《世界历史百科全书》· 第三次十字军东征年表', sourceUrl: 'https://www.worldhistory.org/timeline/Third_Crusade/',
+      },
+      {
+        id: 'third-crusade-cyprus', year: 1191, phase: '岛屿易手', place: '利马索尔', area: 'westasia', location: [33.04, 34.67],
+        title: '理查一世取得塞浦路斯', detail: '英格兰船队途中遭遇风暴，理查与岛上统治者发生冲突。此后他从塞浦路斯赶赴阿卡。',
+        source: '《世界历史百科全书》· 第三次十字军东征年表', sourceUrl: 'https://www.worldhistory.org/timeline/Third_Crusade/',
+      },
+      {
         id: 'acre-1191', year: 1191, phase: '转折', place: '阿卡', area: 'westasia', location: [35.069, 32.922],
         title: '阿卡守军向十字军投降',
         detail: '在长期围城后，阿卡守军向十字军投降。法王腓力二世和英王理查一世都曾参与围城，这座港口成为十字军控制海岸的重要据点。',
         source: '耶鲁大学出版社 · 阿卡之围', sourceUrl: 'https://yalebooks.yale.edu/2020/04/14/the-siege-of-acre/',
+      },
+      {
+        id: 'third-crusade-arsuf', year: 1191, phase: '海岸交战', place: '阿尔苏夫', area: 'westasia', location: [34.81, 32.2],
+        title: '理查一世在阿尔苏夫获胜', detail: '十字军沿地中海岸南下，在阿尔苏夫与萨拉丁交战。会战之后，雅法成为双方争夺的焦点。',
+        source: '《世界历史百科全书》· 第三次十字军东征年表', sourceUrl: 'https://www.worldhistory.org/timeline/Third_Crusade/',
       },
       {
         id: 'richard-ends-crusade', year: 1192, phase: '结束', place: '阿卡港', area: 'westasia', location: [35.07, 32.92],
@@ -605,6 +774,26 @@ window.ATLAS_WAR_TRACKS = [
         title: '约克公爵在圣奥尔本斯击败王军',
         detail: '约克派在城中击败亨利六世一方，国王落入对手之手。这场战斗通常被视为玫瑰战争的开端。',
         source: '英国国家档案馆 · 玫瑰战争', sourceUrl: 'https://www.nationalarchives.gov.uk/explore-the-collection/explore-by-time-period/medieval/the-wars-of-the-roses/',
+      },
+      {
+        id: 'wars-of-the-roses-wakefield', year: 1460, phase: '约克家族受挫', place: '韦克菲尔德', area: 'europe', location: [-1.49, 53.66],
+        title: '约克公爵理查在韦克菲尔德战死', detail: '继承英格兰王位的主张转由长子爱德华继续争取。兰开斯特一方一度占据优势。',
+        source: '英国历史网 · 玫瑰战争', sourceUrl: 'https://www.historic-uk.com/HistoryUK/HistoryofEngland/The-Wars-of-the-Roses/',
+      },
+      {
+        id: 'wars-of-the-roses-towton', year: 1461, phase: '王位易手', place: '陶顿', area: 'europe', location: [-1.27, 53.85],
+        title: '爱德华四世在陶顿取得决定性胜利', detail: '约克家族把兰开斯特军逐出战场，亨利六世一方退往苏格兰，爱德华得以巩固王位。',
+        source: '英国王室 · 爱德华四世', sourceUrl: 'https://www.royal.uk/edward-iv',
+      },
+      {
+        id: 'wars-of-the-roses-barnet', year: 1471, phase: '复辟失败', place: '巴尼特', area: 'europe', location: [-0.2, 51.66],
+        title: '爱德华四世在巴尼特击败沃里克伯爵', detail: '曾帮助约克家族登上王位的沃里克改而拥立亨利六世。爱德华从流亡中归来，沃里克战死。',
+        source: '英国王室 · 爱德华四世', sourceUrl: 'https://www.royal.uk/edward-iv',
+      },
+      {
+        id: 'wars-of-the-roses-tewkesbury', year: 1471, phase: '继承危机', place: '图克斯伯里', area: 'europe', location: [-2.16, 51.98],
+        title: '兰开斯特王储在图克斯伯里战死', detail: '玛格丽特王后被俘，亨利六世不久死于伦敦塔。约克王朝由此获得一段相对稳定的统治。',
+        source: '英国王室 · 爱德华四世', sourceUrl: 'https://www.royal.uk/edward-iv',
       },
       {
         id: 'battle-bosworth', year: 1485, phase: '王朝更替', place: '博斯沃思原野', area: 'europe', location: [-1.44, 52.578],
@@ -852,10 +1041,30 @@ window.ATLAS_WAR_TRACKS = [
         source: '剑桥大学出版社 · 修昔底德《伯罗奔尼撒战争史》第二卷', sourceUrl: 'https://www.cambridge.org/core/books/abs/thucydides/first-year-of-the-war-43130-ii-1471/4997917E81E1DC5FE20C77AD67101BB4',
       },
       {
+        id: 'peloponnesian-war-pylos', year: -425, phase: '西岸', place: '皮洛斯', area: 'europe', location: [21.66, 36.94],
+        title: '雅典在皮洛斯附近俘获斯巴达人', detail: '斯法克特里亚岛上的一批斯巴达公民投降，雅典获得了罕见的谈判筹码。',
+        source: '《世界历史百科全书》· 伯罗奔尼撒战争年表', sourceUrl: 'https://www.worldhistory.org/timeline/Peloponnesian_War/',
+      },
+      {
+        id: 'peloponnesian-war-amphipolis', year: -422, phase: '北方战局', place: '安菲波利斯', area: 'europe', location: [23.85, 40.82],
+        title: '双方重要将领在安菲波利斯身亡', detail: '雅典的克里昂和斯巴达的伯拉西达斯先后战死，主张议和的一派随后占据上风。',
+        source: '《世界历史百科全书》· 伯罗奔尼撒战争年表', sourceUrl: 'https://www.worldhistory.org/timeline/Peloponnesian_War/',
+      },
+      {
+        id: 'peloponnesian-war-nicias', year: -421, phase: '和约', place: '雅典', area: 'europe', location: [23.73, 37.98],
+        title: '雅典与斯巴达议定尼基阿斯和约', detail: '双方原拟停战五十年，部分盟邦却拒绝接受，原有争端并未完全解决。',
+        source: '《世界历史百科全书》· 伯罗奔尼撒战争年表', sourceUrl: 'https://www.worldhistory.org/timeline/Peloponnesian_War/',
+      },
+      {
         id: 'athens-syracuse-defeat', year: -413, phase: '转折', place: '叙拉古一带', area: 'europe', location: [15.28, 37.04],
         title: '雅典的西西里远征失败',
         detail: '雅典围攻叙拉古的远征军溃败，大批人员被俘。雅典损失船只和人力，西西里的战事也改变了爱琴海两大同盟的实力对比。',
         source: '利维乌斯古代史资料库 · 西西里远征', sourceUrl: 'https://www.livius.org/articles/concept/peloponnesian-war/sicilian-expedition/',
+      },
+      {
+        id: 'peloponnesian-war-goatriver', year: -405, phase: '海战', place: '羊河口一带', area: 'europe', location: [26.56, 40.34],
+        title: '雅典舰队在羊河口遭到重创', detail: '斯巴达将领吕山德获得海上优势。雅典与黑海粮食产地的联系中断，次年接受投降条件。',
+        source: '《世界历史百科全书》· 伯罗奔尼撒战争年表', sourceUrl: 'https://www.worldhistory.org/timeline/Peloponnesian_War/',
       },
       {
         id: 'athens-surrenders-sparta', year: -404, phase: '结束', place: '雅典', area: 'europe', location: [23.726, 37.974],
@@ -1555,6 +1764,1066 @@ window.ATLAS_WAR_TRACKS = [
         id: 'song-armistice-546', year: -546, phase: '弭兵之会', place: '宋都商丘', area: 'china', location: [115.60, 34.38],
         title: '宋国向戌促成晋楚弭兵', detail: '晋、楚及中原诸国的代表在宋都会盟，商议止战与交聘。持续数代的晋楚争霸进入缓和时期。',
         source: '长江大学荆楚文化网 · 楚国历史大事记', sourceUrl: 'https://chu.yangtzeu.edu.cn/info/1009/1554.htm',
+      },
+    ],
+  },
+  {
+    id: 'seven-states', name: '七国之乱', scope: 'huaxia', nodes: [
+      {id: 'event-吴、楚等七国起兵后被汉廷平定', phase: '起兵', place: '广陵', chronicleTitle: '吴、楚等七国起兵后被汉廷平定'},
+      {
+        id: 'seven-states-chao-cuo', year: -154, phase: '朝议', place: '长安', area: 'china', location: [108.86, 34.35],
+        title: '景帝处死晁错，诸王并未罢兵', detail: '吴楚以诛晁错为起兵名义，长安朝廷试图借此结束叛乱，但双方已难以和解。',
+        source: '《史记》卷一百六 · 吴王濞列传', sourceUrl: 'https://zh.wikisource.org/wiki/史記/卷106',
+      },
+      {
+        id: 'seven-states-suiyang', year: -154, phase: '梁国受围', place: '睢阳', area: 'china', location: [115.6, 34.38],
+        title: '梁孝王守住睢阳', detail: '吴楚联军进入梁国，梁王刘武派使者向汉廷求援，睢阳成为诸王西进受阻之地。',
+        source: '《史记》卷一百六 · 吴王濞列传', sourceUrl: 'https://zh.wikisource.org/zh-hans/史記三家註/卷106',
+      },
+      {
+        id: 'seven-states-changyi', year: -154, phase: '汉廷应战', place: '昌邑（今巨野南）', area: 'china', location: [116.06, 35.25],
+        title: '周亚夫在昌邑主持平乱', detail: '梁国屡次告急，汉军仍驻昌邑，景帝与周亚夫对如何救梁出现分歧。',
+        source: '《史记》卷一百六 · 吴王濞列传', sourceUrl: 'https://zh.wikisource.org/zh-hans/史記三家註/卷106',
+      },
+      {
+        id: 'seven-states-xiayi', year: -154, phase: '溃退', place: '下邑（今砀山一带）', area: 'china', location: [116.35, 34.43],
+        title: '吴楚联军在下邑失利', detail: '梁都久攻不下，诸侯军转向汉军驻地，失败后吴王南逃，楚王一方瓦解。',
+        source: '《史记》卷一百六 · 吴王濞列传', sourceUrl: 'https://zh.wikisource.org/zh-hans/史記三家註/卷106',
+      },
+      {
+        id: 'seven-states-dantu', year: -154, phase: '结局', place: '丹徒一带', area: 'china', location: [119.5, 32.18],
+        title: '吴王刘濞在丹徒身亡', detail: '刘濞过江投奔东越，东瓯人随后将他杀死。吴国原有封地被重新处置。',
+        source: '《史记》卷一百六 · 吴王濞列传', sourceUrl: 'https://zh.wikisource.org/zh-hans/史記三家註/卷106',
+      },
+    ],
+  },
+  {
+    id: 'han-nanyue', name: '汉与南越之战', scope: 'huaxia', nodes: [
+      {
+        id: 'han-nanyue-court', year: -112, phase: '内变', place: '番禺', area: 'china', location: [113.27, 23.13],
+        title: '吕嘉另立南越王', detail: '南越王赵兴和太后支持归汉，丞相吕嘉反对，政变后改立赵建德，汉使也遇害。',
+        source: '《史记》卷一百一十三 · 南越列传', sourceUrl: 'https://zh.wikisource.org/zh-hans/史記三家註/卷113',
+      },
+      {
+        id: 'han-nanyue-hanqianqiu', year: -112, phase: '失利', place: '番禺外围（方位示意）', area: 'china', location: [113.28, 23.21],
+        title: '韩千秋一行未能进入番禺', detail: '汉廷最初派出的一支队伍在王都附近覆没。吕嘉把汉使的符节送到边界。',
+        source: '《史记》卷一百一十三 · 南越列传', sourceUrl: 'https://zh.wikisource.org/zh-hans/史記三家註/卷113',
+      },
+      {
+        id: 'han-nanyue-hengpu', year: -112, phase: '南下', place: '横浦关（今大庾岭一带）', area: 'china', location: [114.33, 25.33],
+        title: '杨仆经横浦进入岭南', detail: '汉武帝决定出兵，杨仆从豫章南下，路博德则从桂阳进入南越境内。',
+        source: '《史记》卷一百一十三 · 南越列传', sourceUrl: 'https://zh.wikisource.org/zh-hans/史記三家註/卷113',
+      },
+      {
+        id: 'han-nanyue-shimen', year: -111, phase: '逼近王都', place: '石门（今广州西北）', area: 'china', location: [113.22, 23.22],
+        title: '石门失守，番禺形势紧迫', detail: '杨仆所部越过石门，与路博德等人会合，战事转到南越王都附近。',
+        source: '《史记》卷一百一十三 · 南越列传', sourceUrl: 'https://zh.wikisource.org/zh-hans/史記三家註/卷113',
+      },
+      {id: 'event-汉军攻取番禺，南越故地纳入汉朝郡县', phase: '归入汉朝', place: '番禺', chronicleTitle: '汉军攻取番禺，南越故地纳入汉朝郡县'},
+    ],
+  },
+  {
+    id: 'yellow-turban-184', name: '黄巾起义（中平元年）', scope: 'huaxia', nodes: [
+      {ref: 'event-张角等发动黄巾起义'},
+      {
+        id: 'yellow-turban-184-changshe', year: 184, phase: '颍川', place: '长社（今长葛一带）', area: 'china', location: [113.75, 34.21],
+        title: '波才所部在长社失利', detail: '五月，皇甫嵩和朱儁在长社击败颍川黄巾。曹操此时也奉命赶到颍川。',
+        source: '《后汉书》卷八 · 孝灵帝纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/後漢書_(維基文庫點校本)/卷8',
+      },
+      {
+        id: 'yellow-turban-184-cangting', year: 184, phase: '东郡', place: '仓亭（今阳谷一带）', area: 'china', location: [115.88, 36.1],
+        title: '皇甫嵩在仓亭击败卜己', detail: '战事从颍川延及黄河下游，东郡黄巾首领卜己等被俘。',
+        source: '《后汉书》卷八 · 孝灵帝纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/後漢書_(維基文庫點校本)/卷8',
+      },
+      {
+        id: 'yellow-turban-184-guangzong', year: 184, phase: '冀州', place: '广宗一带', area: 'china', location: [115.14, 37.13],
+        title: '张梁在广宗败亡', detail: '张角病死后，弟弟张梁率众留在广宗。十月，广宗黄巾遭到重创。',
+        source: '《后汉书》卷八 · 孝灵帝纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/後漢書_(維基文庫點校本)/卷8',
+      },
+      {
+        id: 'yellow-turban-184-xiaquyang', year: 184, phase: '巨鹿郡', place: '下曲阳（今晋州一带）', area: 'china', location: [115.05, 38.02],
+        title: '张宝所部在下曲阳瓦解', detail: '皇甫嵩与巨鹿太守郭典击败张宝，冀州黄巾的主要据点相继失守。',
+        source: '《后汉书》卷八 · 孝灵帝纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/後漢書_(維基文庫點校本)/卷8',
+      },
+      {
+        id: 'yellow-turban-184-wan', year: 184, phase: '南阳', place: '宛城', area: 'china', location: [112.53, 32.99],
+        title: '朱儁收复宛城', detail: '孙夏离开宛城，南阳黄巾的主力随后解体。其他地方仍有人以黄巾名义起事。',
+        source: '《后汉书》卷八 · 孝灵帝纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/後漢書_(維基文庫點校本)/卷8',
+      },
+    ],
+  },
+  {
+    id: 'liu-bei-yizhou', name: '刘备入蜀与益州之争', scope: 'huaxia', nodes: [
+      {
+        id: 'liu-bei-yizhou-fu', year: 211, phase: '相会', place: '涪县（今绵阳）', area: 'sichuan', location: [104.75, 31.47],
+        title: '刘璋在涪县迎接刘备', detail: '益州牧刘璋请刘备入蜀应对汉中的张鲁。两人在涪县宴会相见，此时尚以盟友相待。',
+        source: '《三国志》卷三十二 · 先主传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷32',
+      },
+      {
+        id: 'liu-bei-yizhou-jiameng', year: 211, phase: '驻留', place: '葭萌（今昭化）', area: 'sichuan', location: [105.71, 32.32],
+        title: '刘备驻留葭萌', detail: '刘璋回到成都后，刘备北上葭萌，没有立即前往汉中，转而结交益州当地人士。',
+        source: '《三国志》卷三十二 · 先主传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷32',
+      },
+      {
+        id: 'liu-bei-yizhou-split', year: 212, phase: '决裂', place: '涪县', area: 'sichuan', location: [104.75, 31.47],
+        title: '刘备与刘璋公开决裂', detail: '张松与刘备联络一事败露，刘璋下令断绝往来。刘备南返并占据涪县。',
+        source: '《三国志》卷三十二 · 先主传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷32',
+      },
+      {
+        id: 'liu-bei-yizhou-luo', year: 213, phase: '雒城', place: '雒县（今广汉）', area: 'sichuan', location: [104.28, 30.98],
+        title: '刘循据守雒城', detail: '刘璋之子刘循退守雒城。围城延续到次年，其间庞统身亡，荆州方面也派人入蜀增援。',
+        source: '《三国志》卷三十二 · 先主传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷32',
+      },
+      {
+        id: 'liu-bei-yizhou-chengdu', year: 214, phase: '交接', place: '成都', area: 'sichuan', location: [104.07, 30.66],
+        title: '刘璋交出成都', detail: '简雍入城劝说，刘璋出降，随后迁往荆州。刘备取得益州，任用一批原刘璋属官。',
+        source: '《三国志》卷三十二 · 先主传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷32',
+      },
+    ],
+  },
+  {
+    id: 'hanzhong-219', name: '汉中之争', scope: 'huaxia', nodes: [
+      {
+        id: 'hanzhong-219-nanzheng', year: 215, phase: '张鲁归降', place: '南郑', area: 'china', location: [107.03, 33.07],
+        title: '曹操接管汉中', detail: '张鲁归降，汉中由张氏长期经营的地方政权转入曹操控制，益州北部局势随之改变。',
+        source: '《三国志》卷三十二 · 先主传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷32',
+      },
+      {
+        id: 'hanzhong-219-xiabian', year: 218, phase: '西线', place: '下辨（今成县一带）', area: 'china', location: [105.73, 33.74],
+        title: '刘备一方在下辨失利', detail: '张飞、马超等与曹洪在武都一带交战，吴兰和雷铜先后身亡。',
+        source: '《三国志》卷三十二 · 先主传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷32',
+      },
+      {
+        id: 'hanzhong-219-yangping', year: 218, phase: '对峙', place: '阳平关（今勉县西）', area: 'china', location: [106.61, 33.15],
+        title: '刘备与夏侯渊相持于阳平', detail: '刘备亲赴汉中，战事延续到次年。汉中郡治南郑仍由曹方控制。',
+        source: '《三国志》卷三十二 · 先主传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷32',
+      },
+      {
+        id: 'hanzhong-219-dingjun', year: 219, phase: '转折', place: '定军山', area: 'china', location: [106.67, 33.11],
+        title: '夏侯渊在定军山之战中身亡', detail: '黄忠所部获胜，张郃等接掌曹军。曹操随后从长安来到汉中。',
+        source: '《资治通鉴》卷六十八 · 汉纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/資治通鑑/卷068',
+      },
+      {
+        id: 'hanzhong-219-mianyang', year: 219, phase: '称王', place: '沔阳（今勉县）', area: 'china', location: [106.68, 33.15],
+        title: '刘备在沔阳称汉中王', detail: '曹操退回长安后，刘备在沔阳接受群臣推戴，回到成都前任命魏延镇守汉中。',
+        source: '《三国志》卷三十二 · 先主传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷32',
+      },
+    ],
+  },
+  {
+    id: 'yiling-222', name: '夷陵之战', scope: 'huaxia', nodes: [
+      {
+        id: 'yiling-222-east', year: 221, phase: '出师', place: '成都', area: 'china', location: [104.07, 30.66],
+        title: '刘备决定东征孙权', detail: '荆州易手后双方关系破裂。刘备在成都称帝不久亲自东行，孙权派人求和未果。',
+        source: '《三国志》卷三十二 · 先主传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷32',
+      },
+      {
+        id: 'yiling-222-zigui', year: 221, phase: '峡口', place: '秭归故城一带', area: 'china', location: [110.69, 31.02],
+        title: '蜀军进至秭归', detail: '吴方李异、刘阿等退却，刘备驻留秭归。孙权委任陆逊统领迎战诸军。',
+        source: '《三国志》卷三十二 · 先主传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷32',
+      },
+      {
+        id: 'yiling-222-yidao', year: 222, phase: '相持', place: '夷道（今宜都）', area: 'china', location: [111.45, 30.39],
+        title: '孙桓在夷道受围', detail: '吴军将领孙桓与蜀军交战后被围，陆逊与诸将对是否立刻救援意见不一。',
+        source: '《三国志》卷五十八 · 陆逊传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷58',
+      },
+      {
+        id: 'yiling-222-xiaoting', year: 222, phase: '转折', place: '猇亭一带', area: 'china', location: [111.43, 30.55],
+        title: '蜀军在猇亭败退', detail: '数月相持之后，陆逊所部在夷陵一带获胜。蜀将冯习、张南等人战死。',
+        source: '《三国志》卷五十八 · 陆逊传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷58',
+      },
+      {
+        id: 'yiling-222-baidi', year: 222, phase: '西撤', place: '白帝城', area: 'china', location: [109.57, 31.04],
+        title: '刘备退回白帝城', detail: '吴军止步于峡口附近，刘备留在永安。孙权再次遣使议和，双方往来逐渐恢复。',
+        source: '《三国志》卷三十二 · 先主传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷32',
+      },
+      {ref: 'zhuge-liang-regency'},
+    ],
+  },
+  {
+    id: 'wei-conquest-shu', name: '魏灭蜀之战', scope: 'huaxia', nodes: [
+      {
+        id: 'wei-conquest-shu-hanzhong', year: 263, phase: '汉中', place: '汉城（今勉县一带）', area: 'china', location: [106.7, 33.15],
+        title: '魏军进入汉中', detail: '钟会所部进入汉中盆地，汉城、乐城的蜀军仍在坚守，蜀汉朝廷急派援军。',
+        source: '《资治通鉴》卷七十八 · 魏纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/資治通鑑/卷078',
+      },
+      {
+        id: 'wei-conquest-shu-yanganguan', year: 263, phase: '关口失守', place: '阳安关口一带', area: 'china', location: [106.37, 33.1],
+        title: '阳安关口守将蒋舒降魏', detail: '另一名守将傅佥战死，钟会取得关中储粮。姜维此时仍在从西北赶回。',
+        source: '《三国志》卷二十八 · 邓艾、钟会传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷28',
+      },
+      {
+        id: 'wei-conquest-shu-jiange', year: 263, phase: '对峙', place: '剑阁', area: 'china', location: [105.57, 32.21],
+        title: '姜维在剑阁与钟会相持', detail: '姜维和张翼、廖化等会合，魏军一度未能继续前进。邓艾则进入蜀地。',
+        source: '《三国志》卷二十八 · 邓艾、钟会传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷28',
+      },
+      {
+        id: 'wei-conquest-shu-mianzhu', year: 263, phase: '绵竹', place: '绵竹故城（今德阳一带）', area: 'china', location: [104.38, 31.14],
+        title: '诸葛瞻在绵竹战死', detail: '诸葛亮之子诸葛瞻与邓艾所部交战失利，成都朝廷开始讨论去留。',
+        source: '《三国志》卷二十八 · 邓艾、钟会传', sourceUrl: 'https://zh.wikisource.org/zh-hans/三國志/卷28',
+      },
+      {
+        id: 'wei-conquest-shu-chengdu', year: 263, phase: '投降', place: '成都', area: 'china', location: [104.07, 30.66],
+        title: '刘禅接受谯周建议降魏', detail: '邓艾抵达成都，刘禅出降并命令姜维等人停止抵抗。蜀汉政权结束。',
+        source: '《资治通鉴》卷七十八 · 魏纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/資治通鑑/卷078',
+      },
+    ],
+  },
+  {
+    id: 'early-tang-unification', name: '李渊起兵与唐初统一战争', scope: 'huaxia', nodes: [
+      {
+        id: 'early-tang-unification-jinyang', year: 617, phase: '起兵', place: '晋阳', area: 'china', location: [112.46, 37.72],
+        title: '李渊在晋阳起兵', detail: '隋末各地政权并起，太原留守李渊与诸子起事，举兵西向关中。',
+        source: '《旧唐书》卷一 · 高祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/舊唐書/卷1',
+      },
+      {
+        id: 'early-tang-unification-changan', year: 617, phase: '入关', place: '长安', area: 'china', location: [108.95, 34.26],
+        title: '李渊进入隋都', detail: '李渊拥立隋炀帝之孙杨侑，自己以大丞相掌握朝政，受封唐王。',
+        source: '《旧唐书》卷一 · 高祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/舊唐書/卷1',
+      },
+      {
+        id: 'early-tang-unification-qianshui', year: 618, phase: '陇右', place: '浅水原（今长武一带）', area: 'china', location: [107.8, 35.21],
+        title: '薛仁杲向唐军投降', detail: '李渊建唐后，关中西北仍有薛氏政权。李世民获胜后，唐朝取得陇右多地。',
+        source: '《旧唐书》卷一 · 高祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/舊唐書/卷1',
+      },
+      {
+        id: 'early-tang-unification-jiexiu', year: 620, phase: '河东', place: '介休', area: 'china', location: [111.92, 37.03],
+        title: '刘武周势力退出河东', detail: '李世民在介休一带取胜，刘武周和宋金刚北走突厥，唐朝收回晋阳等地。',
+        source: '《新唐书》卷一 · 高祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/新唐書/卷001',
+      },
+      {ref: 'taizong-hulao'},
+      {
+        id: 'early-tang-unification-luoyang', year: 621, phase: '中原', place: '洛阳', area: 'china', location: [112.47, 34.68],
+        title: '王世充在洛阳降唐', detail: '窦建德被俘的消息传来后，王世充放弃抵抗，唐朝接收以洛阳为中心的郑政权。',
+        source: '《旧唐书》卷一 · 高祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/舊唐書/卷1',
+      },
+      {
+        id: 'early-tang-unification-jiangling', year: 621, phase: '长江中游', place: '江陵', area: 'china', location: [112.19, 30.36],
+        title: '萧铣在江陵降唐', detail: '李孝恭等进入荆州，萧铣为避免城中百姓继续受困，交出梁政权的都城。',
+        source: '《旧唐书》卷一 · 高祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/舊唐書/卷1',
+      },
+      {
+        id: 'early-tang-unification-danyang', year: 624, phase: '江南', place: '丹阳（今南京）', area: 'china', location: [118.78, 32.06],
+        title: '辅公祏建立的宋政权覆灭', detail: '唐军进入丹阳，辅公祏离城后被俘。东南地区的大规模割据告一段落。',
+        source: '《新唐书》卷一 · 高祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/新唐書/卷001',
+      },
+    ],
+  },
+  {
+    id: 'jin-conquest-liao', name: '金辽战争', scope: 'huaxia', nodes: [
+      {
+        id: 'jin-conquest-liao-ningjiang', year: 1114, phase: '起兵', place: '宁江州（今扶余一带）', area: 'china', location: [124.87, 45.43],
+        title: '完颜阿骨打攻取宁江州', detail: '女真各部与辽朝的矛盾转为公开战争，辽廷派兵前往松花江流域。',
+        source: '《金史》卷二 · 太祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/金史/卷2',
+      },
+      {
+        id: 'jin-conquest-liao-chuhudian', year: 1114, phase: '转折', place: '出河店（今松原一带）', area: 'china', location: [124.78, 45.19],
+        title: '辽军在出河店失利', detail: '女真军在混同江一带击败辽朝援军。阿骨打随后得到更多部众拥戴。',
+        source: '《金史》卷二 · 太祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/金史/卷2',
+      },
+      {ref: 'event-完颜阿骨打建立金朝'},
+      {
+        id: 'jin-conquest-liao-huanglong', year: 1115, phase: '府城易手', place: '黄龙府（今农安）', area: 'china', location: [125.18, 44.43],
+        title: '金军取得黄龙府', detail: '黄龙府是辽朝东北部的重镇，城池易手后，辽廷开始筹划由皇帝亲征。',
+        source: '《金史》卷二 · 太祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/金史/卷2',
+      },
+      {
+        id: 'jin-conquest-liao-shangjing', year: 1120, phase: '上京失守', place: '辽上京临潢府', area: 'china', location: [119.38, 43.98],
+        title: '辽上京归金', detail: '阿骨打抵临辽上京，守将降服。辽朝五京中最具象征意义的一座都城转入金朝控制。',
+        source: '《金史》卷二 · 太祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/金史/卷2',
+      },
+      {
+        id: 'jin-conquest-liao-zhongjing', year: 1122, phase: '中京失守', place: '辽中京大定府', area: 'china', location: [118.99, 41.59],
+        title: '金军进入辽中京', detail: '大定府失守后，天祚帝辗转西逃，留在南京析津府的辽臣另立耶律淳。',
+        source: '《金史》卷二 · 太祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/金史/卷2',
+      },
+      {
+        id: 'jin-conquest-liao-yingzhou', year: 1125, phase: '终局', place: '应州附近（今山西北部一带）', area: 'china', location: [113.19, 39.56],
+        title: '天祚帝被俘', detail: '金军在应州附近俘获耶律延禧，辽朝在北方的统治结束。耶律大石一支此后在中亚立足。',
+        source: '《金史》卷三 · 太宗本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/金史/卷3',
+      },
+    ],
+  },
+  {
+    id: 'mongol-jin-war', name: '蒙金战争', scope: 'huaxia', nodes: [
+      {
+        id: 'mongol-jin-war-yehuling', year: 1211, phase: '开战', place: '野狐岭（今张北南）', area: 'china', location: [114.7, 41.04],
+        title: '蒙古军在野狐岭击败金军', detail: '成吉思汗南下，金朝在宣德州一带失利。燕山以北多个州县先后易手。',
+        source: '《元史》卷一 · 太祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/元史/卷001',
+      },
+      {
+        id: 'mongol-jin-war-kaifeng', year: 1214, phase: '迁都', place: '汴京', area: 'china', location: [114.35, 34.8],
+        title: '金宣宗从中都迁往汴京', detail: '金蒙一度议和，蒙古军撤走后金廷决定南迁，中都从京师变成留守重镇。',
+        source: '《元史》卷一 · 太祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/元史/卷001',
+      },
+      {
+        id: 'mongol-jin-war-zhongdu', year: 1215, phase: '中都失守', place: '金中都（今北京西南）', area: 'china', location: [116.34, 39.86],
+        title: '金中都被蒙古军占领', detail: '围困期间城中粮食匮乏，守臣完颜承晖去世。金朝的统治中心转到黄河以南。',
+        source: '《元史》卷一 · 太祖本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/元史/卷001',
+      },
+      {
+        id: 'mongol-jin-war-sanfeng', year: 1232, phase: '转折', place: '三峰山（今禹州一带）', area: 'china', location: [113.45, 34.17],
+        title: '金军在三峰山失利', detail: '拖雷所部与金军在钧州附近会战，完颜合达等重臣败亡。汴京面临围困。',
+        source: '《元史》卷二 · 太宗本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/元史/卷002',
+      },
+      {
+        id: 'mongol-jin-war-bianjing', year: 1233, phase: '汴京易手', place: '汴京', area: 'china', location: [114.35, 34.8],
+        title: '崔立以汴京降蒙古', detail: '金哀宗已经离开都城，留守城中的崔立发动政变。金廷经归德辗转退到蔡州。',
+        source: '《元史》卷二 · 太宗本纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/元史/卷002',
+      },
+      {id: 'event-蒙古与南宋合兵攻破蔡州', phase: '终局', place: '蔡州', chronicleTitle: '蒙古与南宋合兵攻破蔡州'},
+    ],
+  },
+  {
+    id: 'albazin', name: '清俄雅克萨之战与边界谈判', scope: 'huaxia', nodes: [
+      {
+        id: 'albazin-aigun', year: 1683, phase: '设官', place: '瑷珲旧城一带', area: 'china', location: [127.51, 50.03],
+        title: '清廷设黑龙江将军', detail: '清廷调整东北行政区划，任命萨布素为首任黑龙江将军，驻守黑龙江沿岸。',
+        source: '黑龙江省人民政府 · 黑龙江历史沿革', sourceUrl: 'https://www.hlj.gov.cn/hlj/c108496/list_left_tt.shtml',
+      },
+      {
+        id: 'albazin-first', year: 1685, phase: '首次围城', place: '雅克萨', area: 'china', location: [124.07, 53.39],
+        title: '雅克萨俄军同意撤离', detail: '清军围城后，俄方守军同意退出，一批被扣留的达斡尔、索伦等族人获释。',
+        source: '吉林省地方志 · 1685年编年史', sourceUrl: 'https://dfz.jl.gov.cn/zsjl/201712/t20171212_5216426.html',
+      },
+      {
+        id: 'albazin-return', year: 1685, phase: '再度占领', place: '雅克萨', area: 'china', location: [124.07, 53.39],
+        title: '俄军重返雅克萨', detail: '得知清军已撤往瑷珲，尼布楚方面重新派人占据雅克萨，争端再起。',
+        source: '吉林省地方志 · 1685年编年史', sourceUrl: 'https://dfz.jl.gov.cn/zsjl/201712/t20171212_5216426.html',
+      },
+      {
+        id: 'albazin-second', year: 1686, phase: '再次围城', place: '雅克萨', area: 'china', location: [124.07, 53.39],
+        title: '雅克萨再度被围', detail: '双方在黑龙江上游相持数月。俄国使者启程前往北京，要求议定两国边界。',
+        source: '吉林省地方志 · 1686年编年史', sourceUrl: 'https://dfz.jl.gov.cn/zsjl/201712/t20171218_5216427.html',
+      },
+      {
+        id: 'albazin-envoy', year: 1686, phase: '交涉', place: '北京', area: 'china', location: [116.39, 39.91],
+        title: '俄国使者抵达北京请求解围', detail: '俄方带来沙皇信件，同意议界。清廷随后命令停止进攻，为双方正式会谈创造条件。',
+        source: '吉林省地方志 · 1686年编年史', sourceUrl: 'https://dfz.jl.gov.cn/zsjl/201712/t20171218_5216427.html',
+      },
+      {id: 'event-清俄签订《尼布楚条约》', phase: '议界', place: '尼布楚', chronicleTitle: '清俄签订《尼布楚条约》'},
+    ],
+  },
+  {
+    id: 'boxer-intervention', name: '庚子事变与八国联军侵华战争', scope: 'huaxia', nodes: [
+      {
+        id: 'boxer-intervention-tianjin', year: 1900, phase: '集结', place: '天津', area: 'china', location: [117.2, 39.13],
+        title: '外国军队在天津集结', detail: '义和团运动波及京津之际，各国向直隶增派军队。清廷内部对剿抚与对外交涉意见分歧。',
+        source: '外交部驻港公署 · 中国近代外交史', sourceUrl: 'https://quiz.hk.ocmfa.gov.cn/chn/dyjjs/ckzl/jxdwj/200611/t20061117_7418813.htm',
+      },
+      {
+        id: 'boxer-intervention-dagu', year: 1900, phase: '大沽失守', place: '大沽口', area: 'china', location: [117.72, 38.97],
+        title: '联军占领大沽口', detail: '六月十七日，联军夺取天津海口。京津地区的冲突随之扩大，清廷数日后发布宣战上谕。',
+        source: '盐田区档案史志信息网 · 1900年6月17日', sourceUrl: 'https://www.yantian.gov.cn/ytdayszxxw/lsjt/content/post_11736640.html',
+      },
+      {
+        id: 'boxer-intervention-tientsin', year: 1900, phase: '天津陷落', place: '天津旧城', area: 'china', location: [117.18, 39.14],
+        title: '联军占领天津城', detail: '七月，天津旧城陷落，市区遭受严重破坏。联军在当地设立临时行政机构，随后继续向北京推进。',
+        source: '英国国家陆军博物馆 · 庚子事变', sourceUrl: 'https://www.nam.ac.uk/explore/boxer-rebellion',
+      },
+      {
+        id: 'boxer-intervention-beijing', year: 1900, phase: '京城陷落', place: '北京', area: 'china', location: [116.4, 39.91],
+        title: '八国联军进入北京', detail: '八月中旬，使馆区围困解除，慈禧太后与光绪帝离京西行。城中居民遭到抢掠和报复。',
+        source: '英国国家陆军博物馆 · 庚子事变', sourceUrl: 'https://www.nam.ac.uk/explore/boxer-rebellion',
+      },
+      {
+        id: 'boxer-intervention-protocol', year: 1901, phase: '议和', place: '北京', area: 'china', location: [116.41, 39.9],
+        title: '清政府签订《辛丑条约》', detail: '九月七日，奕劻、李鸿章与十一国代表签约。赔款、使馆区管理和外国驻军等条款成为长期负担。',
+        source: '外交部驻港公署 · 辛丑条约', sourceUrl: 'https://quiz.hk.ocmfa.gov.cn/dsjjs/ckzl/200902/t20090223_7418977.htm',
+      },
+    ],
+  },
+  {
+    id: 'yuan-japan', name: '元朝两次东征日本', scope: 'huaxia', nodes: [
+      {
+        id: 'yuan-japan-tsushima', year: 1274, phase: '文永之役', place: '对马岛', area: 'eastasia', location: [129.28, 34.29],
+        title: '元与高丽联军抵达对马', detail: '元朝要求日本通好的国书未能促成双方建交。文永十一年，对马岛首先卷入战事。',
+        source: '日本国立公文书馆 · 文永之役与弘安之役', sourceUrl: 'https://www.archives.go.jp/about/activity/international/jp_mn50/ch01.html',
+      },
+      {
+        id: 'yuan-japan-iki', year: 1274, phase: '岛屿易手', place: '壹岐岛', area: 'eastasia', location: [129.69, 33.78],
+        title: '战事延伸到壹岐', detail: '继对马之后，海峡中的壹岐岛也遭到袭击，九州北部接到岛上告急的消息。',
+        source: '日本国立公文书馆 · 文永之役与弘安之役', sourceUrl: 'https://www.archives.go.jp/about/activity/international/jp_mn50/ch01.html',
+      },
+      {
+        id: 'yuan-japan-hakata', year: 1274, phase: '首次撤离', place: '博多湾', area: 'eastasia', location: [130.35, 33.61],
+        title: '第一次远征止于博多湾', detail: '元军与九州武士在博多一带交战后撤离。这次远征在日本史籍中称为文永之役。',
+        source: '日本国立公文书馆 · 蒙古来袭档案', sourceUrl: 'https://www.archives.go.jp/about/activity/international/jp_mn50/english/ch01.html',
+      },
+      {
+        id: 'yuan-japan-second', year: 1281, phase: '弘安之役', place: '博多湾', area: 'eastasia', location: [130.35, 33.61],
+        title: '元军第二次抵达博多湾', detail: '来自高丽方向和江南的船队参加远征，九州沿海再次陷入数月战事。',
+        source: '日本国立公文书馆 · 蒙古来袭档案', sourceUrl: 'https://www.archives.go.jp/about/activity/international/jp_mn50/english/ch01.html',
+      },
+      {
+        id: 'yuan-japan-takashima', year: 1281, phase: '风灾', place: '鹰岛近海', area: 'eastasia', location: [129.76, 33.42],
+        title: '风暴使远征船队遭受重大损失', detail: '伊万里湾鹰岛附近留下沉船和大量生活器物，成为研究第二次远征的重要水下遗址。',
+        source: '日本文化厅 · 鹰岛水下遗址', sourceUrl: 'https://kunishitei.bunka.go.jp/bsys/maindetails/401/00003771',
+      },
+    ],
+  },
+  {
+    id: 'boshin-war', name: '日本戊辰战争', scope: 'world', nodes: [
+      {
+        id: 'boshin-war-fushimi', year: 1868, phase: '开战', place: '京都南郊·伏见', area: 'eastasia', location: [135.76, 34.93],
+        title: '鸟羽、伏见爆发冲突', detail: '幕府军与萨摩、长州等藩支持的新政府军在京都附近交战。德川庆喜随后离开大阪。',
+        source: '日本国立公文书馆 · 鸟羽伏见之战', sourceUrl: 'https://www.archives.go.jp/ayumi/kobetsu/m01_1868_01.html',
+      },
+      {
+        id: 'boshin-war-edo', year: 1868, phase: '交城', place: '江户城', area: 'eastasia', location: [139.75, 35.69],
+        title: '江户城和平移交', detail: '胜海舟与西乡隆盛等人交涉后，德川方面交出江户城。幕府支持者在其他地区继续抵抗。',
+        source: '日本国立国会图书馆 · 会津战争与若松城', sourceUrl: 'https://www.ndl.go.jp/landmarks/column/aizuwar',
+      },
+      {
+        id: 'boshin-war-ueno', year: 1868, phase: '江户市内', place: '上野', area: 'eastasia', location: [139.77, 35.71],
+        title: '彰义队在上野败退', detail: '江户城交接后，聚集在宽永寺一带的旧幕府支持者仍拒绝解散，冲突波及市区。',
+        source: '日本国立国会图书馆 · 戊辰战争年表', sourceUrl: 'https://www.kodomo.go.jp/yareki/theme/theme_06.pdf#page=1',
+      },
+      {
+        id: 'boshin-war-aizu', year: 1868, phase: '东北', place: '会津若松', area: 'eastasia', location: [139.93, 37.49],
+        title: '会津藩交出若松城', detail: '奥羽越列藩同盟逐渐瓦解。会津在围城约一个月后投降，本州的战事趋于结束。',
+        source: '日本国立国会图书馆 · 会津战争与若松城', sourceUrl: 'https://www.ndl.go.jp/landmarks/column/aizuwar',
+      },
+      {
+        id: 'boshin-war-goryokaku', year: 1869, phase: '终局', place: '箱馆·五棱郭', area: 'eastasia', location: [140.76, 41.8],
+        title: '旧幕府势力在箱馆投降', detail: '榎本武扬等人退往虾夷地后继续抵抗。明治二年五棱郭交接，戊辰战争结束。',
+        source: '日本国立公文书馆 · 戊辰战争', sourceUrl: 'https://www.archives.go.jp/exhibition/digital/modean_state/contents/boshin-war/index.html',
+      },
+    ],
+  },
+  {
+    id: 'first-punic-war', name: '第一次布匿战争', scope: 'world', nodes: [
+      {
+        id: 'first-punic-war-messana', year: -264, phase: '起因', place: '墨萨纳（今墨西拿）', area: 'europe', location: [15.55, 38.19],
+        title: '罗马军队渡海进入墨萨纳', detail: '当地雇佣兵集团先后向迦太基和罗马求援，西西里海峡两岸的争端演变成持续二十多年的战争。',
+        source: 'Livius 古代史资料库 · 第一次布匿战争', sourceUrl: 'https://www.livius.org/articles/concept/first-punic-war',
+      },
+      {
+        id: 'first-punic-war-syracuse', year: -263, phase: '结盟', place: '叙拉古', area: 'europe', location: [15.29, 37.06],
+        title: '叙拉古与罗马议和', detail: '希耶隆二世退出原来与迦太基的合作。罗马在西西里东部获得长期盟友。',
+        source: 'Livius 古代史资料库 · 第一次布匿战争', sourceUrl: 'https://www.livius.org/articles/concept/first-punic-war',
+      },
+      {
+        id: 'first-punic-war-mylae', year: -260, phase: '海战', place: '米拉（今米拉佐）', area: 'europe', location: [15.24, 38.23],
+        title: '罗马在米拉海面获胜', detail: '执政官杜伊利乌斯击败迦太基舰队，罗马为这场海上胜利举行凯旋式。',
+        source: 'Livius 古代史资料库 · 第一次布匿战争', sourceUrl: 'https://www.livius.org/articles/concept/first-punic-war',
+      },
+      {
+        id: 'first-punic-war-ecnomus', year: -256, phase: '渡海', place: '埃克诺穆斯角附近', area: 'europe', location: [13.95, 37.06],
+        title: '罗马舰队从西西里南岸驶向北非', detail: '双方舰队在岛南相遇，罗马获胜。战事首次大规模转到迦太基本土。',
+        source: 'Livius 古代史资料库 · 第一次布匿战争', sourceUrl: 'https://www.livius.org/articles/concept/first-punic-war',
+      },
+      {
+        id: 'first-punic-war-tunis', year: -255, phase: '非洲战场', place: '突尼斯一带', area: 'africa', location: [10.18, 36.8],
+        title: '雷古鲁斯在北非被俘', detail: '罗马的非洲远征遭到挫折，幸存者撤回。此后双方又在西西里反复争夺。',
+        source: 'Livius 古代史资料库 · 第一次布匿战争', sourceUrl: 'https://www.livius.org/articles/concept/first-punic-war',
+      },
+      {
+        id: 'first-punic-war-lilybaeum', year: -250, phase: '围城', place: '利利俾（今马尔萨拉）', area: 'europe', location: [12.44, 37.8],
+        title: '罗马开始围困利利俾', detail: '迦太基仍控制西西里西端的港口，围城延续到战争结束，双方均为此付出沉重代价。',
+        source: 'Livius 古代史资料库 · 第一次布匿战争', sourceUrl: 'https://www.livius.org/articles/concept/first-punic-war',
+      },
+      {
+        id: 'first-punic-war-aegates', year: -241, phase: '议和', place: '埃加迪群岛', area: 'europe', location: [12.27, 37.95],
+        title: '埃加迪群岛之战促成议和', detail: '迦太基舰队失利后接受和约，撤出西西里并支付赔款。罗马开始在意大利半岛外建立行省。',
+        source: 'Livius 古代史资料库 · 第一次布匿战争', sourceUrl: 'https://www.livius.org/articles/concept/first-punic-war',
+      },
+    ],
+  },
+  {
+    id: 'third-punic-war', name: '第三次布匿战争', scope: 'world', nodes: [
+      {
+        id: 'third-punic-war-utica', year: -149, phase: '倒向罗马', place: '乌提卡', area: 'africa', location: [10.06, 37.06],
+        title: '乌提卡转向罗马', detail: '迦太基与努米底亚的纠纷升级后，同在北非海岸的乌提卡倒向罗马。罗马执政官随后率军渡海。',
+        source: '《世界历史百科全书》· 第三次布匿战争', sourceUrl: 'https://www.worldhistory.org/Third_Punic_War/',
+      },
+      {
+        id: 'third-punic-war-demand', year: -149, phase: '谈判破裂', place: '迦太基', area: 'africa', location: [10.32, 36.85],
+        title: '迦太基拒绝弃城内迁', detail: '罗马要求居民放弃海滨城市，迦太基人拒绝这一条件，长达数年的围城开始。',
+        source: '《世界历史百科全书》· 第三次布匿战争', sourceUrl: 'https://www.worldhistory.org/Third_Punic_War/',
+      },
+      {
+        id: 'third-punic-war-summer', year: -148, phase: '相持', place: '迦太基港', area: 'africa', location: [10.32, 36.84],
+        title: '围城延续到第二个夏季', detail: '城内仍有商船抵达，围城一方却遭遇疫病。罗马未能在预期时间内结束战争。',
+        source: '《世界历史百科全书》· 第三次布匿战争', sourceUrl: 'https://www.worldhistory.org/Third_Punic_War/',
+      },
+      {
+        id: 'third-punic-war-scipio', year: -147, phase: '换帅', place: '罗马', area: 'europe', location: [12.49, 41.89],
+        title: '小西庇阿当选执政官', detail: '围城迟迟未有结果，罗马选出尚未达到通常任职年龄的小西庇阿，把非洲战事交给他。',
+        source: '《世界历史百科全书》· 第三次布匿战争', sourceUrl: 'https://www.worldhistory.org/Third_Punic_War/',
+      },
+      {
+        id: 'third-punic-war-nepheris', year: -147, phase: '城外战事', place: '涅斐里斯一带', area: 'africa', location: [10.43, 36.64],
+        title: '迦太基城外的援军失利', detail: '公元前147年至前146年之交，涅斐里斯失守，迦太基城内居民愈发孤立。',
+        source: '《世界历史百科全书》· 第三次布匿战争', sourceUrl: 'https://www.worldhistory.org/Third_Punic_War/',
+      },
+      {
+        id: 'third-punic-war-end', year: -146, phase: '陷落', place: '迦太基·比尔萨山', area: 'africa', location: [10.32, 36.85],
+        title: '迦太基城被毁', detail: '大批幸存者被卖为奴，罗马在北非设立阿非利加行省。迦太基作为独立城邦的历史至此结束。',
+        source: '《世界历史百科全书》· 第三次布匿战争', sourceUrl: 'https://www.worldhistory.org/Third_Punic_War/',
+      },
+    ],
+  },
+  {
+    id: 'caesar-pompey-war', name: '恺撒与庞培派的内战', scope: 'world', nodes: [
+      {
+        id: 'caesar-pompey-war-rubicon', year: -49, phase: '决裂', place: '卢比孔河一带', area: 'europe', location: [12.39, 44.13],
+        title: '恺撒率部渡过卢比孔河', detail: '元老院要求恺撒放弃军权，双方谈判破裂。庞培和一批元老随后离开罗马。',
+        source: '《世界历史百科全书》· 恺撒年表', sourceUrl: 'https://www.worldhistory.org/timeline/Julius_Caesar/',
+      },
+      {ref: 'caesar-pharsalus'},
+      {ref: 'caesar-cleopatra-alexandria'},
+      {
+        id: 'caesar-pompey-war-zela', year: -47, phase: '本都', place: '泽拉（今济莱）', area: 'westasia', location: [35.89, 40.3],
+        title: '恺撒在泽拉击败法尔纳克二世', detail: '罗马内战期间，本都王室后裔试图重建势力。恺撒离开埃及后赴小亚细亚处理这场冲突。',
+        source: '《世界历史百科全书》· 恺撒年表', sourceUrl: 'https://www.worldhistory.org/timeline/Julius_Caesar/',
+      },
+      {ref: 'caesar-thapsus'},
+      {
+        id: 'caesar-pompey-war-munda', year: -45, phase: '终局', place: '蒙达（今安达卢西亚，确址有争议）', area: 'europe', location: [-5.1, 37.3],
+        title: '庞培诸子一方在蒙达失利', detail: '庞培派在伊比利亚半岛南部的主力瓦解。恺撒返回罗马后，围绕其权力的争论仍未停止。蒙达的确切遗址尚有争议。',
+        source: '迪金森学院古典文献库 · 《罗马史纲》蒙达之战', sourceUrl: 'https://dcc.dickinson.edu/eutropius/6-24',
+      },
+    ],
+  },
+  {
+    id: 'second-crusade', name: '第二次十字军东征', scope: 'world', nodes: [
+      {
+        id: 'second-crusade-edessa', year: 1144, phase: '前因', place: '埃德萨（今尚勒乌尔法）', area: 'westasia', location: [38.79, 37.16],
+        title: '赞吉取得埃德萨', detail: '埃德萨伯国失去首府。消息传到欧洲，教廷号召援助地中海东岸的拉丁基督教政权。',
+        source: '《世界历史百科全书》· 第二次十字军东征', sourceUrl: 'https://www.worldhistory.org/Second_Crusade/',
+      },
+      {
+        id: 'second-crusade-vezelay', year: 1146, phase: '响应', place: '韦兹莱', area: 'europe', location: [3.75, 47.47],
+        title: '克莱尔沃的伯尔纳铎在韦兹莱布道', detail: '法王路易七世和阿基坦的埃莉诺等人响应号召，随后德意志国王康拉德三世也决定参加。',
+        source: '《世界历史百科全书》· 第二次十字军东征', sourceUrl: 'https://www.worldhistory.org/Second_Crusade/',
+      },
+      {
+        id: 'second-crusade-dorylaeum', year: 1147, phase: '小亚细亚', place: '多里莱翁一带', area: 'westasia', location: [30.56, 39.79],
+        title: '康拉德三世的队伍在小亚细亚受挫', detail: '前往叙利亚途中，德意志十字军遭受严重损失，国王退回尼西亚。',
+        source: '《世界历史百科全书》· 第二次十字军东征', sourceUrl: 'https://www.worldhistory.org/Second_Crusade/',
+      },
+      {
+        id: 'second-crusade-acre', year: 1148, phase: '会商', place: '阿卡', area: 'westasia', location: [35.08, 32.92],
+        title: '各方代表在阿卡附近会商', detail: '路易七世、康拉德三世和耶路撒冷王国的代表决定转向大马士革，引发后世争议。',
+        source: '《世界历史百科全书》· 第二次十字军东征', sourceUrl: 'https://www.worldhistory.org/Second_Crusade/',
+      },
+      {
+        id: 'second-crusade-damascus', year: 1148, phase: '失败', place: '大马士革', area: 'westasia', location: [36.29, 33.51],
+        title: '大马士革围城数日即告结束', detail: '十字军内部意见分歧，很快撤离。西欧君主相继回国，埃德萨也未能恢复。',
+        source: '《世界历史百科全书》· 第二次十字军东征', sourceUrl: 'https://www.worldhistory.org/Second_Crusade/',
+      },
+    ],
+  },
+  {
+    id: 'fourth-crusade', name: '第四次十字军东征', scope: 'world', nodes: [
+      {
+        id: 'fourth-crusade-venice', year: 1202, phase: '启程', place: '威尼斯', area: 'europe', location: [12.34, 45.44],
+        title: '远征者集结威尼斯，欠下大笔船费', detail: '实际抵达人数少于预期，十字军筹不到约定的运费，接受了威尼斯提出的改道要求。',
+        source: '《世界历史百科全书》· 第四次十字军东征', sourceUrl: 'https://www.worldhistory.org/Fourth_Crusade/',
+      },
+      {
+        id: 'fourth-crusade-zara', year: 1202, phase: '改道', place: '扎拉（今扎达尔）', area: 'europe', location: [15.23, 44.12],
+        title: '十字军攻占基督教城市扎拉', detail: '达尔马提亚海岸的扎拉受匈牙利国王保护。教宗英诺森三世谴责这次行动。',
+        source: '《世界历史百科全书》· 第四次十字军东征', sourceUrl: 'https://www.worldhistory.org/Fourth_Crusade/',
+      },
+      {
+        id: 'fourth-crusade-restoration', year: 1203, phase: '复位', place: '君士坦丁堡', area: 'europe', location: [28.98, 41.01],
+        title: '伊萨克二世复位', detail: '十字军接受拜占庭流亡皇子的请求来到博斯普鲁斯海峡。伊萨克二世和儿子阿莱克修斯四世共同执政。',
+        source: '《世界历史百科全书》· 第四次十字军东征', sourceUrl: 'https://www.worldhistory.org/Fourth_Crusade/',
+      },
+      {
+        id: 'fourth-crusade-sack', year: 1204, phase: '洗劫', place: '君士坦丁堡', area: 'europe', location: [28.98, 41.01],
+        title: '十字军洗劫君士坦丁堡', detail: '皇位再次易手后，双方关系破裂。四月城破，大量艺术品和宗教遗物被带往西欧。',
+        source: '《世界历史百科全书》· 第四次十字军东征', sourceUrl: 'https://www.worldhistory.org/Fourth_Crusade/',
+      },
+      {
+        id: 'fourth-crusade-latin', year: 1204, phase: '政权更替', place: '圣索菲亚大教堂', area: 'europe', location: [28.98, 41.009],
+        title: '佛兰德伯爵鲍德温加冕', detail: '十字军建立拉丁帝国，威尼斯分得一批港口和岛屿。拜占庭旧臣则在尼西亚等地另立政权。',
+        source: '《世界历史百科全书》· 第四次十字军东征', sourceUrl: 'https://www.worldhistory.org/Fourth_Crusade/',
+      },
+    ],
+  },
+  {
+    id: 'granada-war', name: '格拉纳达战争', scope: 'world', nodes: [
+      {
+        id: 'granada-war-alhama', year: 1482, phase: '开战', place: '阿拉马', area: 'europe', location: [-3.99, 37],
+        title: '卡斯蒂利亚人夺取阿拉马', detail: '格拉纳达王国内部正经历王位纷争。阿拉马的归属成为战争头几年的核心争端。',
+        source: '安达卢西亚政府 · 马拉加易手档案', sourceUrl: 'https://www.juntadeandalucia.es/sites/default/files/2024-11/2024_011_DocDestConquista%20Malaga_0.pdf#page=5',
+      },
+      {
+        id: 'granada-war-ronda', year: 1485, phase: '西线', place: '龙达', area: 'europe', location: [-5.16, 36.74],
+        title: '龙达归入卡斯蒂利亚', detail: '山城龙达易手，纳斯里王朝在王国西部的控制范围缩小，战事逐步转向海滨。',
+        source: '安达卢西亚政府 · 马拉加易手档案', sourceUrl: 'https://www.juntadeandalucia.es/sites/default/files/2024-11/2024_011_DocDestConquista%20Malaga_0.pdf#page=5',
+      },
+      {
+        id: 'granada-war-malaga', year: 1487, phase: '海港', place: '马拉加', area: 'europe', location: [-4.42, 36.72],
+        title: '马拉加在围困后投降', detail: '格拉纳达失去重要港口，大批守城居民沦为奴隶，海上贸易也随之改组。',
+        source: '安达卢西亚政府 · 马拉加易手档案', sourceUrl: 'https://www.juntadeandalucia.es/sites/default/files/2024-11/2024_011_DocDestConquista%20Malaga_0.pdf#page=5',
+      },
+      {
+        id: 'granada-war-baza', year: 1489, phase: '东线', place: '巴萨', area: 'europe', location: [-2.77, 37.49],
+        title: '巴萨在漫长围城后交接', detail: '王室一派与卡斯蒂利亚谈判，阿尔梅里亚、瓜迪斯等城相继易主，纳斯里王朝仅余首都周边地区。',
+        source: '安达卢西亚政府 · 马拉加易手档案', sourceUrl: 'https://www.juntadeandalucia.es/sites/default/files/2024-11/2024_011_DocDestConquista%20Malaga_0.pdf#page=5',
+      },
+      {
+        id: 'granada-war-santafe', year: 1491, phase: '谈判', place: '圣菲', area: 'europe', location: [-3.72, 37.19],
+        title: '双方议定交城条款', detail: '十一月，天主教双王与末代君主博阿卜迪勒一方达成协议，约定城中居民的财产和宗教权利。',
+        source: '西班牙国家档案网 · 格拉纳达战争', sourceUrl: 'https://pares.cultura.gob.es/ParesBusquedas20/catalogo/autoridad/101403',
+      },
+      {ref: 'isabella-granada'},
+    ],
+  },
+  {
+    id: 'english-civil-wars', name: '英格兰内战与三国战争', scope: 'world', nodes: [
+      {
+        id: 'english-civil-wars-standard', year: 1642, phase: '公开决裂', place: '诺丁汉', area: 'europe', location: [-1.15, 52.95],
+        title: '查理一世在诺丁汉举旗', detail: '国王与议会长久以来围绕征税、宗教和统治权的争端，转为公开战争。',
+        source: '英国国家陆军博物馆 · 英伦三国内战', sourceUrl: 'https://www.nam.ac.uk/explore/british-civil-wars',
+      },
+      {
+        id: 'english-civil-wars-edgehill', year: 1642, phase: '会战', place: '埃奇山', area: 'europe', location: [-1.48, 52.14],
+        title: '国王军与议会军在埃奇山交战', detail: '首次大规模会战没有决出胜负，国王随后以牛津为主要驻地，议会则控制伦敦。',
+        source: '英国国家陆军博物馆 · 英伦三国内战', sourceUrl: 'https://www.nam.ac.uk/explore/british-civil-wars',
+      },
+      {
+        id: 'english-civil-wars-marston', year: 1644, phase: '北方战局', place: '马斯顿荒原', area: 'europe', location: [-1.3, 53.96],
+        title: '苏格兰与议会联军在马斯顿获胜', detail: '国王一方失去约克及北部大片地区，苏格兰与英格兰议会的联盟改变了战局。',
+        source: '英格兰历史遗产保护局 · 马斯顿荒原战场', sourceUrl: 'https://historicengland.org.uk/content/docs/listing/battlefields/marston-moor/#page=1',
+      },
+      {
+        id: 'english-civil-wars-naseby', year: 1645, phase: '转折', place: '内斯比', area: 'europe', location: [-0.99, 52.42],
+        title: '议会军在内斯比获胜', detail: '国王的主力在北安普敦郡遭受重创。议会此后取得越来越多的王党据点。',
+        source: '英国国家陆军博物馆 · 英伦三国内战', sourceUrl: 'https://www.nam.ac.uk/explore/british-civil-wars',
+      },
+      {
+        id: 'english-civil-wars-trial', year: 1649, phase: '王权中断', place: '伦敦·白厅', area: 'europe', location: [-0.126, 51.5],
+        title: '查理一世被处决', detail: '第二轮内战后，查理一世在伦敦受审并被处死，英格兰随后宣告成立共和国。',
+        source: '英国国家陆军博物馆 · 英伦三国内战', sourceUrl: 'https://www.nam.ac.uk/explore/british-civil-wars',
+      },
+      {
+        id: 'english-civil-wars-worcester', year: 1651, phase: '终局', place: '伍斯特', area: 'europe', location: [-2.22, 52.19],
+        title: '查理二世在伍斯特失败', detail: '苏格兰支持的查理二世进入英格兰后败给克伦威尔，辗转逃往欧洲大陆。',
+        source: '英国国家陆军博物馆 · 英伦三国内战', sourceUrl: 'https://www.nam.ac.uk/explore/british-civil-wars',
+      },
+    ],
+  },
+  {
+    id: 'great-northern-war', name: '大北方战争', scope: 'world', nodes: [
+      {
+        id: 'great-northern-war-narva', year: 1700, phase: '波罗的海', place: '纳尔瓦', area: 'europe', location: [28.2, 59.38],
+        title: '瑞典在纳尔瓦击败俄军', detail: '丹麦、萨克森与俄国先后对瑞典开战。丹麦暂时退出后，查理十二世转赴波罗的海东岸。',
+        source: 'Encyclopedia.com · 大北方战争', sourceUrl: 'https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/great-northern-war',
+      },
+      {
+        id: 'great-northern-war-petersburg', year: 1703, phase: '建城', place: '涅瓦河口', area: 'europe', location: [30.32, 59.95],
+        title: '彼得一世创建圣彼得堡', detail: '瑞典国王在波兰一带作战期间，俄国取得涅瓦河入海口，在这里兴建日后成为首都的城市。',
+        source: 'Encyclopedia.com · 大北方战争', sourceUrl: 'https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/great-northern-war',
+      },
+      {
+        id: 'great-northern-war-poltava', year: 1709, phase: '转折', place: '波尔塔瓦', area: 'europe', location: [34.55, 49.59],
+        title: '瑞典主力在波尔塔瓦失利', detail: '俄军在乌克兰取得决定性胜利，查理十二世逃入奥斯曼境内，原先退出战争的国家重新参战。',
+        source: 'Encyclopedia.com · 大北方战争', sourceUrl: 'https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/great-northern-war',
+      },
+      {
+        id: 'great-northern-war-riga', year: 1710, phase: '港口易手', place: '里加', area: 'europe', location: [24.11, 56.95],
+        title: '里加向俄军投降', detail: '俄国相继取得里加和雷瓦尔等港口，瑞典在波罗的海东岸的统治开始瓦解。',
+        source: 'Encyclopedia.com · 大北方战争', sourceUrl: 'https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/great-northern-war',
+      },
+      {
+        id: 'great-northern-war-fredrik', year: 1718, phase: '国王去世', place: '腓特烈斯滕', area: 'europe', location: [11.4, 59.12],
+        title: '查理十二世在挪威战死', detail: '瑞典国王在围攻腓特烈斯滕期间身亡。瑞典国内随之出现限制君主权力的政治变化。',
+        source: 'Encyclopedia.com · 大北方战争', sourceUrl: 'https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/great-northern-war',
+      },
+      {
+        id: 'great-northern-war-nystad', year: 1721, phase: '和约', place: '尼斯塔德（今新考蓬基）', area: 'europe', location: [21.41, 60.8],
+        title: '瑞典与俄国订立尼斯塔德和约', detail: '俄国保有爱沙尼亚、利沃尼亚和英格里亚等地，把占领的芬兰大部归还瑞典。',
+        source: 'Encyclopedia.com · 大北方战争', sourceUrl: 'https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/great-northern-war',
+      },
+    ],
+  },
+  {
+    id: 'haitian-revolution', name: '海地革命与独立战争', scope: 'world', nodes: [
+      {
+        id: 'haitian-revolution-north', year: 1791, phase: '起义', place: '北部平原·今海地角附近', area: 'northamerica', location: [-72.25, 19.72],
+        title: '圣多明各北部的被奴役者起义', detail: '八月，甘蔗种植区的反抗迅速扩大。奴隶制与殖民地各群体的权利成为争论中心。',
+        source: '杜克大学 · 海地革命与独立宣言', sourceUrl: 'https://sites.duke.edu/blackintranslation/the-haitian-revolution-and-its-declaration/',
+      },
+      {
+        id: 'haitian-revolution-abolition', year: 1793, phase: '废奴', place: '法兰西角', area: 'northamerica', location: [-72.2, 19.76],
+        title: '桑托纳克斯在北部宣布废奴', detail: '殖民地内战与欧洲列强的干预交织，法国派驻的特派员宣布北部被奴役者获得自由。',
+        source: '卢维杜尔史料计划 · 海地革命年表', sourceUrl: 'https://thelouvertureproject.org/index.php?title=Timeline_of_Events_in_Haitian_Revolutionary_History',
+      },
+      {
+        id: 'haitian-revolution-paris', year: 1794, phase: '法令', place: '巴黎', area: 'europe', location: [2.35, 48.86],
+        title: '法国国民公会通过废奴令', detail: '圣多明各代表参加巴黎会议，公会宣布在法国殖民地废除奴隶制。卢维杜尔随后加入法国一方。',
+        source: '卢维杜尔史料计划 · 海地革命年表', sourceUrl: 'https://thelouvertureproject.org/index.php?title=Timeline_of_Events_in_Haitian_Revolutionary_History',
+      },
+      {
+        id: 'haitian-revolution-constitution', year: 1801, phase: '自治', place: '法兰西角', area: 'northamerica', location: [-72.2, 19.76],
+        title: '圣多明各公布新宪法', detail: '宪法确认废奴并赋予卢维杜尔终身总督地位，仍承认与法国的联系，实际自治程度大为提高。',
+        source: '卢维杜尔史料计划 · 海地革命年表', sourceUrl: 'https://thelouvertureproject.org/index.php?title=Timeline_of_Events_in_Haitian_Revolutionary_History',
+      },
+      {
+        id: 'haitian-revolution-expedition', year: 1802, phase: '远征', place: '法兰西角', area: 'northamerica', location: [-72.2, 19.76],
+        title: '法国派勒克莱尔率远征军抵达', detail: '拿破仑政府试图恢复对殖民地的直接控制。卢维杜尔后来遭拘押，被送往法国。',
+        source: '卢维杜尔史料计划 · 海地革命年表', sourceUrl: 'https://thelouvertureproject.org/index.php?title=Timeline_of_Events_in_Haitian_Revolutionary_History',
+      },
+      {
+        id: 'haitian-revolution-vertieres', year: 1803, phase: '转折', place: '韦尔蒂耶尔', area: 'northamerica', location: [-72.22, 19.73],
+        title: '德萨林领导的军队在韦尔蒂耶尔获胜', detail: '法国远征军已遭受战事和疫病双重损失。十一月会战后，法军同意撤离北部港口。',
+        source: '卢维杜尔史料计划 · 海地革命年表', sourceUrl: 'https://thelouvertureproject.org/index.php?title=Timeline_of_Events_in_Haitian_Revolutionary_History',
+      },
+      {id: 'event-海地宣布独立', phase: '独立', place: '戈纳伊夫', chronicleTitle: '海地宣布独立'},
+    ],
+  },
+  {
+    id: 'war-of-1812', name: '英美1812年战争', scope: 'world', nodes: [
+      {
+        id: 'war-of-1812-detroit', year: 1812, phase: '西北', place: '底特律', area: 'northamerica', location: [-83.05, 42.33],
+        title: '美军在底特律投降', detail: '美国对英宣战后试图进入加拿大。英军与原住民盟友在底特律取得胜利，美方一度失去密歇根地区的控制权。',
+        source: '美国国会图书馆 · 詹姆斯·麦迪逊年表', sourceUrl: 'https://www.loc.gov/collections/james-madison-papers/articles-and-essays/james-madison-timeline-1751-to-1836/?dates=1800-1899',
+      },
+      {
+        id: 'war-of-1812-york', year: 1813, phase: '上加拿大', place: '约克（今多伦多）', area: 'northamerica', location: [-79.39, 43.65],
+        title: '美军短暂占领约克', detail: '上加拿大的行政中心失守，议会等公共建筑遭焚毁。美军随后撤出，战事继续沿五大湖展开。',
+        source: '美国国会图书馆 · 詹姆斯·麦迪逊年表', sourceUrl: 'https://www.loc.gov/collections/james-madison-papers/articles-and-essays/james-madison-timeline-1751-to-1836/?dates=1800-1899',
+      },
+      {
+        id: 'war-of-1812-capital', year: 1814, phase: '首都', place: '华盛顿', area: 'northamerica', location: [-77.04, 38.9],
+        title: '英军进入华盛顿', detail: '总统麦迪逊离城，国会大厦、总统府等建筑被焚。英军不久撤离首都。',
+        source: '美国国会图书馆 · 詹姆斯·麦迪逊年表', sourceUrl: 'https://www.loc.gov/collections/james-madison-papers/articles-and-essays/james-madison-timeline-1751-to-1836/?dates=1800-1899',
+      },
+      {
+        id: 'war-of-1812-baltimore', year: 1814, phase: '港口', place: '巴尔的摩', area: 'northamerica', location: [-76.58, 39.26],
+        title: '英军未能占领巴尔的摩', detail: '港口上空的美国国旗触发弗朗西斯·斯科特·基的诗作，后来成为美国国歌歌词。',
+        source: '美国国会图书馆 · 美国国歌的诞生', sourceUrl: 'https://www.loc.gov/exhibits/creating-the-united-states/bill-of-rights-legacy.html',
+      },
+      {
+        id: 'war-of-1812-ghent', year: 1814, phase: '议和', place: '根特', area: 'europe', location: [3.72, 51.05],
+        title: '英美在根特签署条约', detail: '十二月二十四日双方议定结束战争，原则上恢复战前边界。大西洋两岸尚须分别批准条约。',
+        source: '美国国家公园管理局 · 1812年战争的结束', sourceUrl: 'https://www.nps.gov/stsp/learn/historyculture/war-s-end.htm',
+      },
+      {
+        id: 'war-of-1812-orleans', year: 1815, phase: '消息迟到', place: '新奥尔良', area: 'northamerica', location: [-89.99, 29.94],
+        title: '和约签署后，新奥尔良仍在交战', detail: '一月八日，美军在城外取胜。直到二月双方交换批准书，战争才正式结束。',
+        source: '美国国家公园管理局 · 1812年战争的结束', sourceUrl: 'https://www.nps.gov/stsp/learn/historyculture/war-s-end.htm',
+      },
+    ],
+  },
+  {
+    id: 'us-mexican-war', name: '美墨战争', scope: 'world', nodes: [
+      {
+        id: 'us-mexican-war-palo', year: 1846, phase: '边界冲突', place: '帕洛阿尔托', area: 'northamerica', location: [-97.48, 26.02],
+        title: '美墨两军在帕洛阿尔托交战', detail: '得克萨斯并入美国后，双方对南部边界的划分各执一词。格兰德河附近的冲突迅速升级。',
+        source: '美国国家公园管理局 · 美墨战争年表', sourceUrl: 'https://www.nps.gov/common/uploads/teachers/lessonplans/Mexican-War-timeline.pdf#page=1',
+      },
+      {
+        id: 'us-mexican-war-monterrey', year: 1846, phase: '北部', place: '蒙特雷', area: 'northamerica', location: [-100.32, 25.68],
+        title: '蒙特雷在数日交战后投降', detail: '美墨双方在城中议定停战条件。美国政府随后要求缩短休战期限。',
+        source: '美国国家公园管理局 · 美墨战争年表', sourceUrl: 'https://www.nps.gov/common/uploads/teachers/lessonplans/Mexican-War-timeline.pdf#page=1',
+      },
+      {
+        id: 'us-mexican-war-buena', year: 1847, phase: '北部', place: '布埃纳维斯塔', area: 'northamerica', location: [-101, 25.34],
+        title: '圣安纳未能夺回北部主动权', detail: '墨西哥与美国军队在萨尔蒂约以南激战两日，圣安纳随后撤离。',
+        source: '美国国家公园管理局 · 美墨战争年表', sourceUrl: 'https://www.nps.gov/common/uploads/teachers/lessonplans/Mexican-War-timeline.pdf#page=1',
+      },
+      {
+        id: 'us-mexican-war-vera', year: 1847, phase: '海港', place: '韦拉克鲁斯', area: 'northamerica', location: [-96.14, 19.2],
+        title: '美军占领韦拉克鲁斯', detail: '墨西哥湾沿岸的主要港口失守，战事深入墨西哥中部，平民也在围城期间蒙受损失。',
+        source: '美国国家公园管理局 · 美墨战争年表', sourceUrl: 'https://www.nps.gov/common/uploads/teachers/lessonplans/Mexican-War-timeline.pdf#page=1',
+      },
+      {
+        id: 'us-mexican-war-capital', year: 1847, phase: '首都', place: '墨西哥城', area: 'northamerica', location: [-99.13, 19.43],
+        title: '美军占领墨西哥城', detail: '九月十四日，美军进入首都。墨西哥政府转往克雷塔罗，双方继续就和平条件展开交涉。',
+        source: '美国国家公园管理局 · 美墨战争年表', sourceUrl: 'https://www.nps.gov/common/uploads/teachers/lessonplans/Mexican-War-timeline.pdf#page=1',
+      },
+      {
+        id: 'us-mexican-war-treaty', year: 1848, phase: '议和', place: '瓜达卢佩·伊达尔戈', area: 'northamerica', location: [-99.12, 19.48],
+        title: '两国签订瓜达卢佩·伊达尔戈条约', detail: '墨西哥向美国割让北部大片土地，条约也涉及割让地区居民的国籍与财产权。',
+        source: '美国国家公园管理局 · 美墨战争年表', sourceUrl: 'https://www.nps.gov/common/uploads/teachers/lessonplans/Mexican-War-timeline.pdf#page=1',
+      },
+    ],
+  },
+  {
+    id: 'crimean-war', name: '克里米亚战争', scope: 'world', nodes: [
+      {
+        id: 'crimean-war-sinop', year: 1853, phase: '黑海', place: '锡诺普', area: 'europe', location: [35.15, 42.02],
+        title: '俄军在锡诺普海战中获胜', detail: '俄国与奥斯曼帝国因近东问题开战后，黑海南岸的战事促使英法进一步介入。',
+        source: '英国国家陆军博物馆 · 锡诺普', sourceUrl: 'https://collection.nam.ac.uk/detail.php?acc=1969-07-27-23',
+      },
+      {
+        id: 'crimean-war-alma', year: 1854, phase: '克里米亚', place: '阿尔马河', area: 'europe', location: [33.67, 44.84],
+        title: '英法等国联军在阿尔马河获胜', detail: '联军在克里米亚半岛登陆后与俄军会战，随后向塞瓦斯托波尔附近转移。',
+        source: '英国国家陆军博物馆 · 克里米亚战争', sourceUrl: 'https://www.nam.ac.uk/explore/crimean-war',
+      },
+      {
+        id: 'crimean-war-balaklava', year: 1854, phase: '港口', place: '巴拉克拉瓦', area: 'europe', location: [33.6, 44.51],
+        title: '巴拉克拉瓦爆发会战', detail: '俄军与联军在英国使用的港口附近交战。双方均未取得足以结束围城的胜利。',
+        source: '英国国家陆军博物馆 · 克里米亚战争', sourceUrl: 'https://www.nam.ac.uk/explore/crimean-war',
+      },
+      {
+        id: 'crimean-war-inkerman', year: 1854, phase: '相持', place: '因克尔曼', area: 'europe', location: [33.61, 44.61],
+        title: '俄军未能解除塞瓦斯托波尔之围', detail: '十一月的会战造成重大伤亡。随后的严冬、疫病与医疗条件成为各国舆论关注的焦点。',
+        source: '英国国家陆军博物馆 · 克里米亚战争', sourceUrl: 'https://www.nam.ac.uk/explore/crimean-war',
+      },
+      {
+        id: 'crimean-war-sevastopol', year: 1855, phase: '城区易手', place: '塞瓦斯托波尔', area: 'europe', location: [33.52, 44.6],
+        title: '俄军撤离塞瓦斯托波尔南部', detail: '长达近一年的围困告一段落。俄国虽仍控制北岸，继续战争所承受的压力已明显增加。',
+        source: '英国国家陆军博物馆 · 克里米亚战争', sourceUrl: 'https://www.nam.ac.uk/explore/crimean-war',
+      },
+      {
+        id: 'crimean-war-paris', year: 1856, phase: '和约', place: '巴黎', area: 'europe', location: [2.35, 48.86],
+        title: '巴黎和约结束战争', detail: '各方确认奥斯曼帝国的领土完整，对黑海地位和多瑙河航行等问题作出安排。',
+        source: '英国国家陆军博物馆 · 克里米亚战争', sourceUrl: 'https://www.nam.ac.uk/explore/crimean-war',
+      },
+    ],
+  },
+  {
+    id: 'san-martin-andes', name: '圣马丁与智利、秘鲁独立战争', scope: 'world', nodes: [
+      {
+        id: 'san-martin-andes-mendoza', year: 1817, phase: '越过安第斯', place: '门多萨', area: 'southamerica', location: [-68.84, -32.89],
+        title: '安第斯军从门多萨出发', detail: '圣马丁在库约与流亡的智利独立派共同组织远征，队伍在南半球盛夏越过安第斯山脉。',
+        source: '阿根廷圣马丁国家研究所 · 圣马丁年谱', sourceUrl: 'https://sanmartiniano.cultura.gob.ar/noticia/cronologia-sanmartiniana/',
+      },
+      {
+        id: 'san-martin-andes-chacabuco', year: 1817, phase: '智利', place: '查卡布科', area: 'southamerica', location: [-70.69, -32.98],
+        title: '独立派在查卡布科获胜', detail: '西班牙王党军失利，圣马丁和奥希金斯等人进入圣地亚哥。智利重建独立派政府。',
+        source: '阿根廷圣马丁国家研究所 · 圣马丁年谱', sourceUrl: 'https://sanmartiniano.cultura.gob.ar/noticia/cronologia-sanmartiniana/',
+      },
+      {
+        id: 'san-martin-andes-maipu', year: 1818, phase: '智利', place: '迈普', area: 'southamerica', location: [-70.76, -33.51],
+        title: '迈普之战巩固智利独立', detail: '智利宣布独立后不久，王党军一度取胜。四月圣马丁在圣地亚哥西南扭转局势。',
+        source: '阿根廷圣马丁国家研究所 · 圣马丁年谱', sourceUrl: 'https://sanmartiniano.cultura.gob.ar/noticia/cronologia-sanmartiniana/',
+      },
+      {
+        id: 'san-martin-andes-port', year: 1820, phase: '远征秘鲁', place: '瓦尔帕莱索', area: 'southamerica', location: [-71.62, -33.04],
+        title: '秘鲁解放远征队离开智利', detail: '八月，来自拉普拉塔和智利的远征部队从瓦尔帕莱索出航，向尚由西班牙控制的秘鲁进发。',
+        source: '阿根廷政府 · 圣马丁与独立战争', sourceUrl: 'https://www.argentina.gob.ar/noticias/17-de-agosto-paso-la-inmortalidad-del-general-jose-de-san-martin-2',
+      },
+      {
+        id: 'san-martin-andes-lima', year: 1821, phase: '宣告独立', place: '利马', area: 'southamerica', location: [-77.03, -12.05],
+        title: '圣马丁在利马宣布秘鲁独立', detail: '王党政府离开首都后，七月二十八日举行独立宣告仪式。内陆高原的战斗仍在延续。',
+        source: '阿根廷政府 · 圣马丁诞辰纪念传记', sourceUrl: 'https://www.argentina.gob.ar/node/358831',
+      },
+      {
+        id: 'san-martin-andes-guayaquil', year: 1822, phase: '会谈', place: '瓜亚基尔', area: 'southamerica', location: [-79.89, -2.19],
+        title: '圣马丁与玻利瓦尔会晤', detail: '两人在瓜亚基尔讨论南美解放事业。圣马丁随后辞去秘鲁护国公职务，由其他独立派领袖继续战争。',
+        source: '阿根廷政府 · 圣马丁诞辰纪念传记', sourceUrl: 'https://www.argentina.gob.ar/node/358831',
+      },
+    ],
+  },
+  {
+    id: 'waikato-war', name: '新西兰怀卡托战争', scope: 'world', nodes: [
+      {
+        id: 'waikato-war-crossing', year: 1863, phase: '入侵', place: '芒阿塔菲里溪', area: 'oceania', location: [175.06, -37.24],
+        title: '英军越过芒阿塔菲里溪', detail: '七月十二日，英军越过毛利王运动划定的界线。北岛怀卡托地区的村庄与耕地卷入战事。',
+        source: '新西兰历史网 · 怀卡托战争', sourceUrl: 'https://nzhistory.govt.nz/war/war-in-waikato',
+      },
+      {
+        id: 'waikato-war-rangiriri', year: 1863, phase: '河畔', place: '朗吉里里', area: 'oceania', location: [175.13, -37.43],
+        title: '朗吉里里之战后大批毛利人被俘', detail: '十一月的交战延续至翌日。双方对当时如何达成停战与投降留下不同叙述。',
+        source: '新西兰历史网 · 怀卡托战争', sourceUrl: 'https://nzhistory.govt.nz/war/war-in-waikato',
+      },
+      {
+        id: 'waikato-war-ngaruawahia', year: 1863, phase: '王都', place: '恩加鲁阿瓦希亚', area: 'oceania', location: [175.15, -37.67],
+        title: '英军进入毛利王运动的中心', detail: '十二月，位于怀卡托河与怀帕河交汇处的王都易手，毛利王塔菲奥向南撤离。',
+        source: '新西兰历史网 · 恩加鲁阿瓦希亚战争纪念地', sourceUrl: 'https://nzhistory.govt.nz/memorial/ngaruawahia-nz-wars-memorial',
+      },
+      {
+        id: 'waikato-war-rangiaowhia', year: 1864, phase: '村庄', place: '朗吉奥希亚', area: 'oceania', location: [175.38, -38.02],
+        title: '农业村落朗吉奥希亚遭袭', detail: '这里原是为各地毛利人供应粮食的聚落。二月的袭击造成居民死亡、民宅被焚。',
+        source: '新西兰历史网 · 怀卡托战争', sourceUrl: 'https://nzhistory.govt.nz/war/war-in-waikato',
+      },
+      {
+        id: 'waikato-war-orakau', year: 1864, phase: '抵抗结束', place: '奥拉考', area: 'oceania', location: [175.43, -38.06],
+        title: '奥拉考之战结束怀卡托主要战事', detail: '四月，毛利抵抗者在围困中撤离。许多幸存者越过新的界线，迁往后来被称为王国之地的地区。',
+        source: '新西兰历史网 · 怀卡托战争', sourceUrl: 'https://nzhistory.govt.nz/war/war-in-waikato',
+      },
+    ],
+  },
+  {
+    id: 'franco-prussian-war', name: '普法战争', scope: 'world', nodes: [
+      {
+        id: 'franco-prussian-war-ems', year: 1870, phase: '危机', place: '巴特埃姆斯', area: 'europe', location: [7.71, 50.34],
+        title: '埃姆斯电报激化法普争端', detail: '西班牙王位继承引发外交危机。俾斯麦公布经删改的电报后，法国向普鲁士宣战。',
+        source: '法国国防部历史资料库 · 普法战争年表', sourceUrl: 'https://www.cheminsdememoire.gouv.fr/sites/default/files/2020-07/DPMA_1870_DP_v16_web.pdf#page=8',
+      },
+      {
+        id: 'franco-prussian-war-sedan', year: 1870, phase: '会战', place: '色当', area: 'europe', location: [4.94, 49.7],
+        title: '拿破仑三世在色当被俘', detail: '九月初，法军一支主力向普鲁士及其德意志盟军投降。皇帝成为俘虏的消息传回巴黎。',
+        source: '法国国防部历史资料库 · 普法战争年表', sourceUrl: 'https://www.cheminsdememoire.gouv.fr/sites/default/files/2020-07/DPMA_1870_DP_v16_web.pdf#page=8',
+      },
+      {
+        id: 'franco-prussian-war-republic', year: 1870, phase: '政权更替', place: '巴黎', area: 'europe', location: [2.35, 48.86],
+        title: '法国第二帝国垮台', detail: '九月四日，巴黎宣布共和，国防政府成立。帝国的终结没有立即带来停战。',
+        source: '法国国防部历史资料库 · 普法战争年表', sourceUrl: 'https://www.cheminsdememoire.gouv.fr/sites/default/files/2020-07/DPMA_1870_DP_v16_web.pdf#page=8',
+      },
+      {
+        id: 'franco-prussian-war-metz', year: 1870, phase: '围城', place: '梅斯', area: 'europe', location: [6.18, 49.12],
+        title: '巴赞在梅斯投降', detail: '十月底，被围困的莱茵军团向德军投降。法国临时政府继续从各地组织新的军队。',
+        source: '法国国防部历史资料库 · 普法战争年表', sourceUrl: 'https://www.cheminsdememoire.gouv.fr/sites/default/files/2020-07/DPMA_1870_DP_v16_web.pdf#page=8',
+      },
+      {
+        id: 'franco-prussian-war-versailles', year: 1871, phase: '德意志统一', place: '凡尔赛', area: 'europe', location: [2.12, 48.81],
+        title: '德意志帝国在凡尔赛宫宣告成立', detail: '巴黎仍在围困中，德意志诸邦代表在镜厅拥戴普鲁士国王威廉一世为德意志皇帝。',
+        source: '法国国防部历史资料库 · 普法战争年表', sourceUrl: 'https://www.cheminsdememoire.gouv.fr/sites/default/files/2020-07/DPMA_1870_DP_v16_web.pdf#page=8',
+      },
+      {
+        id: 'franco-prussian-war-frankfurt', year: 1871, phase: '和约', place: '法兰克福', area: 'europe', location: [8.68, 50.11],
+        title: '法德签订法兰克福和约', detail: '法国承担赔款，将阿尔萨斯大部和洛林部分地区割让德国。边界变化深刻影响两国关系。',
+        source: '法国国防部历史资料库 · 普法战争年表', sourceUrl: 'https://www.cheminsdememoire.gouv.fr/sites/default/files/2020-07/DPMA_1870_DP_v16_web.pdf#page=8',
+      },
+    ],
+  },
+  {
+    id: 'first-italo-ethiopian-war', name: '第一次意埃战争（阿杜瓦战局）', scope: 'world', nodes: [
+      {
+        id: 'first-italo-ethiopian-war-mobilisation', year: 1895, phase: '动员', place: '亚的斯亚贝巴', area: 'africa', location: [38.75, 9.03],
+        title: '孟尼利克二世号召各地共同抵御意大利', detail: '意大利与埃塞俄比亚对两国条约的解释存在分歧，北部领土争夺逐渐演变为全国性动员。',
+        source: '南非历史在线 · 阿杜瓦战役', sourceUrl: 'https://www.sahistory.org.za/file/432984/download?token=oF9ariKn#page=4',
+      },
+      {
+        id: 'first-italo-ethiopian-war-alage', year: 1895, phase: '高原交战', place: '安巴阿拉吉', area: 'africa', location: [39.51, 12.95],
+        title: '意大利军队在安巴阿拉吉失利', detail: '十二月七日，埃塞俄比亚各地军队在北部高原获得胜利，意方退向默克莱。',
+        source: '南非历史在线 · 阿杜瓦战役', sourceUrl: 'https://www.sahistory.org.za/file/432984/download?token=oF9ariKn#page=4',
+      },
+      {
+        id: 'first-italo-ethiopian-war-mekelle', year: 1896, phase: '围城', place: '默克莱', area: 'africa', location: [39.48, 13.5],
+        title: '意大利守军撤出默克莱', detail: '经过围困和谈判，孟尼利克二世允许被围部队离城。双方仍未能解决主权争端。',
+        source: '南非历史在线 · 阿杜瓦战役', sourceUrl: 'https://www.sahistory.org.za/file/432984/download?token=oF9ariKn#page=4',
+      },
+      {id: 'event-埃塞俄比亚在阿杜瓦击败意大利军队', phase: '决战', place: '阿杜瓦', chronicleTitle: '埃塞俄比亚在阿杜瓦击败意大利军队'},
+      {
+        id: 'first-italo-ethiopian-war-addis', year: 1896, phase: '和约', place: '亚的斯亚贝巴', area: 'africa', location: [38.75, 9.03],
+        title: '意大利承认埃塞俄比亚独立', detail: '十月二十六日，双方在亚的斯亚贝巴签约，废除存在解释争议的乌恰利条约。',
+        source: 'Encyclopedia.com · 亚的斯亚贝巴条约', sourceUrl: 'https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/addis-ababa-treaty',
+      },
+    ],
+  },
+  {
+    id: 'south-african-war', name: '南非战争（第二次布尔战争）', scope: 'world', nodes: [
+      {
+        id: 'south-african-war-ladysmith', year: 1899, phase: '围城', place: '莱迪史密斯', area: 'africa', location: [29.78, -28.56],
+        title: '布尔联军围困莱迪史密斯', detail: '德兰士瓦与奥兰治自由邦同英国开战。纳塔尔的莱迪史密斯和开普殖民地多座城市陷入围困。',
+        source: '英国国家陆军博物馆 · 南非战争', sourceUrl: 'https://www.nam.ac.uk/explore/boer-war',
+      },
+      {
+        id: 'south-african-war-paardeberg', year: 1900, phase: '转折', place: '帕尔德贝赫', area: 'africa', location: [25.08, -28.99],
+        title: '克龙耶率部投降', detail: '二月下旬，布尔军一支主力在莫德河畔放下抵抗。英军随后占领奥兰治自由邦首府。',
+        source: '英国国家陆军博物馆 · 南非战争', sourceUrl: 'https://www.nam.ac.uk/explore/boer-war',
+      },
+      {
+        id: 'south-african-war-mafeking', year: 1900, phase: '解围', place: '马弗京', area: 'africa', location: [25.64, -25.86],
+        title: '马弗京的长期围困结束', detail: '五月十七日，英军抵达马弗京。解围消息在英国引发庆祝，城中不同族群却曾承受极不均等的粮食配给。',
+        source: '南非历史在线 · 马弗京解围', sourceUrl: 'https://sahistory.org.za/dated-event/south-african-war-lifting-siege-mafeking',
+      },
+      {
+        id: 'south-african-war-pretoria', year: 1900, phase: '首都易手', place: '比勒陀利亚', area: 'africa', location: [28.19, -25.75],
+        title: '英军进入比勒陀利亚', detail: '六月，德兰士瓦首府失守。布尔领导人继续在各地组织抵抗，英国宣布吞并两共和国并未结束战争。',
+        source: '南非历史在线 · 德拉雷生平与战争年表', sourceUrl: 'https://sahistory.org.za/people/jacobus-herculaas-de-la-rey',
+      },
+      {
+        id: 'south-african-war-negotiations', year: 1902, phase: '议和', place: '弗里尼欣', area: 'africa', location: [27.93, -26.67],
+        title: '两共和国的代表在弗里尼欣集会', detail: '五月，代表们讨论是否接受英方条件。战争对农场和被拘平民造成的灾难影响了最终表决。',
+        source: '南非历史在线 · 弗里尼欣和约', sourceUrl: 'https://sahistory.org.za/dated-event/vereeniging-peace-conference-begins',
+      },
+      {
+        id: 'south-african-war-peace', year: 1902, phase: '签约', place: '比勒陀利亚', area: 'africa', location: [28.19, -25.75],
+        title: '弗里尼欣和约在比勒陀利亚签署', detail: '五月三十一日，布尔两共和国接受英国主权。非洲黑人居民没有平等参与决定战后安排。',
+        source: '南非历史在线 · 弗里尼欣和约', sourceUrl: 'https://sahistory.org.za/dated-event/vereeniging-peace-conference-begins',
+      },
+    ],
+  },
+  {
+    id: 'russo-japanese-war', name: '日俄战争', scope: 'world', nodes: [
+      {
+        id: 'russo-japanese-war-lvs', year: 1904, phase: '爆发', place: '旅顺口', area: 'eastasia', location: [121.25, 38.8],
+        title: '日俄战争在旅顺口爆发', detail: '两国围绕朝鲜与中国东北争夺权益。二月八日夜，日方对俄国租借地旅顺发动袭击，正式宣战在后。',
+        source: '美国国会图书馆 · 报刊中的日俄战争', sourceUrl: 'https://guides.loc.gov/chronicling-america-russo-japanese-war/introduction',
+      },
+      {
+        id: 'russo-japanese-war-liaoyang', year: 1904, phase: '辽东', place: '辽阳', area: 'eastasia', location: [123.17, 41.27],
+        title: '俄军在辽阳会战后北撤', detail: '八月底至九月初，战事波及辽阳城郊。俄军退向奉天，中国东北大量民众被迫离乡。',
+        source: '美国海军战争学院 · 日俄战争史', sourceUrl: 'https://usnwc.edu/_images/portals/0/NWCDepartments/Strategy-and-Policy-Department/ILC-SW-Fall-2024-Syllabus----Finalb19e.pdf#page=44',
+      },
+      {
+        id: 'russo-japanese-war-port', year: 1905, phase: '港口易手', place: '旅顺口', area: 'eastasia', location: [121.25, 38.8],
+        title: '旅顺守军向日军投降', detail: '经过数月围困，俄方在一月初交出旅顺。辽东半岛南端的港口控制权转入日本手中。',
+        source: '美国国会图书馆 · 报刊中的日俄战争', sourceUrl: 'https://guides.loc.gov/chronicling-america-russo-japanese-war/introduction',
+      },
+      {
+        id: 'russo-japanese-war-mukden', year: 1905, phase: '奉天会战', place: '奉天（今沈阳）', area: 'eastasia', location: [123.43, 41.8],
+        title: '俄军撤出奉天', detail: '二月至三月，双方在奉天周边展开大规模会战。俄军向北退却，战事给当地村镇造成沉重损失。',
+        source: '美国国务院史学家办公室 · 朴次茅斯条约', sourceUrl: 'https://history.state.gov/milestones/1899-1913/portsmouth-treaty',
+      },
+      {
+        id: 'russo-japanese-war-tsushima', year: 1905, phase: '海战', place: '对马海峡', area: 'eastasia', location: [129.5, 34.45],
+        title: '日本舰队在对马海峡取得胜利', detail: '从欧洲远航而来的俄国舰队遭到重创。两国随后在美国总统西奥多·罗斯福斡旋下展开和谈。',
+        source: '美国国会图书馆 · 报刊中的日俄战争', sourceUrl: 'https://guides.loc.gov/chronicling-america-russo-japanese-war/introduction',
+      },
+      {
+        id: 'russo-japanese-war-portsmouth', year: 1905, phase: '和谈', place: '朴次茅斯港（基特里）', area: 'northamerica', location: [-70.73, 43.08],
+        title: '日俄签署朴次茅斯条约', detail: '日本取得俄国在辽东的租借权益及库页岛南部。中国没有作为缔约方参与这场涉及本国权益的谈判。',
+        source: '美国国务院史学家办公室 · 朴次茅斯条约', sourceUrl: 'https://history.state.gov/milestones/1899-1913/portsmouth-treaty',
+      },
+    ],
+  },
+  {
+    id: 'bangladesh-liberation', name: '孟加拉国独立战争', scope: 'world', nodes: [
+      {
+        id: 'bangladesh-liberation-dhaka', year: 1971, phase: '政治危机', place: '达卡·赛马场', area: 'southasia', location: [90.4, 23.73],
+        title: '穆吉布·拉赫曼在达卡发表三月七日演说', detail: '巴基斯坦全国选举后，取得多数席位的人民联盟未能接掌政权。东巴基斯坦出现不合作运动。',
+        source: '《孟加拉国百科全书》· 解放战争', sourceUrl: 'https://en.banglapedia.org/index.php?title=War_of_Liberation%2C_The',
+      },
+      {
+        id: 'bangladesh-liberation-march', year: 1971, phase: '战争爆发', place: '达卡', area: 'southasia', location: [90.41, 23.73],
+        title: '巴基斯坦军方在达卡展开镇压', detail: '三月二十五日夜起，大学、居民区等地出现大批伤亡，穆吉布被捕。此后数百万人逃往印度。',
+        source: '《孟加拉国百科全书》· 解放战争', sourceUrl: 'https://en.banglapedia.org/index.php?title=War_of_Liberation%2C_The',
+      },
+      {
+        id: 'bangladesh-liberation-mujib', year: 1971, phase: '临时政府', place: '穆吉布纳加尔', area: 'southasia', location: [88.6, 23.66],
+        title: '孟加拉国临时政府宣誓就职', detail: '四月十七日，临时政府在梅赫尔布尔地区举行仪式，被囚的穆吉布被推举为总统。',
+        source: '《孟加拉国百科全书》· 穆吉布纳加尔政府', sourceUrl: 'https://en.banglapedia.org/index.php?lang=en&title=Mujibnagar_Government',
+      },
+      {
+        id: 'bangladesh-liberation-calcutta', year: 1971, phase: '流亡政府', place: '加尔各答', area: 'southasia', location: [88.36, 22.55],
+        title: '临时政府在加尔各答开展工作', detail: '政府机构在印度境内办公，协调各地抵抗力量，并向外国政府争取支持。',
+        source: '《孟加拉国百科全书》· 穆吉布纳加尔政府', sourceUrl: 'https://en.banglapedia.org/index.php?lang=en&title=Mujibnagar_Government',
+      },
+      {
+        id: 'bangladesh-liberation-surrender', year: 1971, phase: '终局', place: '达卡·赛马场', area: 'southasia', location: [90.4, 23.73],
+        title: '巴基斯坦东部驻军在达卡投降', detail: '十二月印度直接参战。十六日，巴方代表向印度与孟加拉国联合部队签署投降文书。',
+        source: '《孟加拉国百科全书》· 解放战争', sourceUrl: 'https://en.banglapedia.org/index.php?title=War_of_Liberation%2C_The',
+      },
+    ],
+  },
+  {
+    id: 'south-atlantic-1982', name: '马尔维纳斯群岛战争（福克兰战争）', scope: 'world', nodes: [
+      {
+        id: 'south-atlantic-1982-stanley', year: 1982, phase: '登陆', place: '斯坦利港', area: 'southamerica', location: [-57.85, -51.7],
+        title: '阿根廷军队占领斯坦利港', detail: '四月二日，阿根廷军队登岛，英方驻守人员投降。群岛长期存在的主权争议转为战争。',
+        source: '英国国家陆军博物馆 · 福克兰群岛战争', sourceUrl: 'https://www.nam.ac.uk/explore/british-army-and-falklands-war',
+      },
+      {
+        id: 'south-atlantic-1982-georgia', year: 1982, phase: '南乔治亚', place: '格里特维肯', area: 'southamerica', location: [-36.51, -54.28],
+        title: '英国重新控制南乔治亚岛', detail: '四月下旬，英方在南乔治亚岛接受阿根廷驻军投降，南大西洋的外交斡旋仍在继续。',
+        source: '英国国家陆军博物馆 · 福克兰群岛战争', sourceUrl: 'https://www.nam.ac.uk/explore/british-army-and-falklands-war',
+      },
+      {
+        id: 'south-atlantic-1982-san-carlos', year: 1982, phase: '登陆', place: '圣卡洛斯湾', area: 'southamerica', location: [-59.05, -51.5],
+        title: '英军在东岛西岸登陆', detail: '五月二十一日，英国远征部队进入圣卡洛斯湾。交战重心逐渐由海上转向岛内。',
+        source: '英国国家陆军博物馆 · 福克兰群岛战争', sourceUrl: 'https://www.nam.ac.uk/explore/british-army-and-falklands-war',
+      },
+      {
+        id: 'south-atlantic-1982-goose', year: 1982, phase: '陆上战事', place: '古斯格林', area: 'southamerica', location: [-58.97, -51.82],
+        title: '古斯格林驻军投降', detail: '五月底，达尔文和古斯格林一带发生激战。被集中安置在村内的平民随后获释。',
+        source: '英国国家陆军博物馆 · 福克兰群岛战争', sourceUrl: 'https://www.nam.ac.uk/explore/british-army-and-falklands-war',
+      },
+      {
+        id: 'south-atlantic-1982-end', year: 1982, phase: '停战', place: '斯坦利港', area: 'southamerica', location: [-57.85, -51.7],
+        title: '阿根廷驻岛部队在斯坦利港投降', detail: '六月十四日，群岛主要战事结束，英国恢复管治。英阿双方对群岛主权的争议并未解决。',
+        source: '英国国家陆军博物馆 · 福克兰群岛战争', sourceUrl: 'https://www.nam.ac.uk/explore/british-army-and-falklands-war',
       },
     ],
   },

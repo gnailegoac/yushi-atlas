@@ -1,0 +1,416 @@
+{
+  "wangari-maathai": {
+    "sources": [
+      "https://www.greenbeltmovement.org/wangari-maathai/",
+      "https://wmi.uonbi.ac.ke/index.php/basic-page/about-prof-wangari-maathai",
+      "https://www.greenbeltmovement.org/who-we-are/"
+    ],
+    "years": {
+      "1965": ["在匹兹堡大学攻读生物科学硕士学位。","匹兹堡",-79.96,40.44],
+      "1967": ["担任助理讲师，在教学之余开展博士研究。","内罗毕",36.82,-1.29],
+      "1969": ["继续在德国进行博士研究，为回内罗毕完成论文作准备。"],
+      "1970": ["完成牛胚胎发育方面的博士研究课题。","内罗毕",36.82,-1.29],
+      "1976": ["出任兽医解剖学系主任，开始主管系务。","内罗毕",36.82,-1.29]
+    },
+    "periods": [
+      [1972,1975,"在兽医解剖学系继续研究与教学，关注女教员的职业待遇。","内罗毕",36.82,-1.29]
+    ]
+  },
+  "desmond-tutu": {
+    "sources": [
+      "https://www.kcl.ac.uk/people/archbishop-desmond-tutu",
+      "https://sahistory.org.za/article/desmond-mpilo-tutu-timeline",
+      "https://resource.capetown.gov.za/documentcentre/Documents/Graphics%20and%20educational%20material/CCT_NM_lesson_plan_Grade%204_LearningfromLeaders.pdf#page=15"
+    ],
+    "years": {
+      "1977": ["在莱索托牧养教区，往来于当地各堂区之间。","马塞卢",27.48,-29.31],
+      "1985": ["出任约翰内斯堡主教，继续呼吁以和平方式改变种族隔离制度。","约翰内斯堡",28.05,-26.2]
+    },
+    "periods": [
+      [1979,1983,"任教会理事会总干事期间，为受强制迁移等政策影响的家庭发声。","约翰内斯堡",28.05,-26.2]
+    ]
+  },
+  "kofi-annan": {
+    "sources": [
+      "https://www.kofiannanfoundation.org/kofi-annan/",
+      "https://archives.un.org/en/content/kofi-annan",
+      "https://digitallibrary.un.org/record/498577/files/Annan10May00TRANS.pdf#page=3",
+      "https://www.un.org/sg/en/content/former-secretary-general/statements/1999-02-01/kofi-annans-address-world-economic-forum-davos",
+      "https://www.un.org/esa/devagenda/millennium.html"
+    ],
+    "years": {
+      "1994": ["在联合国总部主管维和行动，任内卢旺达爆发种族灭绝。","纽约",-73.97,40.75],
+      "1996": ["回到维和事务岗位，年底获联合国大会任命为下任秘书长。","纽约",-73.97,40.75]
+    },
+    "periods": []
+  },
+  "wole-soyinka": {
+    "sources": [
+      "https://www.encyclopedia.com/people/literature-and-arts/miscellaneous-english-literature-20th-cent-biographies/wole-soyinka",
+      "https://www.jpanafrican.org/docs/vol8no5/8.5-12-Soyinka.pdf#page=2",
+      "https://repository.ui.edu.ng/bitstream/123456789/9094/1/ui_inbk_akinsete_wole_2014.pdf#page=7"
+    ],
+    "years": {
+      "1959": ["继续在剧院审读剧本，创作取材于西非社会生活的戏剧。","伦敦",-0.13,51.51],
+      "1964": ["另组职业性的奥里孙剧团，尝试把新剧带给更广泛的观众。"],
+      "1966": ["继续任教和编剧，戏剧作品获得约翰·怀廷奖。","拉各斯",3.36,6.5],
+      "1968": ["在监禁期间坚持创作，诗歌成为记录个人处境的方式。","卡杜纳",7.44,10.52]
+    },
+    "periods": [
+      [1961,1963,"在伊巴丹的大学校园从事戏剧工作，转赴新设的伊费大学任教。","伊巴丹",3.9,7.38]
+    ]
+  },
+  "rabindranath-tagore": {
+    "sources": [
+      "https://ngmaindia.gov.in/pdf/Rabindranath-Tagore-Timeline-Text.pdf#page=3"
+    ],
+    "years": {
+      "1914": ["迎接画家南达拉尔·博斯来访，写下《沙贾汗》等诗。","圣蒂尼克坦",87.68,23.68],
+      "1915": ["开始写剧本《法尔古尼》，提倡教学兼用母语与英语。","圣蒂尼克坦",87.68,23.68],
+      "1916": ["组织防疫救助，鼓励乡村工作者植树，随后经日本赴美。","圣蒂尼克坦",87.68,23.68],
+      "1920": ["在萨巴尔马蒂静修院过夜，又赴英国为国际大学筹款。","艾哈迈达巴德",72.58,23.04]
+    },
+    "periods": []
+  },
+  "cv-raman": {
+    "sources": [
+      "https://www.acs.org/education/whatischemistry/landmarks/ramaneffect.html",
+      "https://www.nobelprize.org/uploads/2018/06/raman-lecture.pdf#page=1"
+    ],
+    "years": {
+      "1927": ["印度科学促进会添置折射望远镜，为光学观察提供新条件。","加尔各答",88.36,22.57],
+      "1929": ["继续在加尔各答主持光学研究，同年获授爵士称号。","加尔各答",88.36,22.57]
+    },
+    "periods": [
+      [1922,1923,"在印度科学促进会研究液体中的光散射，追问海水颜色的成因。","加尔各答",88.36,22.57],
+      [1925,1926,"与学生持续研究光穿过不同物质后产生的散射现象。","加尔各答",88.36,22.57],
+      [1931,1932,"在加尔各答大学任教，继续研究晶体等物质的光学性质。","加尔各答",88.36,22.57]
+    ]
+  },
+  "abdus-salam": {
+    "sources": [
+      "https://www.ictp.it/sites/default/files/attachments/AbdusSalamBooklet-eng.pdf#page=3"
+    ],
+    "years": {
+      "1949": ["在剑桥以数学和物理两科一等成绩获得学士学位。","剑桥",0.12,52.2],
+      "1950": ["首次在《物理评论》发表论文，获得史密斯奖。","剑桥",0.12,52.2],
+      "1952": ["获剑桥大学博士学位，担任旁遮普大学数学系主任。","拉合尔",74.31,31.57],
+      "1953": ["在当地任教，远离国际学术交流的处境让他深感研究不易。","拉合尔",74.31,31.57],
+      "1956": ["研究中微子与宇称问题，次年发表有关成果。","剑桥",0.12,52.2],
+      "1957": ["到帝国理工学院担任应用数学教授。","伦敦",-0.13,51.51],
+      "1958": ["在帝国理工学院任教，研究基本粒子的相互作用。","伦敦",-0.13,51.51],
+      "1959": ["三十三岁当选英国皇家学会会士。","伦敦",-0.13,51.51],
+      "1961": ["兼任巴基斯坦总统首席科学顾问，参与本国科研规划。","伦敦",-0.13,51.51]
+    },
+    "periods": [
+      [1947,1948,"在圣约翰学院先后研习数学和物理，转向理论物理学。","剑桥",0.12,52.2],
+      [1962,1963,"一边任教，一边争取国际机构支持建立理论物理研究中心。","伦敦",-0.13,51.51]
+    ]
+  },
+  "frida-kahlo": {
+    "sources": [
+      "https://www.museofridakahlo.org.mx/frida/?lang=en"
+    ],
+    "years": {
+      "1927": ["为补贴医药开支继续绘画，给友人米格尔·利拉画肖像。","墨西哥城",-99.13,19.43],
+      "1928": ["与壁画家迭戈·里维拉日渐熟悉，两人开始交往。","墨西哥城",-99.13,19.43,true],
+      "1929": ["与里维拉结婚，创作油画《公共汽车》。","墨西哥城",-99.13,19.43],
+      "1931": ["绘制双人肖像《弗里达与迭戈·里维拉》，画中两人并肩牵手。","旧金山",-122.42,37.77]
+    },
+    "periods": []
+  },
+  "gabriela-mistral": {
+    "sources": [
+      "https://cvc.cervantes.es/literatura/escritores/mistral/cronologia/",
+      "https://cvc.cervantes.es/literatura/escritores/mistral/cronologia/cronologia_01.htm"
+    ],
+    "years": {
+      "1919": ["常在长途散步时记下南方鸟类和植物的名字。","蓬塔阿雷纳斯",-70.91,-53.16]
+    },
+    "periods": []
+  },
+  "garcia-marquez": {
+    "sources": [
+      "https://enciclopedia.banrepcultural.org/index.php/Gabriel_Garc%C3%ADa_M%C3%A1rquez"
+    ],
+    "years": {
+      "1956": ["抵达巴黎，得知供职的报纸被关闭，靠有限收入继续写作。","巴黎",2.35,48.86],
+      "1958": ["从加拉加斯回到巴兰基亚，与梅赛德斯·巴尔查结婚。","巴兰基亚",-74.8,10.97],
+      "1959": ["为古巴新成立的拉丁美洲通讯社筹办哥伦比亚分社。","波哥大",-74.07,4.71],
+      "1960": ["在古巴工作半年，继续为拉丁美洲通讯社供稿。","哈瓦那",-82.37,23.13],
+      "1962": ["长篇《恶时辰》和短篇集《格兰德大妈的葬礼》问世。","墨西哥城",-99.13,19.43]
+    },
+    "periods": [
+      [1963,1964,"在墨西哥城以广告和电影剧本维持生计，继续小说创作。","墨西哥城",-99.13,19.43],
+      [1965,1966,"集中写作《百年孤独》，围绕布恩迪亚一家展开马孔多的故事。","墨西哥城",-99.13,19.43]
+    ]
+  },
+  "rosa-parks": {
+    "sources": [
+      "https://www.loc.gov/collections/rosa-parks-papers/articles-and-essays/timeline/",
+      "https://www.loc.gov/exhibitions/rosa-parks-in-her-own-words/about-this-exhibition/detroit-1957-and-beyond/",
+      "https://www.loc.gov/exhibitions/rosa-parks-in-her-own-words/about-this-exhibition/detroit-1957-and-beyond/march-on-washington/"
+    ],
+    "years": {
+      "1956": ["抵制行动持续期间失去百货店工作，和多位组织者一同被捕。","蒙哥马利",-86.3,32.38],
+      "1958": ["在汉普顿学院的旅舍工作，年底回到底特律。","汉普顿",-76.35,37.03],
+      "1964": ["支持约翰·科尼尔斯竞选美国国会众议员。","底特律",-83.05,42.33]
+    },
+    "periods": [
+      [1959,1962,"在底特律重新安顿生活，继续参与民权活动。","底特律",-83.05,42.33]
+    ]
+  },
+  "martin-luther-king-jr": {
+    "sources": [
+      "https://kinginstitute.stanford.edu/king-resources/king-encyclopedia/chronology"
+    ],
+    "years": {
+      "1956": ["公交隔离制度被判违宪后，与其他市民一同乘坐取消隔离的公交车。","蒙哥马利",-86.3,32.38],
+      "1957": ["参与组建南方基督教领袖会议，出任首任主席。","亚特兰大",-84.39,33.75],
+      "1958": ["出版《迈向自由》，记述蒙哥马利公交抵制运动。","蒙哥马利",-86.3,32.38],
+      "1960": ["重返家乡，与父亲共同担任埃比尼泽浸信会教堂牧师。","亚特兰大",-84.39,33.75],
+      "1961": ["前往佐治亚州奥尔巴尼，参加当地居民反对公共设施隔离的行动。","奥尔巴尼（佐治亚州）",-84.16,31.58],
+      "1962": ["再赴奥尔巴尼，因参加抗议活动而被拘押。","奥尔巴尼（佐治亚州）",-84.16,31.58],
+      "1966": ["参与芝加哥自由运动，把住房歧视问题带入公众视野。","芝加哥",-87.63,41.88],
+      "1967": ["在河滨教堂发表演讲，公开反对越南战争。","纽约",-73.97,40.75]
+    },
+    "periods": []
+  },
+  "harriet-tubman": {
+    "sources": [
+      "https://home.nps.gov/articles/harriet-tubman-and-the-underground-railroad.htm",
+      "https://parkplanning.nps.gov/showFile.cfm?projectID=11008&sfid=53223#page=19",
+      "https://home.nps.gov/hart/learn/historyculture/tubman-residence.htm",
+      "https://parkplanning.nps.gov/showFile.cfm?projectID=11008&sfid=53227#page=15",
+      "https://parks.canada.ca/culture/~/~/link.aspx?_id=BFF1B32A8B5D4BFEA225F92F378A1CDB&_z=z"
+    ],
+    "years": {
+      "1850": ["回到马里兰州，帮助侄女一家脱离奴役。","马里兰东岸",-76.08,38.54],
+      "1858": ["与父母在安大略地区生活，并继续参与废奴运动。","圣凯瑟琳斯",-79.25,43.16]
+    },
+    "periods": [
+      [1851,1853,"以加拿大为落脚点，往返美加，协助寻求自由的亲友北上。","圣凯瑟琳斯",-79.25,43.16],
+      [1855,1856,"在加拿大和美国之间往来，继续帮助遭受奴役的人寻求自由。","圣凯瑟琳斯",-79.25,43.16]
+    ]
+  },
+  "amelia-earhart": {
+    "sources": [
+      "https://airandspace.si.edu/explore/stories/amelia-earhart",
+      "https://www.ameliaearhart.com/achievements/",
+      "https://collections.lib.purdue.edu/timelines/puhistorical"
+    ],
+    "years": {
+      "1929": ["参加首届女子跨美国飞行竞赛，以第三名飞抵终点。","克利夫兰",-81.69,41.5],
+      "1930": ["在不同航程的竞速飞行中接连刷新女子速度纪录。"],
+      "1931": ["驾驶旋翼机升至一万八千多英尺，创下女子高度纪录。"],
+      "1934": ["继续推动女性参与飞行和航空教育，为远距离飞行做准备。"],
+      "1936": ["获普渡大学支持，开始用新飞机筹备环球飞行。","西拉法叶",-86.91,40.43]
+    },
+    "periods": []
+  },
+  "katherine-johnson": {
+    "sources": [
+      "https://www.nasa.gov/history/katherine-johnson-biography/",
+      "https://www.nasa.gov/learning-resources/katherine-johnson-a-lifetime-of-stem/",
+      "https://mathshistory.st-andrews.ac.uk/Biographies/Johnson_Katherine/"
+    ],
+    "years": {
+      "1957": ["为兰利工程师的空间技术系列讲座准备数学资料。","汉普顿 · 兰利研究中心",-76.38,37.09],
+      "1959": ["与工程师一起研究航天器轨迹，参与载人航天的早期计算工作。","汉普顿 · 兰利研究中心",-76.38,37.09]
+    },
+    "periods": [
+      [1954,1956,"在飞行研究部门整理和分析试飞记录，参与查找飞机事故原因。","汉普顿 · 兰利研究中心",-76.38,37.09]
+    ]
+  },
+  "rachel-carson": {
+    "sources": [
+      "https://www.rachelcarson.org/biography",
+      "https://www.nps.gov/places/rachel-carson-house.htm"
+    ],
+    "years": {
+      "1955": ["出版《海之边缘》，从岩岸、沙滩和珊瑚礁写海滨生态。","南港岛",-69.66,43.82],
+      "1956": ["把带孩子探索自然的经验写成杂志文章。","南港岛",-69.66,43.82],
+      "1957": ["撰写《不断变化的海岸》，思考海滨生物怎样适应环境变化。","南港岛",-69.66,43.82]
+    },
+    "periods": [
+      [1953,1954,"夏季在缅因州海岸观察潮间带生物，为新作搜集材料。","南港岛",-69.66,43.82],
+      [1959,1961,"在家中整理资料，与各地研究人员通信，核实书中涉及的观察记录。","银泉",-77.03,39]
+    ]
+  },
+  "katherine-mansfield": {
+    "sources": [
+      "https://teara.govt.nz/en/biographies/3m42/mansfield-katherine/print"
+    ],
+    "years": {
+      "1916": ["回英国与劳伦斯夫妇短暂同住，随后回到伦敦。","康沃尔郡",-5.1,50.26],
+      "1917": ["常去牛津附近的加辛顿庄园，与伍尔夫夫妇等作家来往。","加辛顿",-1.16,51.72],
+      "1919": ["为《雅典娜神殿》杂志写书评，秋季为养病前往意大利。","奥斯佩达莱蒂",7.72,43.8]
+    },
+    "periods": []
+  },
+  "edmund-hillary": {
+    "sources": [
+      "https://nzhistory.govt.nz/people/edmund-hillary",
+      "https://teara.govt.nz/en/biographies/6h1/hillary-edmund-percival/print",
+      "https://teara.govt.nz/mi/1966/hillary-sir-edmund-percival-kbe",
+      "https://nzhistory.govt.nz/politics/antarctica-and-nz/timeline"
+    ],
+    "years": {
+      "1955": ["出版登山回忆录《高山探险》，参加横越南极考察的筹备工作。","奥克兰（新西兰）",174.76,-36.85]
+    },
+    "periods": []
+  },
+  "nellie-melba": {
+    "sources": [
+      "https://www.library.gov.au/research/guides-and-resources/guides-selected-collections/melba-collection",
+      "https://adb.anu.edu.au/biography/melba-dame-nellie-7551"
+    ],
+    "years": {
+      "1885": ["在澳大利亚参加音乐会演出，为赴欧洲深造做准备。","墨尔本",144.96,-37.81]
+    },
+    "periods": []
+  },
+  "jane-austen": {
+    "sources": [
+      "https://janeaustens.house/jane-austen/timeline/",
+      "https://janeaustens.house/jane-austen/jane-austen-a-life/",
+      "https://janeaustens.house/online-exhibition/six-winters-online/six-winters-scene-4/"
+    ],
+    "years": {
+      "1810": ["重拾旧稿，为第一部小说的出版作准备。","乔顿村",-0.987,51.13],
+      "1812": ["修订早期作品《初印象》，以《傲慢与偏见》为题交付出版。","乔顿村",-0.987,51.13],
+      "1814": ["《曼斯菲尔德庄园》出版，她也开始创作《爱玛》。","乔顿村",-0.987,51.13],
+      "1816": ["完成后来取名《劝导》的小说，身体渐差仍坚持写作。","乔顿村",-0.987,51.13]
+    },
+    "periods": []
+  },
+  "vincent-van-gogh": {
+    "sources": [
+      "https://www.vincentvangogh.org/chronology.jsp",
+      "https://www.vangoghmuseum.nl/download/21788126-4cd1-4292-bbf8-cb45110e04c6.pdf#page=6"
+    ],
+    "years": {
+      "1883": ["到德伦特省画乡村景象，年底回纽南与父母同住。","纽南",5.55,51.47],
+      "1884": ["以织工、织机和田间劳作为题材，反复练习人物画。","纽南",5.55,51.47],
+      "1887": ["收藏并临摹日本版画，尝试用相邻的不同色彩组织画面。","巴黎",2.35,48.86]
+    },
+    "periods": []
+  },
+  "wolfgang-mozart": {
+    "sources": [
+      "https://www.wolfgang-amadeus.at/en/biography_of_Mozart",
+      "https://www.metopera.org/globalassets/discover/education/access-opera/educator-guides/magic-flute-aoguide.pdf#page=9"
+    ],
+    "years": {
+      "1783": ["带妻子回家探亲，在萨尔茨堡演出尚未全部完成的弥撒曲。","萨尔茨堡",13.04,47.8],
+      "1784": ["频繁举办订票音乐会，在台上独奏自己新写的钢琴协奏曲。","维也纳",16.37,48.21],
+      "1785": ["把六首弦乐四重奏献给海顿，与他交流室内乐创作。","维也纳",16.37,48.21],
+      "1788": ["在一个夏天里连续写成第三十九、四十和四十一交响曲。","维也纳",16.37,48.21],
+      "1789": ["春天赴德累斯顿、莱比锡和柏林等地，寻求演出机会。","柏林",13.4,52.52],
+      "1790": ["赴法兰克福等地演出，旅程未能彻底缓解经济困境。","法兰克福",8.68,50.11]
+    },
+    "periods": []
+  },
+  "ludwig-beethoven": {
+    "sources": [
+      "https://evs-musikstiftung.ch/en/donor-concert/raesonanz-donor-concerts-2018/raesonanz-donor-concert-lucerne-2018/the-composers/ludwig-van-beethoven-biography/"
+    ],
+    "years": {
+      "1793": ["跟随海顿研习作曲，在当地音乐爱好者的沙龙里演奏钢琴。","维也纳",16.37,48.21],
+      "1794": ["法军进入莱茵地区，家乡的宫廷乐职随之中断。","维也纳",16.37,48.21],
+      "1797": ["结束巡演后继续以钢琴演奏、教学和创作立足当地乐坛。","维也纳",16.37,48.21],
+      "1798": ["创作后来题为《悲怆》的钢琴奏鸣曲，开始集中写弦乐四重奏。","维也纳",16.37,48.21],
+      "1799": ["作品第十三号《悲怆》钢琴奏鸣曲出版。","维也纳",16.37,48.21],
+      "1801": ["出版作品第十八号的六首弦乐四重奏，致信友人谈听力下降。","维也纳",16.37,48.21]
+    },
+    "periods": []
+  },
+  "florence-nightingale": {
+    "sources": [
+      "https://www.nam.ac.uk/explore/florence-nightingale-lady-lamp",
+      "https://www.kcl.ac.uk/people/florence-nightingale",
+      "https://www.womenshistory.org/stories/biographies/florence-nightingale"
+    ],
+    "years": {
+      "1852": ["回国后继续考察医院的管理方式，寻求正式的护理职务。","伦敦",-0.13,51.51],
+      "1855": ["继续组织护理，夜间提灯巡视病房的形象传回英国。","斯库台（今于斯屈达尔）",29.02,41.01],
+      "1856": ["从前线医院返回英国，整理住院和死亡资料，推动医院改革。","伦敦",-0.13,51.51],
+      "1857": ["为调查军队卫生状况的皇家委员会搜集并分析资料。","伦敦",-0.13,51.51],
+      "1859": ["《护理札记》问世，向家庭照护者讲述日常护理中的观察与安排。","伦敦",-0.13,51.51]
+    },
+    "periods": []
+  },
+  "rosalind-franklin": {
+    "sources": [
+      "https://wellcomecollection.org/works/ka25u4ft",
+      "https://www.kcl.ac.uk/people/rosalind-franklin",
+      "https://collection.sciencemuseumgroup.org.uk/people/cp37285/rosalind-franklin"
+    ],
+    "years": {
+      "1954": ["与物理学家阿伦·克卢格合作，开拓结构生物学研究。","伦敦 · 伯贝克学院",-0.13,51.522]
+    },
+    "periods": [
+      [1948,1950,"在法国物理化学实验室研究碳材料，积累判读衍射图样的经验。","巴黎",2.35,48.86]
+    ]
+  },
+  "roald-amundsen": {
+    "sources": [
+      "https://frammuseum.no/en/polar-history/expeditions/the-gjoa-expedition-1903-1906/",
+      "https://amundsen.mia.no/en/resource/roald-amundsens-life-briefly/"
+    ],
+    "years": {
+      "1905": ["约阿号与从西面驶来的船相遇，随后在赫歇尔岛附近再次越冬。","金角",-138.04,69.1],
+      "1907": ["西北航道之行结束后，整理航行经历和考察成果。"],
+      "1908": ["在挪威地理学会介绍新的北极远征计划。","克里斯蒂安尼亚（今奥斯陆）",10.75,59.91],
+      "1910": ["“弗拉姆号”在挪威准备出航，只有少数人知道新的南极计划。","邦讷峡湾",10.73,59.78]
+    },
+    "periods": []
+  },
+  "ernest-shackleton": {
+    "sources": [
+      "https://nzhistory.govt.nz/media/interactive/shackleton-sea-parties",
+      "https://www.rmg.co.uk/stories/maritime-history/sir-ernest-shackleton?show=conWebDoc.189"
+    ],
+    "years": {},
+    "periods": []
+  },
+  "ada-lovelace": {
+    "sources": [
+      "https://mathshistory.st-andrews.ac.uk/Biographies/Lovelace/",
+      "https://mathshistory.st-andrews.ac.uk/Gaz/East_Horsley/",
+      "https://mathshistory.st-andrews.ac.uk/Gaz/London_individuals_H-M/",
+      "https://ora.ox.ac.uk/objects/uuid%3Aa3d80fa3-3162-468b-ad5b-3dc2853e5e1c/files/m4c991f3f4ebb647264e7882fea11a85a#page=4"
+    ],
+    "years": {
+      "1835": ["与威廉·金结婚，婚后仍通过通信讨论数学。","萨里郡",-0.45,51.25],
+      "1838": ["丈夫获封洛夫莱斯伯爵，阿达由此获得伯爵夫人头衔。","萨里郡",-0.45,51.25],
+      "1839": ["第三个孩子拉尔夫出生，次年开始安排进一步的数学学习。","萨里郡",-0.45,51.25],
+      "1842": ["翻译梅纳布雷亚对分析机的法文介绍，开始撰写长篇附注。","伦敦 · 圣詹姆斯广场",-0.135,51.507]
+    },
+    "periods": [
+      [1836,1837,"长子拜伦和女儿安娜贝拉相继出生，家庭生活占去不少时间。","萨里郡",-0.45,51.25]
+    ]
+  },
+  "jose-rizal": {
+    "sources": [
+      "https://www.philippinefolklifemuseum.org/exhibitions/jose-rizal/",
+      "https://rizal.nationalmuseum.gov.ph/rizal-in-germany/"
+    ],
+    "years": {
+      "1883": ["继续攻读医学，利用课余时间学习语言和艺术。","马德里",-3.7,40.42]
+    },
+    "periods": []
+  },
+  "winston-churchill": {
+    "sources": [
+      "https://winstonchurchill.org/churchill-central/storyline/timeline/",
+      "https://winstonchurchill.org/old-site/learn/speeches-learn/1941-45-war-leader/",
+      "https://history.state.gov/milestones/1937-1945/war-time-conferences",
+      "https://history.state.gov/historicaldocuments/frus1945Berlinv01/d330"
+    ],
+    "years": {
+      "1942": ["在伦敦市长官邸演说，用“开端的结束”形容战局出现的转折。","伦敦",-0.13,51.51]
+    },
+    "periods": []
+  }
+}

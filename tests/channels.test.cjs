@@ -406,15 +406,14 @@ test('campaign periods are inclusive, contiguous, geolocated and sourced without
   }
 });
 
-test('picking a truce explains the interruption and steps to recorded dates, including a prelude before the first stop', () => {
+test('picking a truce explains the interruption and steps to adjacent recorded dates', () => {
   const ui=channelUI('channels=war');
   for(const [id,year,note,prev,next] of [
     ['hundred-years-war',1363,/和约/,'crecy','agincourt'],
     ['hundred-years-war',1400,/休战/,'crecy','agincourt'],
     ['taiwan-strait-crises',1957,/间歇/,1955,1958],
     ['taiwan-strait-crises',1965,/对峙/,1958,1979],
-    ['napoleonic-wars',1803,/1803/,null,'austerlitz'],
-    ['american-independence',1779,/不代表/,1777,1781],
+    ['three-feudatories',1675,/不代表/,1674,1676],
   ]){
     for(const [step,destination] of [[0,prev],[-1,next]]){
       ui.channels.setYear(year);
@@ -499,4 +498,51 @@ test('a single chronicle still opens directly without a spurious full journey', 
   assert.equal(ui.channels.selected,node);
   assert.equal(rowOf(ui,'channelStep'),undefined);
   assert.equal(ui.detail(),undefined);
+});
+
+test('directory search crosses scopes, opens real stops and preserves a single marker',()=>{
+  const ui=channelUI();
+  ui.channels.setYear(250);
+  ui.openIndex('event','world');
+  const filter=ui.ids.channelFilter;
+  const find=text=>{
+    filter.value=text;filter.oninput();
+    return ui.ids.channelIndexBody.children;
+  };
+  const han=find('韩信');
+  assert.ok(han.some(row=>row.children.some(c=>c.dataset.journey==='han-xin')));
+  const site=find('二战 中途岛');
+  assert.equal(site[1].dataset.node,'second-world-war-visit-1942-2');
+  const result=find('第二次世界大战 中途岛').find(row=>row.dataset.node);
+  result.onclick();
+  assert.equal(ui.channels.selected.year,1942);
+  assert.equal(ui.channels.selected.place,'中途岛');
+  assert.equal(savedLink(ui).track,'second-world-war');
+  assert.equal(ui.markers.filter(m=>m.selected).length,1);
+  assert.ok(find('梵高').some(row=>row.children.some(c=>c.dataset.track==='vincent-van-gogh')));
+  assert.ok(find('故宫文物南迁').some(row=>row.children.some(c=>c.dataset.track==='palace-south')));
+  assert.ok(find('').length>1);
+});
+
+test('former single events still resolve after moving into a campaign',()=>{
+  const id='event-吴、楚等七国起兵后被汉廷平定';
+  const ui=channelUI(new URLSearchParams({channels:'event',node:id,track:id}).toString());
+  ui.channels.setYear(-154);ui.channels.restore();
+  assert.equal(ui.channels.selected,byId.get(id));
+  assert.equal(savedLink(ui).track,'seven-states');
+});
+
+test('newly dated campaign stops replace former interludes in the map and navigation',()=>{
+  for(const [id,year,prev,next] of [['napoleonic-wars',1803,null,1804],['american-independence',1779,1778,1780]]){
+    const t=trackById.get(id);
+    const ui=channelUI('channels=war');ui.channels.setYear(year);
+    const [marker]=ui.markers.filter(m=>m.label===t.name);
+    assert.ok(marker?.war&&!marker.estimated);
+    ui.channels.pick(marker);
+    const nav=rowOf(ui,'channelStep').children;
+    assert.equal(!!nav[0].disabled,prev===null);
+    if(prev)assert.ok(nav[0].title.includes(String(prev)));
+    nav.at(-1).onclick();
+    assert.equal(ui.channels.selected.year,next);
+  }
 });

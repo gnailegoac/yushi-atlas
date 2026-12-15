@@ -151,3 +151,18 @@ test('BCE and CE advance with no year zero and preserve the person when moving b
   assert.ok(h.trip.annual);
   assert.ok(!h.years.includes(0));
 });
+
+test('expanded routes restore pre-expansion ordinals and save stable node IDs',()=>{
+  const h=harness(),params=new URLSearchParams();
+  h.trip.open('second-world-war',{year:1943,stop:'5'});h.run();
+  assert.match(h.element('tripMeta').textContent,/斯大林格勒/);
+  h.trip.write(params);
+  assert.equal(params.get('journeyNode'),'stalingrad');
+  assert.equal(params.has('stop'),false);
+  h.trip.open('second-world-war',{node:'tokyo-surrender'});h.run();
+  assert.match(h.element('tripMeta').textContent,/东京湾/);
+  h.trip.stop();h.trip.write(params);
+  assert.equal(params.has('journeyNode'),false);
+  h.trip.open('london-fire');h.run();
+  assert.equal(h.window.atlasTripData.projectFor('london-fire').maxZoom,60);
+});

@@ -50,6 +50,7 @@
         approximate:!!note.approximate,source:person.name+'年表',sourceUrl:note.sourceUrl});
     }
   }
+  const eventTitles=new Set(events.flatMap(t=>t.nodes.map(n=>n.chronicleTitle).filter(Boolean)));
   const groups=[['war',window.ATLAS_WAR_TRACKS],['person',people],['event',events]];
   // Index definitions before resolving references: two biographies may share a work,
   // just as a campaign and the people present may share one historical occurrence.
@@ -57,7 +58,7 @@
     // After indexing the war and biography sources, expose the remaining
     // chronicles in their own right, reusing the original dates and locations.
     if (kind === 'event') for (const event of chronicles.values()) {
-      if (byChronicle.has(event)) continue;
+      if (byChronicle.has(event)||eventTitles.has(event.title)) continue;
       const id = 'event-'+event.title;
       const area = window.WORLD_NAVIGATION.areas[event.area];
       const place = event.politySite?.place || event.regions.join('、') || area.name;

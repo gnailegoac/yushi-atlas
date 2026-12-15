@@ -23,6 +23,14 @@
     const panel = document.getElementById('regionPanel');
     const modal = document.getElementById('channelDialog');
     const indexBody = document.getElementById('channelIndexBody');
+    const filter = document.getElementById('channelFilter');
+    const normalize = s => s.normalize('NFKC').toLowerCase().replace(/[\s·，、－—]/g,'').replaceAll('凯撒','恺撒');
+    const aliases=new Map([
+      ['二战','第二次世界大战'],['一战','第一次世界大战'],['抗战','抗日战争'],
+      ['甲午海战','甲午战争'],['三国赤壁','赤壁之战'],['七王之乱','七国之乱'],
+      ['五四','五四运动'],['wwi','第一次世界大战'],['wwii','第二次世界大战']
+    ]);
+    filter.oninput=()=>indexList(indexKind,indexScope);
     const toggles = document.querySelectorAll('.channelBar [data-channel]');
     const tabs = document.querySelectorAll('#channelIndexTabs [data-index-kind]');
     const scopeButtons = document.querySelectorAll('#channelIndexScopes [data-index-scope]');
@@ -32,8 +40,8 @@
     let linkedTrack=params.get('track');
     if(linkedTrack==='zhang-qian-mission'||linkedNode?.startsWith('zhang-qian-')&&enabled.has('event')){
       linkedTrack='zhang-qian';enabled.delete('event');enabled.add('person')
-    }else if(linkedNode?.startsWith('event-')&&enabled.has('event')&&catalog?.byId.get(linkedNode)?.tracks[0].kind==='person'){
-      enabled.add('person')
+    }else if(linkedNode?.startsWith('event-')&&enabled.has('event')&&catalog?.byId.has(linkedNode)){
+      enabled.add(catalog.byId.get(linkedNode).tracks[0].kind);
     }
 
     function appendJourney(parent,track,detail=false) {
@@ -80,7 +88,7 @@
     function restoreNode() {
       if (!linkedNode) return;
       const record=catalog.byId.get(linkedNode);
-      if(linkedNode.startsWith('event-')&&record?.tracks[0].kind==='person')enabled.add('person');
+      if(linkedNode.startsWith('event-')&&record&&!visibleTracks(record).length)enabled.add(record.tracks[0].kind);
       const node = lookup(linkedNode);
       linkedNode = null;
       if (node && node.year === year && visibleTracks(node).length) {
@@ -260,6 +268,52 @@
       selected = null; route = null;
       draw(); updateLink();
     }
+    function indexTrack(track,showKind=false) {
+      const first=track.nodes[0],last=track.nodes.at(-1);
+      const range=first.year===last.year?(track.nodes.every(n=>n.approximate)?'约':'')+date(first.year):nodeDate(first)+' – '+nodeDate(last);
+      const duration=track.kind==='person'&&track.nodes.length>1?
+        catalog.personCalendar(track).byYear.size+' 年':'共 '+track.nodes.length+' 个节点';
+      const meta=(showKind?names[track.kind]+' · ':'')+range+' · '+duration;
+      const row=el('div','channelRow indexTrack');
+      const name=action('','trackName',()=>indexNodes(track));
+      name.dataset.track=track.id;
+      name.setAttribute('aria-label',track.name+'，'+meta);
+      if(track===route)name.setAttribute('aria-current','true');
+      name.append(el('strong','',track.name));
+      row.append(name);
+      appendJourney(row,track);
+      row.append(el('span','channelRowMeta',meta));
+      indexBody.append(row);
+    }
+    function results(query) {
+      const direct=[],matches=[];
+      const terms=query.trim().split(/\s+/).map(normalize).filter(Boolean);
+      const match=text=>{
+        const line=normalize(text);
+        return terms.every(word=>line.includes(word)||(aliases.has(word)&&line.includes(aliases.get(word))));
+      };
+      for(const t of catalog.tracks){
+        const caption=names[t.kind]+' · '+t.name;
+        if(match(t.name)){
+          direct.push({t,caption});
+          continue;
+        }
+        for(const n of t.nodes){
+          if(match(t.name+' '+n.title+' '+n.place+' '+date(n.year)))matches.push({t,caption,n});
+        }
+      }
+      const all=direct.concat(matches);
+      indexBody.setAttribute('aria-label','跨频道搜索结果');
+      indexBody.append(el('p','searchCount',all.length?'全部频道 · '+all.length+' 条结果':'没有匹配的条目'));
+      for(const {t,caption,n} of all){
+        const target=n||(t.nodes.length===1?t.nodes[0]:null);
+        if(target){
+          const row=nodeButton(target,t,true);
+          row.children[0].textContent=[n?caption:names[t.kind],nodeDate(target),target.place].join(' · ');
+          indexBody.append(row);
+        }else indexTrack(t,true);
+      }
+    }
     function indexList(kind,scope=indexScope) {
       indexKind = kind;
       indexScope = scope;
@@ -276,26 +330,16 @@
       indexBody.setAttribute('aria-label',scopes[scope]+names[kind]+'目录');
       indexBody.scrollTop = 0;
       if (!catalog) { showLoadState(indexBody); return; }
+      const query=(filter.value||'').trim();
+      modal.dataset.searching=String(!!query);
+      if(query){results(query);return;}
       const inScope = tracks.filter(track=>track.scope === scope).sort((a,b)=>a.nodes[0].year-b.nodes[0].year);
       for (const track of inScope) {
         if (kind==='event' && track.nodes.length===1) {
           indexBody.append(nodeButton(track.nodes[0],track,true));
           continue;
         }
-        const first = track.nodes[0], last = track.nodes[track.nodes.length-1];
-        const range = first.year === last.year ? (track.nodes.every(n=>n.approximate)?'约':'')+date(first.year) : nodeDate(first)+' – '+nodeDate(last);
-        const row = el('div','channelRow indexTrack');
-        const name = action('','trackName',()=>indexNodes(track));
-        const meta = range+' · '+(kind==='person'&&track.nodes.length>1?
-          catalog.personCalendar(track).byYear.size+' 年':'共 '+track.nodes.length+' 个节点');
-        name.dataset.track=track.id;
-        name.setAttribute('aria-label',track.name+'，'+meta);
-        if (track === route) name.setAttribute('aria-current','true');
-        name.append(el('strong','',track.name));
-        row.append(name);
-        appendJourney(row,track);
-        row.append(el('span','channelRowMeta',meta));
-        indexBody.append(row);
+        indexTrack(track);
       }
       if (!inScope.length) indexBody.append(el('p','channelEmpty','尚未收录'+scopes[scope]+names[kind]+'。'));
     }
@@ -304,7 +348,7 @@
       indexBody.setAttribute('aria-label',track.name+'的节点');
       const back = action('‹ '+scopes[track.scope]+names[track.kind],'channelBack',()=>{
         indexList(track.kind,track.scope);
-        indexBody.querySelector('[data-track="'+track.id+'"]').focus();
+        indexBody.querySelector('[data-track="'+track.id+'"]')?.focus();
       });
       indexBody.append(back,el('h3','channelIndexName',track.name));
       if(track.kind==='person'&&track.nodes.length>1){
@@ -345,6 +389,7 @@
     bindIndexSwitch(scopeButtons,button=>indexList(indexKind,button.dataset.indexScope));
     document.getElementById('channelsOpen').onclick = ()=>{
       loadCatalog();
+      filter.value='';
       indexFollowsLink = Boolean(linkedNode && !route);
       const currentTrack = route || (linkedNode && catalog?.trackById.get(linkedTrack));
       indexList(currentTrack?.kind || (enabled.size === 1 ? [...enabled][0] : indexKind),currentTrack?.scope || indexScope);

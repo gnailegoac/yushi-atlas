@@ -72,6 +72,13 @@
 #channelDialog {width:min(500px,calc(100vw - 28px));max-height:82dvh;overflow:hidden;}
 #channelDialog[open] {display:flex;flex-direction:column;}
 #channelDialog .dialog-head {flex:none;margin-bottom:13px;}
+#channelFilter{flex:none;width:100%;min-width:0;padding:9px 12px;margin:0 0 11px;
+  font:14px/1.5 var(--ui);border-radius:9px;color:var(--ink);
+  background:#050e1e61;border:1px solid var(--edge-light);color-scheme:dark}
+#channelFilter::placeholder{color:var(--muted)}
+#channelFilter:focus{outline:1px solid var(--accent)}
+#channelDialog[data-searching=true] :is(#channelIndexTabs,#channelIndexScopes){display:none}
+#channelIndexBody .searchCount{color:var(--accent);font-size:12px;margin:3px 0 6px}
 #channelIndexTabs {
   flex:none;display:flex;gap:4px;padding:3px;border:1px solid var(--fine);border-radius:8px;
   background:var(--inset-surface);box-shadow:inset 0 1px 3px #08100daa;

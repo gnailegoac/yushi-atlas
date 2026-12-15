@@ -21,6 +21,8 @@
 <script defer src="./globe/collective-events.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/annual-people.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/routes.js" type="application/x-atlas-script"></script>
+<script defer src="./globe/biography-stops.js" type="application/x-atlas-script"></script>
+<script defer src="./globe/channel-additions.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/channel-catalog.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/trip.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/channels.js?v=f08822f4" type="application/x-atlas-script"></script>
@@ -190,6 +192,7 @@
 </dialog>
 <dialog id="channelDialog" aria-labelledby="channelTitle">
   <div class="dialog-head"><h2 id="channelTitle" tabindex="-1">频道目录</h2><button data-close aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+  <input type="search" id="channelFilter" autocomplete="off" aria-label="跨频道搜索" placeholder="搜全部频道 · 名称、地点、节点" aria-controls="channelIndexBody">
   <div id="channelIndexTabs" role="group" aria-label="浏览频道">
     <button type="button" data-index-kind="war" aria-controls="channelIndexBody" aria-pressed="true"><i class="channelSymbol war" aria-hidden="true"></i>战争</button>
     <button type="button" data-index-kind="person" aria-controls="channelIndexBody" aria-pressed="false"><i class="channelSymbol person" aria-hidden="true"></i>人物</button>
