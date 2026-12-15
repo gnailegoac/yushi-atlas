@@ -1,10 +1,71 @@
 (() => {
   'use strict';
+  // Some WebKit ports can play MPEG audio but do not expose Web Audio.
+  // Start loading inside the tap and keep all stems silent until the first
+  // frame is ready. The voice track is then the film's playback clock.
+  function nativeScore(film,tracks,warn){
+    let request=0,waiting=false,lead,active=[],nextCheck=0;
+    function stop(){
+      ++request;waiting=false;lead=undefined;active=[];
+      for(const track of tracks)track.player?.pause();
+    }
+    function mute(name,muted){
+      const track=tracks.find(t=>t.name===name);
+      track.enabled=!muted;
+      if(lead&&track.player)track.player.muted=muted;
+    }
+    async function play(seconds,pictureReady){
+      stop();
+      const revision=request;
+      waiting=true;
+      const starts=tracks.map(async track=>{
+        const key=film+'-'+track.name;
+        const audio=track.player??=new window.Audio(window.ATLAS_AUDIO?.[key]||'./audio/'+key+'.mp3');
+        if(audio.error)audio.load();
+        audio.muted=true;
+        audio.currentTime=seconds;
+        await audio.play();
+        return track;
+      });
+      let timer;
+      try{
+        const [result]=await Promise.all([Promise.race([
+          Promise.allSettled(starts),new Promise((_,reject)=>{timer=setTimeout(reject,18000);})
+        ]),pictureReady]);
+        if(request!==revision)return;
+        active=result.filter(r=>r.status==='fulfilled').map(r=>r.value);
+        if(!active.length)throw Error('No playable audio');
+        for(const track of active){
+          track.player.currentTime=seconds;
+          track.player.muted=!track.enabled;
+        }
+        lead=active[0].player;nextCheck=seconds+.45;
+        if(lead!==tracks[0].player)warn('配音加载失败，请暂停后重试。');
+      }catch{
+        if(request===revision){stop();warn('声音暂时不可用，请暂停后重试。');}
+      }finally{
+        clearTimeout(timer);
+        if(request===revision)waiting=false;
+      }
+    }
+    return {play,stop,mute,get waiting(){return waiting;},get time(){
+      if(!lead)return undefined;
+      const t=lead.currentTime;
+      if(t>=nextCheck){
+        nextCheck=t+.45;
+        for(const {player} of active){
+          if(player!==lead&&!player.seeking&&Math.abs(player.currentTime-t)>.105)player.currentTime=t;
+        }
+      }
+      return lead.ended?Math.ceil(t):t;
+    }};
+  }
   // All stems and the camera share one clock. Recreate sources after a seek,
   // retaining the decoded buffers, even when one of the stems is muted.
   window.createFilmScore = function (film, warn, {effects=false}={}) {
     const Engine=window.AudioContext || window.webkitAudioContext;
     const tracks=(effects?['voice','music','foley']:['voice','music']).map(name=>({name,enabled:true}));
+    if(!Engine&&window.Audio)return nativeScore(film,tracks,warn);
     let context, origin, request=0, waiting=false;
     async function decode(track) {
       const key=film+'-'+track.name;

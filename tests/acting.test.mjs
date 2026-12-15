@@ -85,3 +85,35 @@ test('the merchant keeps hold of the bolt and the scroll until the recipient tak
     assert.ok(overlap>15);
   }
 });
+
+test('without Web Audio the native voice clock waits for the picture and follows seeks',async()=>{
+  const players=[];
+  class Audio{
+    constructor(src){this.src=src;players.push(this);}
+    async play(){this.paused=false;}
+    pause(){this.paused=true;}
+  }
+  const window={Audio,ATLAS_AUDIO:{'galileo-voice':'./voice.mp3?v=2'}};
+  vm.runInNewContext(source('score.js'),{window,setTimeout,clearTimeout});
+  const score=window.createFilmScore('galileo',assert.fail,{effects:true});
+  let show;
+  const ready=new Promise(resolve=>{show=resolve;});
+  score.mute('music',true);
+  const first=score.play(18,ready);
+  assert.deepEqual(players.map(p=>p.src),['./voice.mp3?v=2','./audio/galileo-music.mp3','./audio/galileo-foley.mp3']);
+  assert.equal(score.waiting,true);
+  assert.ok(players.every(p=>p.muted));
+  assert.equal(score.time,undefined);
+  await score.play(72);
+  show();await first;
+  assert.equal(score.time,72);
+  assert.deepEqual(players.map(p=>p.muted),[false,true,false]);
+  players[0].currentTime=73;
+  assert.equal(score.time,73);
+  assert.equal(players[2].currentTime,73);
+  score.mute('music',false);
+  assert.ok(!players[1].muted);
+  score.stop();
+  assert.ok(players.every(p=>p.paused));
+  assert.equal(score.time,undefined);
+});
