@@ -11,6 +11,7 @@ const licenses = new Map([
   ['assets/licenses/Pleiades-attribution.txt', 'Pleiades 地名署名与许可'],
   ['assets/licenses/Jiangshan-GPL-3.0.txt', '江山疆域数据 · GNU GPL 3.0 全文'],
   ['assets/geo/globe/earth-attribution.txt', '全球与东亚地形署名'],
+  ['assets/geo/water/attribution.txt', '在线地图水系资料与处理说明'],
   ['assets/type/OFL.txt', '地图字体 · SIL 开放字体许可全文'],
 ]);
 const localUrl = /^(?![a-z][a-z\d+.-]*:|\/\/|#)/i;

@@ -708,6 +708,13 @@ function about(){
     ['Natural Earth 地貌',window.GLOBE_HYDRO_SOURCES?.terrain||'https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-physical-labels/'],
     ['NOAA ETOPO 2022','https://www.ncei.noaa.gov/products/etopo-global-relief-model'],
   ])links.append(dataSource(url,label));
+  if(window.createAtlasRelief){
+    addLine(el,'p','放大并停留片刻，地图会加载当前视野的细部地形。近景使用 15 弧秒高程网格，南北相邻采样点相距约 460 米。开启水系可查看支流和湖中岛。');
+    const rivers=addLine(el,'p','三峡和科罗拉多大峡谷部分河段根据 Allen 与 Pavelsky（2018）的卫星影像河流中心线裁切、拼接。');
+    rivers.append(dataSource('https://doi.org/10.5281/zenodo.1297434','GRWL 1.01'),
+      dataSource('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0'),
+      dataSource('./assets/geo/water/attribution.txt','水系资料与处理说明'));
+  }
   addLine(el,'h3','世界 · '+exactYear(frame.year));
   addLine(el,'p','疆域按年末展示，史前遗址使用现代考古名称。');
   const catalog=addLine(el,'p','全球疆域与古地名 ');

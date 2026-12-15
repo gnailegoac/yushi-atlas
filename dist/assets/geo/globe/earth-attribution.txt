@@ -21,3 +21,15 @@ https://doi.org/10.25921/fd45-gt74
 海岸与湖泊取自 Natural Earth 1:10m Ocean、Lakes 和欧洲湖泊补充数据，公有领域。
 现代地形用于定位，河道、水岸及水位与历史时期可能不同。
 生成工具 tools/build-italy-relief.py
+
+在线地图的分级地形
+
+原始数据采用 NOAA NCEI 的 ETOPO 2022 15 Arc-Second Global Relief Model，Ice Surface，CC0 1.0。
+https://doi.org/10.25921/fd45-gt74
+https://www.ncei.noaa.gov/products/etopo-global-relief-model
+
+地形分块覆盖全球，等经纬度投影，外边缘对齐，西北角为原点。中景每块 15°，每度 80 像素。近景每块 5°，每度 240 像素。各块均为 1200 × 1200 像素。近景保留 15 弧秒高程网格，南北相邻采样点间距约 463 米。实际可辨认的地貌受原始测量密度、纬度、屏幕和缩放比例影响。
+设色采用高程、坡向、局部地形起伏及原底图的区域色彩。海岸和湖泊取自 Natural Earth 的 Ocean、Lakes 和欧洲湖泊补充数据。河流与湖泊的矢量图层来源见 ../water/attribution.txt。
+
+地形和水系为现代自然地理参照，各历史年份共用。历史河道、海岸和水位可能与图示不同。不能用于导航或高程测量。
+生成工具 tools/fetch-relief.py、tools/build-relief.py、tools/build-detailed-water.py。

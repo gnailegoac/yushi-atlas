@@ -49,6 +49,7 @@ export function buildOnline(outputDir) {
     writeFileSync(path.join(dir,file),source);
     return file;
   }
+  renderer.unshift(read('globe/relief.js'));
   manifest.app=bundle('atlas',app);
   manifest.physical=bundle('physical',physical);
   manifest.channels=bundle('channels',[...channels,'window.ATLAS_SCENE_FILES='+JSON.stringify(sceneFiles())+';',read('experiences/voxel/inline.js')]);

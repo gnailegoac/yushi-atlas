@@ -100,7 +100,7 @@ def height_field(region):
     return z
 
 
-def water(region, layer):
+def water(region, layer, excluded=()):
     """Read only Polygon records intersecting the image. No GIS dependencies."""
     name = "ne_10m_" + layer
     with zipfile.ZipFile(fetch(f"{NATURAL_EARTH}/{name}.zip", VECTORS[layer])) as archive:
@@ -126,7 +126,7 @@ def water(region, layer):
         start = pos + 8
         pos = start + size * 2
         row = first + (ix - 1) * stride
-        if b"Reservoir" in dbf[row + col:row + col + length]:
+        if ix in excluded or b"Reservoir" in dbf[row + col:row + col + length]:
             continue
         _, x0, y0, x1, y1, parts, n = struct.unpack_from("<i4d2i", shp, start)
         if x0 > region.east or x1 < region.west or y0 > region.north or y1 < region.south:

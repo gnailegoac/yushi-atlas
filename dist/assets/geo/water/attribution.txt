@@ -1,0 +1,60 @@
+舆时地图 · 放大视图水系
+
+Made with Natural Earth. 1:10,000,000 · 5.0.0 (Australian supplements 5.0.0-pre9) · Public domain
+https://www.naturalearthdata.com/about/terms-of-use/
+https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-rivers-lake-centerlines/
+https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-lakes/
+
+三峡与科罗拉多大峡谷的两段主河道改编自以下资料
+
+George H. Allen and Tamlin M. Pavelsky (2018).
+Global River Widths from Landsat (GRWL) Database, simplified vector product V01.01.
+https://doi.org/10.5281/zenodo.1297434
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Allen & Pavelsky (2018), Global extent of rivers and streams, Science 361, 585–588.
+https://doi.org/10.1126/science.aat0636
+
+改动包括筛选自然河段、按水流方向连接中心线、在与原线的交点裁切、将小科罗拉多河汇入口对齐主线、保留四位小数并分片。上述两段改编数据沿用 CC BY 4.0 许可。
+
+水系为现代地理参照。地图年份变化时，水系保持不变。历史时期的河道、湖岸、三角洲与今貌可能相差很大。
+河流画为中心线，线宽表示制图级别。间歇河和季节性湖泊有时会干涸。小比例尺资料经过概化，局部可能与峡谷、支流和海岸有偏差。
+
+采用 Natural Earth 全球河道和湖泊数据，另加入澳大利亚、欧洲、北美三套区域补充数据。欧洲补充资料源自欧盟联合研究中心 CCM，北美资料源自北美环境合作委员会 CEC，澳大利亚补充资料由 Tom Patterson 制作。
+
+生成工具 tools/build-detailed-water.py 校验九个源文件的 SHA-256，保留河曲和湖中岛，按经纬度 15° 分片。名称优先沿用本项目概览图中的中文名，其余采用 Natural Earth 所载名称。没有可核对名称的要素保留空名。
+排除资料明确标注的水库和运河，并补查部分分类为普通湖泊的人工水面。对于水库范围内的河道断口，使用 Natural Earth 同一河流的水域中线示意连通关系。资料不提供筑坝前的河床位置。
+
+部分名称与水面分类的核对依据
+
+太湖至长江口的吴淞江、黄浦江分段
+https://water.suzhou.gov.cn/slj/hhjj/201711/49f2c9df1e8142e8b1dec452347ca712.shtml
+https://swj.sh.gov.cn/cmsres/d9/d9bc970518c0496d8c44035ffe5c41fc/42e0b0f32ed9f3e06800915dcd5ac92b.pdf#page=7
+
+阳澄湖、长荡湖、泊湖、湖北湖泊及东洞庭湖
+https://water.suzhou.gov.cn/slj/hhjj/201711/2b353d39461240d5b57a5fe808d6a745.shtml
+https://yyj.moa.gov.cn/gzdt/201904/t20190418_6192894.htm
+https://yyj.moa.gov.cn/scyz/201904/t20190428_6242301.htm
+https://nyncj.wuhan.gov.cn/zhlm/tzgg/202004/P020230424423477651555.pdf#page=29
+https://hbj.yueyang.gov.cn/uploadfiles/202412/2024120617074894789.pdf#page=84
+
+无定河、环江和马莲河、融江
+https://sthjt.shaanxi.gov.cn/sy/gs/202206/P020241011586113157532.pdf#page=100
+https://www.hsxzf.gov.cn/Upload/main/InfoPublicity/PublicInformation/File/2025/09/09/202509090950448485.pdf#page=9
+https://www.mee.gov.cn/xxgk2018/xxgk/xzgfxwj/202301/W020160322380067193858.pdf#page=49
+
+巢湖出水的裕溪河、沭河与人工分流段
+https://www.mee.gov.cn/gkml/hbb/bgt/201012/W020101206595119451462.pdf#page=65
+https://yss.hrc.gov.cn/u/cms/www/202405/08143143g7c3.pdf#page=7
+
+松花湖、宿鸭湖、鸭河口人工水面
+https://www.jlcity.gov.cn/mljl2025/sdzt/hl/202505/t20250516_1267097.html
+https://www.moa.gov.cn/nybgb/2018/201809/201811/P020181114509460146052.pdf#page=23
+https://www.wolong.gov.cn/ifile/20260519/1779155400592AVJHF9xn.pdf#page=23
+
+科罗拉多河格兰比、哈瓦苏等库区
+https://www.usbr.gov/projects/index.php?id=432
+https://www.usbr.gov/lc/yuma/facilities/dams/yao_dams_map.html
+
+底格里斯河旧分汊 Shatt al-Gharraf 沿用概览图的“加拉夫运河”名称
+https://jcoeduw.uobaghdad.edu.iq/index.php/journal/article/download/1336/1224/2339

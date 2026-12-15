@@ -24,7 +24,7 @@
   // Write premultiplied colors so the page background shows through the WebGL canvas.
   const fs = [
     'precision highp float;',
-    'uniform sampler2D world,detail; uniform vec2 centerPx; uniform vec3 E,N,F;',
+    'uniform sampler2D world,detail,reliefMap; uniform vec4 reliefExtent; uniform float hasRelief; uniform vec2 centerPx; uniform vec3 E,N,F;',
     'uniform float radius,hasDetail,detailMercator,zoom,pixelRatio; uniform vec4 detailExtent;',
     'const float PI = 3.14159265359;',
     'vec4 premultiply(vec3 rgb,float alpha){return vec4(rgb*alpha,alpha);}',
@@ -42,6 +42,16 @@
     ' if(detailMercator>.5)q.y=(merc(detailExtent.w)-merc(ll.y))/(merc(detailExtent.w)-merc(detailExtent.y));',
     ' if(all(greaterThan(q,vec2(0.)))&&all(lessThan(q,vec2(1.)))){',
     ' float edge=min(min(q.x,1.-q.x),min(q.y,1.-q.y));float weight=smoothstep(.0,.055,edge)*smoothstep(1.35,2.35,zoom);base=mix(base,texture2D(detail,q).rgb,weight);}}',
+    // Longitudes may cross the date line. Measure east from the west edge
+    // of this window so that +180 and -180 use adjacent source pixels.
+    ' if(hasRelief>.5 && zoom>3.){',
+    ' vec2 span=reliefExtent.zw-reliefExtent.xy;',
+    ' vec2 q=vec2(mod(uv.x*360.-180.-reliefExtent.x+720.,360.),reliefExtent.w-(.5-uv.y)*180.)/span;',
+    ' if(q.x<=1. && q.y>=0. && q.y<=1.){',
+    ' float edge=span.x>=360.?1.:min(q.x,1.-q.x);',
+    ' if(reliefExtent.w<90.)edge=min(edge,q.y);if(reliefExtent.y> -90.)edge=min(edge,1.-q.y);',
+    ' float blend=smoothstep(.0,.012,edge)*smoothstep(3.,3.6,zoom);',
+    ' base=mix(base,texture2D(reliefMap,q).rgb,blend);}}',
     // Cool the blue bathymetric ramp, leaving snow and dry relief neutral.
     // This is a colour grade, independent of all border and pick calculations.
     ' float wet=smoothstep(.025,.15,base.b-base.r)*smoothstep(-.018,.04,base.b-base.g);',
@@ -78,36 +88,42 @@
     const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
     const a=gl.getAttribLocation(pg,'pos');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-    const u=Object.fromEntries(['world','detail','centerPx','E','N','F','radius','hasDetail','detailMercator','detailExtent','zoom','pixelRatio'].map(name=>[name,gl.getUniformLocation(pg,name)]));
+    const u=Object.fromEntries(['world','detail','reliefMap','reliefExtent','hasRelief','centerPx','E','N','F','radius','hasDetail','detailMercator','detailExtent','zoom','pixelRatio'].map(name=>[name,gl.getUniformLocation(pg,name)]));
     const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    let dh=false, detailSpec;
+    let dh=false, detailSpec, reliefSpec;
     function makeTexture(unit) {
       gl.activeTexture(gl.TEXTURE0+unit);const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([49,88,98,255]));
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return tex;
     }
-    const tex=[makeTexture(0),makeTexture(1)];gl.uniform1i(u.world,0);gl.uniform1i(u.detail,1);
+    const tex=[makeTexture(0),makeTexture(1),makeTexture(2)];
+    gl.uniform1i(u.world,0);gl.uniform1i(u.detail,1);gl.uniform1i(u.reliefMap,2);
     function image(img,index,spec) {
       const width=img.naturalWidth||img.width,height=img.naturalHeight||img.height;
       // A minified global DEM needs prefiltered levels to keep mountain ridges from sparkling during rotation.
       const limit=Math.min(max,4096),pw=Math.min(limit,2**Math.round(Math.log2(width))),ph=Math.min(limit/2,2**Math.round(Math.log2(height)));
       let source=img;
-      if(width!==pw||height!==ph) {
+      if(index!==2&&(width!==pw||height!==ph)) {
         source=document.createElement('canvas');source.width=pw;source.height=ph;
         const cx=source.getContext('2d');cx.imageSmoothingQuality='high';cx.drawImage(img,0,0,pw,ph);
       }
       const next=makeTexture(index);
       try{
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
-        gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+        // The view-dependent crop is already filtered to its target density.
+        // NPOT textures in WebGL 1 use linear filtering and clamped edges.
+        if(index!==2){
+          gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+        }
         if(!index)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
         if(gl.getError()!==gl.NO_ERROR)throw Error('Globe texture upload failed');
       }catch(error){
         gl.bindTexture(gl.TEXTURE_2D,tex[index]);gl.deleteTexture(next);throw error;
       }
       gl.deleteTexture(tex[index]);tex[index]=next;
-      if(index){dh=true;detailSpec=spec;}
+      if(index===1){dh=true;detailSpec=spec;}
+      if(index===2)reliefSpec=spec;
     }
     let drawnWidth=0,drawnHeight=0;
     function draw(v,c) {
@@ -116,12 +132,14 @@
       gl.uniform3fv(u.E,c.e);gl.uniform3fv(u.N,c.n);gl.uniform3fv(u.F,c.f);
       gl.uniform1f(u.zoom,v.zoom);gl.uniform1f(u.hasDetail,dh?1:0);
       if(dh){gl.uniform4fv(u.detailExtent,detailSpec.bounds);gl.uniform1f(u.detailMercator,detailSpec.projection==='mercator'?1:0);}
+      gl.uniform1f(u.hasRelief,reliefSpec?1:0);
+      if(reliefSpec)gl.uniform4fv(u.reliefExtent,reliefSpec.bounds);
       gl.drawArrays(gl.TRIANGLES,0,6);
       const resized=el.width!==drawnWidth||el.height!==drawnHeight;
       drawnWidth=el.width;drawnHeight=el.height;
       return resized;
     }
-    return {draw,image};
+    return {draw,image,maxSize:max};
   }
 
   function cpuRenderer(el) {
@@ -148,6 +166,8 @@
       if(!buffer)buffer=t.createImageData(w,h);
       const cx=v.cx*w/v.width,cy=v.cy*h/v.height;
       const data=buffer.data;data.fill(0);const r=v.radius*w/v.width,src=v.zoom<1.9?sources[0]?.overview:sources[0],detail=sources[1];
+      const relief=v.zoom>=3.6?sources[2]:null;
+      const [left,bottom,right,ceiling]=relief?.spec.bounds||[];
       const west=detail?.spec.bounds[0],south=detail?.spec.bounds[1],east=detail?.spec.bounds[2],north=detail?.spec.bounds[3];
       const mercator=detail?.spec.projection==='mercator';
       const merc=lat=>Math.log(Math.tan(Math.PI*.25+lat*RAD*.5));
@@ -164,6 +184,10 @@
           if(detail&&v.zoom>=2&&lon>west&&lon<east&&lat>south&&lat<north){
             source=detail;u=(lon-west)/(east-west);vv=(north-lat)/(north-south);
             if(mercator)vv=(top-merc(lat))/span;
+          }
+          if(relief&&lat>=bottom&&lat<=ceiling){
+            const xlon=(lon-left+720)%360;
+            if(xlon<right-left){source=relief;u=xlon/(right-left);vv=(ceiling-lat)/(ceiling-bottom);}
           }
           const offset=4*(clamp(Math.floor(vv*source.h),0,source.h-1)*source.w+clamp(Math.floor(u*source.w),0,source.w-1));
           const red=source.data[offset],green=source.data[offset+1],blue=source.data[offset+2];
@@ -218,6 +242,23 @@
     const selectedSeats=new Set();
     const geometryCache=new Map(),traces=new WeakMap();
     let usedGeometries=null;
+    let localWater;
+    const relief=window.createAtlasRelief?.({
+      unproject,maxSize:renderer.maxSize,
+      upload(img,spec){
+        renderer.image(img,2,spec);
+        const previous=loaded[2];
+        loaded[2]={img,spec};
+        if(previous)previous.img.width=previous.img.height=1;
+        queue(false,true);
+      },
+      updateWater(data){
+        localWater=data;
+        usedGeometries=new Set();
+        queue(false,false);
+      }
+    });
+    if(relief){view.reliefLevel=0;view.waterDetail=false;}
     const majorRiver=/长江|黄河|扬子|Yangtze|Chang Jiang|Huang He|Yellow River/i;
     const secondaryRiver=/渭河|汉江|淮河|珠江|海河|松花江|雅鲁藏布|澜沧江|金沙江|嘉陵江|岷江|辽河|Weihe|Hanshui|Xi Jiang|Hai He|Songhua|Yarlung|Lancang|Min Jiang|Huai|Jialing/i;
     const getView=()=>({...view,layers:{...layers}});
@@ -391,7 +432,7 @@
       const second=secondaryRiver.test(origin)||pr.level===2||pr.hierarchy===2;
       const rank=Number(pr.rank||pr.scalerank||6);
       const minZoom=pr.minZoom??(key?0:second?1.45:rank<=2?1.6:rank<=4?2.85:4.1);
-      const width=key?1.08:second?.82:.66;
+      const width=key?1.08:second?.82:pr.level===4?.42:.66;
       const ink=key?'rgba(28,92,137,.88)':second?'rgba(39,95,139,.77)':'rgba(53,101,138,.65)';
       return {name,width,ink,minZoom};
     }
@@ -416,14 +457,17 @@
     }
     function drawRivers(){
       channels=[];lakeAreas=[];if(!layers.rivers)return;
-      for(const lake of lakeData){
+      const water=view.waterDetail&&view.zoom>=5.5?localWater:null;
+      for(const lake of water?.lakes||lakeData){
         if(view.zoom<Number(lake.properties?.minZoom??1.55))continue;
         const paths=regionPath(lake);if(!paths)continue;
         ctx.fillStyle='rgba(36,101,154,.65)';ctx.fill(paths.fill,'evenodd');
-        ctx.strokeStyle='rgba(28,80,127,.65)';ctx.lineWidth=.6;ctx.stroke(paths.edge);
-        lakeAreas.push({path:paths.fill,item:lake,type:'lake',name:lake.properties?.name});
+        // Detailed lake polygons are clipped at grid lines. Their shoreline
+        // comes from the same water mask as the relief, with no tile-edge stroke.
+        if(!water){ctx.strokeStyle='rgba(28,80,127,.65)';ctx.lineWidth=.6;ctx.stroke(paths.edge);}
+        if(lake.properties?.name)lakeAreas.push({path:paths.fill,item:lake,type:'lake',name:lake.properties?.name});
       }
-      for(const feat of riverData){
+      for(const feat of water?.rivers||riverData){
         let style=traces.get(feat);
         if(!style){style=riverStyle(feat);traces.set(feat,style);}
         if(view.zoom<style.minZoom)continue;
@@ -431,7 +475,7 @@
         ctx.lineWidth=style.width*clamp(.72+view.zoom*.13,.82,1.38);
         ctx.strokeStyle=style.ink;
         ctx.stroke(path);
-        channels.push({path,item:feat,type:'river',name:style.name});
+        if(style.name)channels.push({path,item:feat,type:'river',name:style.name});
       }
     }
     const intersects=(a,b)=>a.x<b.x+b.w+2&&a.x+a.w+2>b.x&&a.y<b.y+b.h+2&&a.y+a.h+2>b.y;
@@ -752,6 +796,7 @@
       }
       ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,view.width,view.height);
       ctx.lineCap=ctx.lineJoin='round';
+      if(view.ready&&upgradesEnabled)relief?.update(view,projectionVersion,dpr,busy,layers.rivers);
       drawRegionFills();
       drawRivers();
       if(usedGeometries){
@@ -786,6 +831,8 @@
     }
     function apply(lon,lat,zoom){
       projectionVersion++;
+      // A caller can read getView() before the first frame of a camera jump.
+      if(relief)view.reliefLevel=0;
       view.lon=wrap(lon);view.lat=clamp(lat,-89.6,89.6);view.zoom=clamp(zoom,.76,options.maxZoom||15);
       view.radius=radiusAt(view.zoom);cam=camera(view.lon,view.lat);queue(true,true);
     }
@@ -859,6 +906,7 @@
     }
     function setLayers(next){
       for(const key of Object.keys(layers))if(key in next)layers[key]=!!next[key];
+      if(relief&&!layers.rivers)view.waterDetail=false;
       if(!layers.regions){selectedRegion=null;selectedSeats.clear();}
       queue(true,false);
     }
@@ -1104,6 +1152,7 @@
       }else accept();
     }
     function retryTextures(){
+      relief?.retry();
       for(const key of ['preview','world','detail']){
         if(!['failed','slow'].includes(requests[key]))continue;
         if(key==='preview'&&view.ready||key==='detail'&&!detailInView())continue;
@@ -1115,6 +1164,7 @@
     startTexture(sources.preview?'preview':'world');
     // A stalled preview must not prevent the full map from recovering the first paint.
     const worldTimer=upgradesEnabled?setTimeout(()=>startTexture('world'),1600):0;
+    if(relief)on(window,'online',retryTextures);
     on(surface,'webglcontextlost',e=>{e.preventDefault();});
     on(surface,'webglcontextrestored',()=>{
       renderer=glRenderer(surface);loaded.forEach(({img,spec},i)=>renderer.image(img,i,spec));queue(true,true);
@@ -1129,6 +1179,7 @@
       },
       destroy(){
         canceled=true;stop();cancelAnimationFrame(pending);clearTimeout(wheelStop);clearTimeout(worldTimer);clearTimeout(detailTimer);
+        relief?.destroy();
         for(const cancel of cleanups.values())cancel();
         ro.disconnect();elementResize.disconnect();elementChange.disconnect();eventKey.abort();
       }
