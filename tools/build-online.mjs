@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { buildJourneyPage } from './build-experience.mjs';
+import { buildJourneyPage, sceneFiles } from './build-experience.mjs';
 import { fileURLToPath } from 'node:url';
 import { buildBoundaryBuckets } from './build-boundary-buckets.mjs';
 import { buildYearWarmupPlan } from './build-year-warmup.mjs';
@@ -12,7 +12,7 @@ const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const read = file => readFileSync(path.join(dist, file), 'utf8').replace(/\r\n/g, '\n');
 const boundaries = new Set(['annual-boundaries', 'qin-boundaries', 'later-boundaries', 'dated-corrections', 'world-boundaries', 'modern-boundaries'].map(n=>'globe/'+n+'.js'));
 const shell = new Set(['globe/world-navigation.js', 'globe/globe.js']);
-const channelFiles = new Set(['globe/war-tracks.js', 'globe/person-tracks.js', 'globe/campaign-context.js', 'globe/collective-events.js', 'globe/channel-catalog.js']);
+const channelFiles = new Set(['globe/war-tracks.js', 'globe/person-tracks.js', 'globe/campaign-context.js', 'globe/collective-events.js', 'globe/channel-catalog.js', 'experiences/voxel/routes.js', 'globe/trip.js']);
 const modernPlaceFiles = new Set(['globe/modern-facts-data.js','globe/modern-places.js']);
 const hydroFiles = new Set(['assets/geo/globe/hydro.js', 'globe/world-physical.js']);
 const inline = source => source.replace(/<\/script/gi,'<\\/script');
@@ -51,7 +51,7 @@ export function buildOnline(outputDir) {
   }
   manifest.app=bundle('atlas',app);
   manifest.physical=bundle('physical',physical);
-  manifest.channels=bundle('channels',channels);
+  manifest.channels=bundle('channels',[...channels,'window.ATLAS_SCENE_FILES='+JSON.stringify(sceneFiles())+';',read('experiences/voxel/inline.js')]);
   manifest.modernPlaces=bundle('modern-places',places);
   const warmup=buildYearWarmupPlan(dir,manifest,source=>bundle('year-batch',[source]));
   manifest.warmup=bundle('year-warmup',[read('globe/year-warmup.js'),'window.startAtlasYearWarmup('+JSON.stringify(warmup)+');']);

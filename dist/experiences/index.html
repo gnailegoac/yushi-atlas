@@ -6,6 +6,31 @@
   <meta name="theme-color" content="#071827">
   <title>舆时 · 历史轨迹</title>
   <link rel="icon" href="data:,">
+  <script id="journey-redirect">
+  (() => {
+    const legacy = new URL(location.href);
+    const home = new URL('../', legacy);
+    const from = legacy.searchParams, to = home.searchParams;
+    // Only copy map state from the project's own home page. A saved map
+    // selection and the requested stop can refer to different nodes.
+    if (from.get('return')) {
+      try {
+        const back = new URL(from.get('return'), legacy);
+        if (back.origin === home.origin && [home.pathname, home.pathname + 'index.html', home.pathname.slice(0, -1)].includes(back.pathname)) {
+          for (const key of ['year', 'view', 'channels', 'node', 'track', 'compare', 'camera', 'hide']) {
+            if (back.searchParams.has(key)) to.set(key, back.searchParams.get(key));
+          }
+        }
+      } catch { /* An invalid return URL cannot prevent the journey from opening. */ }
+    }
+    to.set('journey', from.get('event') || from.get('track') || 'zhang-qian');
+    for (const key of ['track', 'mode', 'stop', 'chapter', 'node']) {
+      if (from.has(key)) to.set(key === 'node' ? 'journeyNode' : key, from.get(key));
+    }
+    location.replace(home.href);
+  })();
+  </script>
+  <template>
   <link rel="stylesheet" href="./voxel/journey.css">
   <script defer src="../globe/globe.js"></script>
   <script defer src="../assets/geo/globe/hydro.js"></script>
@@ -13,6 +38,7 @@
   <script defer src="./voxel/routes.js"></script>
   <script defer src="./voxel/player.js"></script>
   <script defer src="./voxel/journey.js"></script>
+  </template>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true"><defs>
@@ -39,7 +65,7 @@
     </div>
     <nav>
       <button id="tour" class="chip" aria-label="播放完整轨迹"><svg><use href="#go"/></svg><span>播放轨迹</span></button>
-      <button id="menu" class="chip"><svg><use href="#sliders"/></svg>行程</button>
+      <button id="menu" class="chip" aria-label="切换作品或选择行程"><svg><use href="#sliders"/></svg><span>作品<span>与行程</span></span></button>
       <button id="reference" class="chip" aria-label="查看史料"><svg><use href="#book"/></svg><span>史料</span></button>
       <button id="full" class="round" aria-label="全屏"><svg><use href="#expand"/></svg></button>
     </nav>

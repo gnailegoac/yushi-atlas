@@ -1,6 +1,8 @@
 # 体素场景与地球轨迹
 
-地图从频道目录或标记进入 `dist/experiences/index.html`。`event` 参数沿用旧链接的项目编号，支持 `zhang-qian`、`chibi` 和 `galileo`。张骞归人物频道。普通多节点项目用 `track` 参数。带 `mode=tour` 时从第一站连续播放轨迹，带 `mode=choose` 时打开选幕菜单。`node`、`chapter`、从 1 起算的 `stop` 均可定位。只有到站、用户点击之后才加载动画。`return` 只接受同源地图首页。
+主页的频道目录和地球标记直接启动 `dist/globe/trip.js`。使用 `?journey=zhang-qian`、`?journey=chibi`、`?journey=galileo` 或普通项目的频道编号。带 `mode=tour` 时从第一站连续播放，带 `mode=choose` 时打开选幕菜单。`journeyNode`、`chapter`、从 1 起算的 `stop` 均可定位。旧的 `experiences/` 链接自动转到主页，原 `return` 只保留同源地图的相关参数。
+
+地球只绘制一个随行标记。年份按真实地图数据逐年提交，拨盘和时间轴共用同一时钟。手动转动地球会暂停，手动拨年退出行程。点「播放场景」后才在主页内加载动画和当幕音轨，关闭后停留在原图。
 
 - 地点和时间在 `voxel/routes.js` 中。站点可独立存在，或按章名连接 `stories.js` 的音轨和证据。地球渲染复用 `globe/globe.js`。
 - 三个场景脚本返回以秒数为输入的动作与相机函数。只使用确定性状态，让暂停、重播和反向拖动保持一致。

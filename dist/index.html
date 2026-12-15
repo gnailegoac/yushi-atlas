@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="./globe/theme.css?v=f786b76cf7">
 <link rel="stylesheet" href="./globe/channels.css?v=f895292b7f">
 <link rel="stylesheet" href="./globe/map-tools.css?v=88d9cd8d82">
+<link rel="stylesheet" href="./globe/trip.css">
 <script defer src="./globe/milestones.js?v=106d2dc8" type="application/x-atlas-script"></script>
 <script defer src="./globe/civilization-events.js?v=b3a98c32" type="application/x-atlas-script"></script>
 <script defer src="./globe/war-tracks.js?v=4077f82e" type="application/x-atlas-script"></script>
@@ -19,6 +20,8 @@
 <script defer src="./globe/campaign-context.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/collective-events.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/channel-catalog.js?v=e0791b41" type="application/x-atlas-script"></script>
+<script defer src="./experiences/voxel/routes.js" type="application/x-atlas-script"></script>
+<script defer src="./globe/trip.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/channels.js?v=f08822f4" type="application/x-atlas-script"></script>
 <script defer src="./atlas-data.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/annual-boundaries.js?v=bd7cbc6c" type="application/x-atlas-script"></script>
@@ -121,6 +124,28 @@
     <button type="button" data-channel="event" aria-label="事件频道" aria-pressed="false"><svg class="channelIcon event" aria-hidden="true"><use href="#i-event"/></svg>事件</button>
     <button type="button" id="channelsOpen" aria-label="频道目录" aria-haspopup="dialog" aria-controls="channelDialog">目录<svg aria-hidden="true"><use href="#i-next"/></svg></button>
   </nav>
+  <section id="tripPanel" data-map-obstacle aria-label="地图轨迹" hidden>
+    <div class="tripBar"><button id="tripList" aria-haspopup="dialog" title="查看行程"><span id="tripName"></span><svg><use href="#i-down"/></svg></button>
+      <button id="tripClose" aria-label="结束轨迹" title="结束轨迹"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div id="tripCard" aria-live="polite">
+      <div id="tripMeta"></div>
+      <h2 id="tripTitle"></h2>
+      <p id="tripText"></p>
+    </div>
+    <div class="tripNav">
+      <button id="tripPrev" aria-label="上一站" title="上一站"><svg><use href="#i-prev"/></svg></button>
+      <button id="tripPlay"><svg><use href="#i-play"/></svg><span>播放轨迹</span></button>
+      <button id="tripNext" aria-label="下一站" title="下一站"><svg><use href="#i-next"/></svg></button>
+      <button id="tripLocate" aria-label="回到当前位置" title="回到当前位置"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg></button>
+    </div>
+    <div id="tripButtons"><button id="tripLaunch" hidden><svg><use href="#i-play"/></svg>播放场景 <small>18 秒</small></button>
+      <button id="tripChoose" aria-haspopup="dialog">选择场景</button>
+    </div>
+    <div id="tripFailure" hidden role="status"></div>
+    <div class="tripFooter"><button id="tripGuide" aria-haspopup="dialog">行程与史料</button><span id="tripNumber"></span></div>
+    <div class="tripProgress" aria-hidden="true"><i></i></div>
+  </section>
   <section class="regionPanel" id="regionPanel" aria-label="历史节点与疆域资料">
     <div class="regionTop"><h2 id="regionHeading">本年疆域</h2><span id="regionCount"></span><button id="regionBack" hidden aria-label="返回本年疆域" title="返回本年疆域"><svg><use href="#i-prev"/></svg></button><button class="compactClose" id="regionClose" aria-label="关闭疆域资料"><svg><use href="#i-close"/></svg></button></div>
     <div id="channelContent" hidden></div>
@@ -135,6 +160,7 @@
 <div class="space" id="space">
   <div id="mapFocus" aria-hidden="true"></div>
   <canvas id="earth" tabindex="0" role="application" aria-label="可旋转的历史地球。方向键旋转，加减号缩放，Home 返回全景。"></canvas><canvas id="overlay" aria-hidden="true"></canvas>
+  <div id="tripMarker" hidden aria-hidden="true"><span></span><i></i></div>
   <div id="loadState" role="status"><span id="loadMessage">正在载入地图资料…</span><button id="retryLoad" hidden>重新载入</button></div>
   <article id="hit" hidden><button id="hitClose" aria-label="关闭详情"><svg><use href="#i-close"/></svg></button><small id="hitType"></small><strong id="hitName"></strong><span id="hitSecondary"></span><span id="hitDate"></span><a id="hitSource" target="_blank" rel="noopener" hidden></a></article>
 </div>
@@ -206,6 +232,10 @@
   {"id":"zhang-qian","title":"张骞两使西域","tracks":["zhang-qian"]}
 ]
 </script>
+<dialog id="tripDialog" aria-labelledby="tripDialogTitle">
+  <div class="dialog-head"><h2 id="tripDialogTitle">完整行程</h2><button data-close aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+  <div id="tripEntries"></div>
+</dialog>
 <dialog id="channelDialog" aria-labelledby="channelTitle">
   <div class="dialog-head"><h2 id="channelTitle" tabindex="-1">频道目录</h2><button data-close aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
   <div id="channelIndexTabs" role="group" aria-label="浏览频道">

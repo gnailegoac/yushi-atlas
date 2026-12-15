@@ -190,14 +190,15 @@
     const frames=options.frames||[];
     const features=data=>data?.features||data||[];
     let terrain=options.terrainLabels||[],riverData=features(options.rivers),lakeData=features(options.lakes);
-    // On iPad WebKit a resized, directly composited WebGL canvas can disappear even
+    // On WebKit a resized, directly composited WebGL canvas can disappear even
     // while its drawing buffer still contains the globe. Present each changed base
     // frame through a 2D canvas, which also survives orientation changes.
     const iPad=/\biPad\b/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-    const surface=iPad?document.createElement('canvas'):canvas;
+    const present2D=iPad||(/AppleWebKit/i.test(navigator.userAgent)&&!/(Chrome|Chromium|Edg|OPR)\//i.test(navigator.userAgent));
+    const surface=present2D?document.createElement('canvas'):canvas;
     let renderer=glRenderer(surface);
     const hasGL=!!renderer;
-    const presentation=renderer&&iPad?canvas.getContext('2d'):null;
+    const presentation=renderer&&present2D?canvas.getContext('2d'):null;
     renderer ||= cpuRenderer(canvas);
     const ctx=overlay.getContext('2d');
     let cam=camera(view.lon,view.lat);
@@ -518,9 +519,18 @@
       const furthestX=Math.max(Math.abs(b.x-view.cx),Math.abs(b.x+b.w-view.cx)),furthestY=Math.max(Math.abs(b.y-view.cy),Math.abs(b.y+b.h-view.cy));
       return p.z>.12&&Math.hypot(furthestX,furthestY)<view.radius-3;
     }
+    let travelLabel;
+    function setTravelLabel(location,width){
+      travelLabel=location?{location,width}:null;
+      queue(false,false);
+    }
     function drawLabels(){
       const used=screenGrid(),pins=screenGrid(),symbols=[],candidates=[];
       for(const box of obstacleBoxes())used.add(box);
+      if(travelLabel){
+        const p=project(...travelLabel.location),w=travelLabel.width+16;
+        if(p.visible)used.add({x:p.x-w/2,y:p.y-59,w,h:77});
+      }
       hits=[];const z=view.zoom,compact=Math.min(view.width,view.height)<550;
       const navigation=window.WORLD_NAVIGATION;
       const regions=frame.regions||[],mixed=regions.length>8;
@@ -976,8 +986,9 @@
     }
     on(window,'resize',invalidateObstacles);
     const detail=options.detailTexture;
-    const bounds=options.detailBounds||detail?.bounds||[75,15,135,55];
-    const detailSpec={bounds,projection:detail?.projection||'equirectangular'};
+    const defaultBounds=options.detailBounds||detail?.bounds||[75,15,135,55];
+    let bounds=defaultBounds;
+    let detailSpec={bounds,projection:detail?.projection||'equirectangular'};
     function detailInView(){
       if(!detail||view.zoom<1.7)return false;
       // Sample the primary map area. On wide monitors the peripheral strip
@@ -1001,6 +1012,20 @@
       },200);
     }
     const sources={preview:options.previewTexture,world:options.texture,detail:detail?.src||detail};
+    // Only one detail texture is resident. Keep the last valid image until
+    // the new, independently georeferenced raster has finished decoding.
+    let customDetail=false;
+    function setTripDetail(region){
+      const src=region?.src||detail?.src||detail;
+      if(src===sources.detail)return;
+      clearTimeout(detailTimer);
+      cleanups.get('detail')?.();
+      customDetail=!!region;
+      bounds=region?.bounds||defaultBounds;
+      detailSpec={bounds,projection:customDetail?'equirectangular':detail?.projection||'equirectangular'};
+      sources.detail=src;requests.detail='idle';view.detailReady=false;
+      queue(true,true);
+    }
     const requests={preview:'idle',world:'idle',detail:'idle'};
     let upgradesEnabled=!options.deferTextureUpgrades;
     function startTextureUpgrades(){
@@ -1026,7 +1051,7 @@
       if(!src||requests[key]!=='idle'||canceled)return;
       requests[key]='loading';
       const ownImage=typeof src==='string', img=ownImage?new Image():src;
-      const avif=ownImage && options.avifTextures?.[key];
+      const avif=ownImage && !(key==='detail'&&customDetail) && options.avifTextures?.[key];
       let preferred;
       let active=true;
       const timer=setTimeout(()=>{
@@ -1095,7 +1120,7 @@
       renderer=glRenderer(surface);loaded.forEach(({img,spec},i)=>renderer.image(img,i,spec));queue(true,true);
     });
     return {
-      setFrame,setLayers,setSelectedRegion,setChannelMarkers,setCallbacks,updatePhysical,startTextureUpgrades,
+      setTripDetail,setTravelLabel,setFrame,setLayers,setSelectedRegion,setChannelMarkers,setCallbacks,updatePhysical,startTextureUpgrades,
       focus,zoomBy,reset,resize,project,unproject,getView,pick,retryTextures,
       select(item,type='place'){
         selected=item?{item,type}:null;

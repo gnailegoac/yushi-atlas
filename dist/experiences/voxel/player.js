@@ -2,13 +2,16 @@
 // chapter releases the preceding scene, including its instance buffers.
 (() => {
 'use strict';
-const $=id=>document.getElementById(id),view=$('viewer'),screen=$('screen'),scrub=$('scrub'),caption=$('caption');
+// The standalone page and the map's shadow tree use the same playback clock.
+function createVoxelPlayer(root,audio=new Audio()){
+const $=id=>root.getElementById(id),view=$('viewer'),screen=$('screen'),scrub=$('scrub'),caption=$('caption');
+const atlas=$('atlas'),keys=root===document?window:root;
 const {min,max,sin,cos,PI}=Math,clamp=(n,a,b)=>min(b,max(a,n)),duration=18;
 const set=(key,value)=>$(key).setAttribute('aria-pressed',String(value));
 const icon=(key,value)=>$(key).querySelector('use').setAttribute('href','#'+value);
-const audio=new Audio();audio.preload='auto';
+audio.preload='auto';
 let current,rev=0,T,gpu,scene,show,camera,frame=0,t=0,previous=-1,w=0,h=0,quality=1,startTime=0,frames=0;
-let silent=false,cc=true,playing=false,seen=false,manual=false,moved=false,scrubbing=false,hidden=false;
+let silent=false,cc=true,playing=false,seen=false,manual=false,moved=false,scrubbing=false,hidden=false,ready=false;
 let yaw=0,pitch=0,range=10,lens=45,pan,hideTimer,tipTimer,anchor,clockAt,mediaTime=false;
 const points=new Map(),fixed=!(window.AudioContext||window.webkitAudioContext);
 function notice(msg){
@@ -21,7 +24,7 @@ function wake(){
  if(playing)hideTimer=setTimeout(()=>{if(!points.size&&!scrubbing&&playing&&!view.querySelector('#controls:hover,.top button:hover'))setHidden(true)},3250)
 }
 function resize(){
- if(!show)return;
+ if(!show||screen.hidden)return;
  w=screen.clientWidth;h=screen.clientHeight;
  const ratio=min(1.85,devicePixelRatio||1,Math.sqrt(2350000/max(1,w*h)))*quality;
  if(!fixed||!gpu.domElement.dataset.sized){
@@ -106,7 +109,7 @@ function seek(seconds){
  $('conclusion').hidden=true;progress();request()
 }
 function play(){
- if(!show)return;
+ if(!show||!ready)return;
  if(t>=duration-.01)seek(0);
  const token=rev;playing=true;anchor=t;clockAt=performance.now();frames=0;startTime=0;
  mediaTime=!!audio.readyState&&!audio.error;
@@ -117,6 +120,9 @@ function play(){
    if(!mediaTime&&audio.readyState)audio.currentTime=t;mediaTime=true
  }).catch(err=>{
    if(token!==rev||!playing||err.name==='AbortError')return;
+   if(err.name==='NotAllowedError'&&!silent){
+     pause();seek(anchor);notice('轻触播放，开启声音');return
+   }
    mediaTime=false;anchor=t;clockAt=performance.now();notice('声音暂不可用，可暂停后重试')
  });
  button();wake();request()
@@ -142,7 +148,7 @@ function leave(next=false){
  if(!current)return;
  ++rev;const done=current.leave;current=null;
  pause();cancelAnimationFrame(frame);frame=0;clearTimeout(tipTimer);clearTimeout(hideTimer);
- points.clear();scrubbing=false;release();view.hidden=true;$('atlas').inert=false;
+ points.clear();scrubbing=false;ready=false;release();view.hidden=true;if(atlas)atlas.inert=false;
  audio.removeAttribute('src');audio.load();done(seen,next)
 }
 function center(){
@@ -182,14 +188,14 @@ $('cc').onclick=()=>{cc=!cc;set('cc',cc);if(show)progress();wake()};
 scrub.onpointerdown=()=>{scrubbing=playing;if(playing)pause()};
 scrub.oninput=()=>{if(show)seek(+scrub.value)};
 function endSeek(){if(scrubbing){scrubbing=false;play()}}
-window.addEventListener('pointerup',endSeek);window.addEventListener('pointercancel',endSeek);scrub.onchange=endSeek;
+keys.addEventListener('pointerup',endSeek);keys.addEventListener('pointercancel',endSeek);scrub.onchange=endSeek;
 window.addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()});
 window.addEventListener('pagehide',()=>{if(playing)pause()});
-window.addEventListener('keydown',e=>{
+keys.addEventListener('keydown',e=>{
  if(!current||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key.toLowerCase();
- if(k==='escape'){if(hidden)wake();else leave();return}
+ if(k==='escape'){e.preventDefault();if(hidden)wake();else leave();return}
  if(!show||e.target===scrub)return;
  if(k===' '){e.preventDefault();toggle()}
  if(k==='arrowleft'||k==='arrowright')orbit(k==='arrowleft'?-62:62,0);
@@ -197,13 +203,16 @@ window.addEventListener('keydown',e=>{
  if(k==='+'||k==='=')zoom(.86);if(k==='-')zoom(1.16);
  if(k==='h')setHidden(!hidden);if(k==='r')$('home').click()
 });
-window.playVoxelChapter=async config=>{
- const token=++rev;current=config;view.hidden=false;$('atlas').inert=true;screen.hidden=true;
- t=0;previous=-1;quality=1;seen=false;manual=false;mediaTime=false;
+async function open(config){
+ if(current)leave();
+ const token=++rev;current=config;view.hidden=false;if(atlas)atlas.inert=true;screen.hidden=true;
+ t=0;previous=-1;quality=1;seen=false;manual=false;mediaTime=false;ready=false;
  $('sceneInfo').textContent=config.step.date+' · '+config.step.place;
  $('sceneTitle').textContent=config.chapter.title;$('endTitle').textContent=config.chapter.title;
- $('resume').textContent=config.last?'回到地球':'回到地球 · 下一站';
+ const back=config.back||'回到地球';
+ $('resume').textContent=config.last?back:back+' · 下一站';
  $('notice').hidden=$('conclusion').hidden=caption.hidden=true;
+ delete caption.dataset.line;caption.replaceChildren();
  $('loading').hidden=false;$('loading').textContent='正在准备场景…';$('exit').focus({preventScroll:true});
  setHidden(false);button();progress();
  // Prime media during the original gesture, including on WebKit. The clock
@@ -212,7 +221,7 @@ window.playVoxelChapter=async config=>{
  let timer;
  const soundReady=audio.play().then(()=>{if(token===rev&&!playing){audio.pause();audio.currentTime=0}}).catch(()=>{});
  try{
-   await config.scripts();if(token!==rev)return;
+   if(config.scripts)await config.scripts();if(token!==rev)return;
    T=window.THREE;
    if(!gpu){
      gpu=new T.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
@@ -225,10 +234,16 @@ window.playVoxelChapter=async config=>{
    await Promise.race([soundReady,new Promise(resolve=>{timer=setTimeout(resolve,3800)})]);
    await new Promise(resolve=>requestAnimationFrame(resolve));
    if(token!==rev)return;
-   $('loading').hidden=true;play()
+   ready=true;$('loading').hidden=true;if(!document.hidden)play()
  }catch(err){
    if(token!==rev)return;
-   audio.pause();console.error(err);$('loading').textContent='场景未能载入。请回到地球重试，或检查浏览器的 WebGL 支持。'
+   audio.pause();console.error(err);$('loading').textContent='场景未能载入。请'+back+'重试，或检查浏览器的 WebGL 支持。'
  }finally{clearTimeout(timer)}
-};
+}
+return {open,close:()=>leave()};
+}
+window.createVoxelPlayer=createVoxelPlayer;
+if(document.querySelector('main#atlas')&&document.querySelector('#viewer #screen')){
+ window.playVoxelChapter=createVoxelPlayer(document).open
+}
 })();

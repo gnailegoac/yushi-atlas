@@ -29,7 +29,7 @@
       dates.get(item.year).add((item.approximate?'约 · ':'')+item.title);
     }
     const years=[...dates.keys()].sort((a,b)=>a-b);
-    let y,scale,drag,compared,timer,playing=false,session=0,customStep=false;
+    let tripAction,y,scale,drag,compared,timer,playing=false,session=0,customStep=false;
     ruler.setAttribute('aria-valuemin',min);ruler.setAttribute('aria-valuemax',max);
     function draw(){
       if(!y||!ticks.clientWidth)return;
@@ -162,6 +162,7 @@
       timer=setTimeout(()=>advance(id),950);
     }
     play.onclick=()=>{
+      if(tripAction){tripAction();return;}
       if(playing){pause();return;}
       if(y===max)return;
       stopDial();playState(true);advance(++session);
@@ -177,9 +178,11 @@
         interval.value=value< -100000?'10000':value< -10000?'1000':value< -3400?'100':'1';
       }
       y=value;draw();
-      play.disabled=!playing&&y>=max;
-      if(y===max&&!playing)playState(false);
-      else if(!playing&&play.title==='已到最后一年')playState(false);
+      if(!tripAction){
+        play.disabled=!playing&&y>=max;
+        if(y===max&&!playing)playState(false);
+        else if(!playing&&play.title==='已到最后一年')playState(false);
+      }
       if(compared){
         for(const [i,el] of [$('dateA'),$('dateB')].entries())el.setAttribute('aria-pressed',String(compared[i]===y));
       }
@@ -233,6 +236,15 @@
     $('endCompare').onclick=()=>{compared=null;$('comparison').hidden=true;$('compare').focus();updateLink();};
     return {
       setYear,pause,
+      followTrip(action,running,label){
+        tripAction=action;
+        if(!action){playState(false);return;}
+        pause();
+        play.disabled=false;
+        play.setAttribute('aria-pressed',String(running));
+        play.title=label;play.setAttribute('aria-label',label);
+        play.querySelector('use').setAttribute('href',running?'#i-pause':'#i-play');
+      },
       restore(params){
         const pair=params.get('compare')?.split(',').map(s=>parseYear(s,min,max));
         if(pair?.length===2&&pair.every(Boolean)&&pair[0]!==pair[1])compare(...pair);

@@ -21,7 +21,7 @@
   const ready=Promise.resolve();
   let foreground=0, activePack=null;
   const url=file=>'./boot/'+file;
-  const wantsChannels=(params.get('channels')||'').split(',').some(kind=>['war','person','event'].includes(kind));
+  const wantsChannels=params.has('journey')||(params.get('channels')||'').split(',').some(kind=>['war','person','event'].includes(kind));
   const initialFiles=[app,...filesFor(year)];
   if(wantsChannels)initialFiles.push(channels);
   for (const file of initialFiles) {

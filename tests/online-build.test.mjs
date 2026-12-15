@@ -15,17 +15,21 @@ test('cold links request channel data only for enabled channels or after first u
   buildOnline(dir);
   const html=readFileSync(path.join(dir,'index.html'),'utf8');
   const cinema=readFileSync(path.join(dir,'experiences','index.html'),'utf8');
-  assert.match(cinema,/voxel\/journey\.js\?v=[a-f0-9]+/);
-  assert.match(cinema,/globe\/globe\.js\?v=[a-f0-9]+/);
-  assert.equal((cinema.match(/\.mp3\?v=[a-f0-9]{12}/g)||[]).length,33);
-  assert.doesNotMatch(cinema,/reels\/theatre|\.mp4|src="[^"]*three\.min\.js/);
-  assert.doesNotMatch(html,/\.mp3|ATLAS_AUDIO|JOURNEY_FILES/);
-  const files=JSON.parse(cinema.match(/window\.JOURNEY_FILES=(\{[^\n]+\});/)[1]);
-  assert.match(files.map[3],/italy\.webp\?v=[a-f0-9]+/);
-  assert.match(files.map[4],/jingzhou\.webp\?v=[a-f0-9]+/);
-  for(const file of ['three.min','voxel/chibi','voxel/galileo','voxel/zhang-qian']){
-    assert.ok(files['./'+file+'.js'].includes('.js?v='));
+  assert.match(cinema,/location\.replace\(home.href\)/);
+  assert.doesNotMatch(cinema,/<canvas|src=|stylesheet|\.mp3/);
+  const redirect=cinema.match(/<script id="journey-redirect">([\s\S]*?)<\/script>/)[1];
+  for(const [request,expected] of [
+    ['?event=zhang-qian&mode=tour',{journey:'zhang-qian',mode:'tour'}],
+    ['?track=hundred-years-war&mode=tour',{journey:'hundred-years-war',mode:'tour',track:'hundred-years-war'}],
+    ['?event=galileo&node=galileo-trial&return=%2Ftest%2F%3Fyear%3D1605',{journey:'galileo',journeyNode:'galileo-trial',year:'1605'}],
+    ['?event=chibi&return=https://other.test/test/?year=1999',{journey:'chibi'}]
+  ]){
+    let dest;
+    runInNewContext(redirect,{URL,location:{href:'https://atlas.test/test/experiences/'+request,replace(x){dest=new URL(x)}}});
+    assert.equal(dest.origin+dest.pathname,'https://atlas.test/test/');
+    assert.deepEqual(Object.fromEntries(dest.searchParams),expected);
   }
+  assert.doesNotMatch(html,/\.mp3|ATLAS_AUDIO|JOURNEY_FILES|ATLAS_SCENE_FILES/);
   const player=readFileSync(path.join(dir,'experiences','interactive.html'),'utf8');
   assert.match(player,/location.replace\(.*location.search/);
   const readAsset=name=>readFileSync(path.join(dir,'boot',name));
@@ -124,10 +128,16 @@ test('cold links request channel data only for enabled channels or after first u
   const invalid=open('?year=2001'), normal=open('?year=250');
   assert.equal(invalid.window.ATLAS_ONLINE.year,250);
   assert.deepEqual(invalid.requests,normal.requests);
-  for (const file of [normal.window.ATLAS_ASSETS.app,normal.window.ATLAS_ASSETS.channels]) {
-    const source=readAsset(file);
-    assert.ok(!source.includes('window.atlasEpisodes') && !source.includes('./experiences/'),file);
+  const app=readAsset(normal.window.ATLAS_ASSETS.app).toString();
+  assert.doesNotMatch(app,/window\.atlasEpisodes|\.\/experiences\/|location\.assign\(/);
+  const channels=readAsset(normal.window.ATLAS_ASSETS.channels).toString();
+  assert.match(channels,/window\.createAtlasTrip=/);
+  const media=JSON.parse(channels.match(/window\.ATLAS_SCENE_FILES=(\{[^\n]+\});/)[1]);
+  assert.equal(Object.keys(media).filter(f=>f.endsWith('.mp3')).length,33);
+  for(const file of ['three.min.js','stories.js','voxel/player.js','voxel/chibi.js','voxel/galileo.js','voxel/zhang-qian.js','voxel/italy.webp','voxel/jingzhou.webp']){
+    assert.match(media['./experiences/'+file],/\?v=[a-f0-9]{12}$/);
   }
+  assert.ok(open('?journey=galileo&mode=tour').requests.includes(normal.window.ATLAS_ASSETS.channels));
   for (const [year,kinds] of [[208,'war'],[250,'person'],[-138,'event'],[209,'war,person'],[250,'war,person,event'],[250,'other']]) {
     const base=open('?year='+year).requests;
     const {window,requests,scripts}=open('?year='+year+'&channels='+kinds);

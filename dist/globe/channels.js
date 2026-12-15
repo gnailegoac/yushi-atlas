@@ -46,11 +46,11 @@
     function appendFilm(parent,track,detail=false) {
       const film = byTrack.get(track.id);
       if (!film){
-        if(films && track.nodes.length>1){
+        if((films||window.createAtlasTrip) && track.nodes.length>1){
           const label=detail?'播放完整轨迹':'看轨迹';
           const tour=action('','playEpisode',()=>{
             if(modal.open)modal.close();
-            openExperience(null,films.dataset.player,undefined,'tour',track.id)
+            openExperience(null,films?.dataset.player,undefined,'tour',track.id)
           });
           tour.append(el('span','',label));tour.dataset.journey=track.id;
           tour.setAttribute('aria-label','播放'+track.name+'的完整轨迹');parent.append(tour)
@@ -373,6 +373,11 @@
       draw(); showPanel(); updateLink();
     };
     return {
+      async ensureCatalog(){
+        if(!catalog){loadCatalog();await loading}
+        return catalog;
+      },
+      refreshMarkers:draw,
       get enabled(){ return enabled.size > 0; },
       get selected(){ return selected; },
       represents(event){const node = catalog?.byChronicle.get(event); return !!node && !!visibleTracks(node).length;},

@@ -11,14 +11,17 @@ const script=source=>'<script>\n'+source.replace(/<\/script/gi,'<\\/script')+'\n
 const sets=['./voxel/zhang-qian.js','./voxel/chibi.js','./voxel/galileo.js'];
 const map=['../assets/geo/globe/earth-preview.webp','../assets/geo/globe/earth.webp','../assets/geo/globe/earth-asia.webp','./voxel/italy.webp','./voxel/jingzhou.webp'];
 const sounds=readdirSync(new URL('voxel/audio/',root)).filter(f=>f.endsWith('.mp3')).sort().map(f=>'./voxel/audio/'+f);
-const catalogue=['world-navigation','civilization-events','war-tracks','person-tracks','campaign-context','collective-events','channel-catalog'].map(n=>'../globe/'+n+'.js');
-
-// The Earth page only requests a 3D set and its 18-second soundtrack on a tap.
+// The home page loads this manifest together with channel data. Three.js,
+// dialogue and a single soundtrack stay cold until a scene is requested.
+export function sceneFiles(){
+ const files=[...map.slice(3),'./three.min.js','./stories.js','./voxel/player.js','./voxel/journey.css',...sets,...sounds];
+ const key=f=>f.replace('./','./experiences/');
+ return Object.fromEntries(files.map(f=>[key(f),key(version(f))]));
+}
 export function buildJourneyPage(outputDir){
- const files={map:map.map(version)};
- for(const f of ['./three.min.js',...catalogue,...sets,...sounds])files[f]=version(f);
- const html=read('index.html').replace(/(src|href)="(\.\.?\/[\w./-]+\.(?:js|css))"/g,
-   (_,attr,file)=>attr+'="'+version(file)+'"').replace('</head>',()=>script('window.JOURNEY_FILES='+JSON.stringify(files)+';')+'\n</head>');
+ const page=read('index.html');
+ const redirect=page.match(/<script id="journey-redirect">[\s\S]*?<\/script>/)[0];
+ const html='<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><title>舆时 · 历史轨迹</title>'+redirect+'<a href="../">返回历史地图</a></html>';
  const out=join(outputDir,'experiences');mkdirSync(out,{recursive:true});
  writeFileSync(join(out,'index.html'),html);
  writeFileSync(join(out,'interactive.html'),read('interactive.html'));
@@ -32,7 +35,7 @@ export function buildExperience(){
  const css=read('voxel/journey.css').replace('../../assets/type/atlas-serif.woff2',data('../assets/type/atlas-serif.woff2','font/woff2'));
  const assets=['three-LICENSE.txt','../assets/type/OFL.txt','../assets/geo/globe/earth-attribution.txt'].map(read).join('\n');
  const scripts=[script('window.JOURNEY_EMBED={back:"https://gnailegoac.github.io/yushi-atlas/"};window.VOXEL_SCENES={};window.JOURNEY_FILES='+JSON.stringify(files)+';'),...['three.min.js',...sets].map(n=>script(read(n)))];
- const html=read('index.html').replace(/<link rel="stylesheet" href="[^"]+">/,()=>'<style>'+css+'</style>')
+ const html=read('index.html').replace(/<script id="journey-redirect">[\s\S]*?<\/script>/,'').replace(/<\/?template>/g,'').replace(/<link rel="stylesheet" href="[^"]+">/,()=>'<style>'+css+'</style>')
   .replace(/<script defer src="([^"]+)"><\/script>/g,(_,file)=>{scripts.push(script(read(file)));return ''});
  return html.replace('</body>',()=>scripts.join('\n')+'\n<!--\n'+assets+'\n-->\n</body>');
 }
