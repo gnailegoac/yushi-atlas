@@ -83,9 +83,13 @@
     await Promise.all(Array.from({length:Math.min(limit,items.length)},worker));
   }
 
-  async function decode(blob){
-    if(window.createImageBitmap){
-      try{return await window.createImageBitmap(blob);}catch{}
+  async function decode(blob,signal,preferImageDecode){
+    // WebKit's bitmap decoder reads a hidden blob URL, which can outlive
+    // the document on navigation. Own that URL through Image.decode instead.
+    if(!preferImageDecode && window.createImageBitmap){
+      try{return await window.createImageBitmap(blob);}catch(error){
+        if(signal.aborted)throw error;
+      }
     }
     const url=URL.createObjectURL(blob);
     try{
@@ -96,27 +100,53 @@
     }finally{URL.revokeObjectURL(url);}
   }
 
-  function createAtlasRelief({unproject,upload,updateWater,maxSize=4096}) {
+  function createAtlasRelief({unproject,upload,updateWater,maxSize=4096,preferImageDecode=false}) {
     const cache=new Map();
     const save=!!navigator.connection?.saveData;
     let bytes=0, timer, active, current, requested, waterKey='', stamp='',suspended=false;
+    function discard(path,entry){
+      if(cache.get(path)!==entry)return;
+      cache.delete(path);
+      bytes-=entry.size;
+    }
     async function load(path,signal){
-      let blob=cache.get(path);
-      if(blob)cache.delete(path);
+      let entry=cache.get(path);
+      if(entry)cache.delete(path);
       else{
         const response=await fetch(root+path,{signal});
         if(!response.ok)throw Error('Missing map tile '+path);
-        blob=await response.blob();
-        signal.throwIfAborted?.();
-        if(!cache.has(path))bytes+=blob.size;
+        // Read hydrography from the response stream. Blob.text() starts a
+        // second internal URL load in WebKit, outside the fetch signal.
+        if(path.endsWith('.json')){
+          const text=await response.text();
+          entry={size:2*text.length,data:text};
+        }else{
+          const data=await response.blob();
+          entry={size:data.size,data};
+        }
+        if(signal.aborted)throw signal.reason||Error('Tile request cancelled');
+        if(cache.has(path))discard(path,cache.get(path));
+        bytes+=entry.size;
       }
-      cache.set(path,blob);
+      cache.set(path,entry);
       while(bytes>16*1024*1024 || cache.size>128){
         const first=cache.keys().next().value;
-        bytes-=cache.get(first).size;
-        cache.delete(first);
+        discard(first,cache.get(first));
       }
-      return blob;
+      return entry;
+    }
+    async function readWater(path,signal){
+      const entry=await load(path,signal);
+      try{
+        const value=JSON.parse(entry.data);
+        const valid=path==='water/index.json' ? Array.isArray(value) :
+          Array.isArray(value?.r) && Array.isArray(value?.l);
+        if(!valid)throw Error('Invalid map tile '+path);
+        return value;
+      }catch(error){
+        discard(path,entry);
+        throw error;
+      }
     }
 
     async function terrain(p,signal){
@@ -130,15 +160,20 @@
       let complete=false;
       try{
         await eachLimit(p.tiles,4,signal,async tile=>{
-          const blob=await load('relief/'+level+'/'+tile.id+'.webp',signal);
+          const path='relief/'+level+'/'+tile.id+'.webp';
+          const entry=await load(path,signal);
           if(signal.aborted)return;
-          const bitmap=await decode(blob);
+          let bitmap;
           try{
+            bitmap=await decode(entry.data,signal,preferImageDecode);
             if(signal.aborted)return;
             if(bitmap.width!==1200 || bitmap.height!==1200)throw Error('Invalid map tile');
             ctx.drawImage(bitmap,Math.round((tile.west-west)*sx),Math.round((north-tile.north)*sy),
               Math.round(step*sx),Math.round(step*sy));
-          }finally{bitmap.close?.();}
+          }catch(error){
+            if(!signal.aborted)discard(path,entry);
+            throw error;
+          }finally{bitmap?.close?.();}
         });
         if(!signal.aborted){
           upload(canvas,{bounds,level});
@@ -151,11 +186,14 @@
     }
 
     async function water(list,key,signal){
-      const index=new Set(JSON.parse(await (await load('water/index.json',signal)).text()));
+      const index=new Set(await readWater('water/index.json',signal));
+      // On WebKit the index can resolve during navigation, before pagehide
+      // suspends the old document. Start the next batch in a live frame.
+      if(preferImageDecode && !signal.aborted)await new Promise(resolve=>window.requestAnimationFrame(resolve));
+      if(signal.aborted)return;
       const parts=new Map();
       await eachLimit(list.filter(tile=>index.has(tile.id)),2,signal,async tile=>{
-        const blob=await load('water/'+tile.id+'.json',signal);
-        parts.set(tile.id,JSON.parse(await blob.text()));
+        parts.set(tile.id,await readWater('water/'+tile.id+'.json',signal));
       });
       if(signal.aborted)return;
       const rivers=[],lakes=[];

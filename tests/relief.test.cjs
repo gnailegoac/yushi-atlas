@@ -25,17 +25,30 @@ test('the two global grids cover the same 360 by 180 degrees, including both pol
 });
 
 function harness(options={}){
-  const timers=new Map(),requests=[],uploads=[],waters=[];
+  const timers=new Map(),requests=[],uploads=[],waters=[],objectURLs=new Set();
   let seq=0,decodeCount=0,closed=0,fail=options.fail;
+  let corrupt=options.corrupt,imageReads=0;
   const view={width:1024,height:768,cx:512,cy:384,lon:110,lat:32,zoom:1};
   const window={
-    async createImageBitmap(){
+    requestAnimationFrame(fn){options.onNextFrame?.();fn();},
+    async createImageBitmap(blob){
       decodeCount++;
-      return {width:1200,height:1200,close(){closed++;}};
+      return {width:blob.size?1200:1,height:1200,close(){closed++;}};
     },
   };
   runInNewContext(script,{
     window, AbortController, navigator:{connection:{saveData:options.saveData}},
+    URL:{
+      createObjectURL(){const key='blob:'+(++imageReads);objectURLs.add(key);return key;},
+      revokeObjectURL(key){assert.ok(objectURLs.delete(key));}
+    },
+    Image:class {
+      async decode(){
+        assert.ok(objectURLs.has(this.src));
+        this.width=this.height=1200;
+        await options.onDecode?.();
+      }
+    },
     setTimeout(fn,ms){timers.set(++seq,{fn,ms});return seq;},
     clearTimeout(id){timers.delete(id);},
     document:{createElement(tag){
@@ -50,11 +63,13 @@ function harness(options={}){
       const key=url.split('/').at(-1).replace('.json','');
       const sample={r:[[3,'江',[[1,2],[3,4]]]],l:[['湖',[[[1,0],[2,2],[1,1],[1,0]]]]]};
       const value=key==='index'?['19-3']:sample;
-      return {ok:true,blob:async()=>new Blob([JSON.stringify(value)])};
+      if(url.endsWith('.webp'))return {ok:true,blob:async()=>new Blob(corrupt==='image'?[]:['tile'])};
+      return {ok:true,text:async()=>corrupt===key?'{':JSON.stringify(value)};
     },
   });
   const engine=window.createAtlasRelief({
     maxSize:options.maxSize,
+    preferImageDecode:options.preferImageDecode,
     unproject(x,y){
       const dx=(x-view.cx)/view.radius*180/Math.PI;
       const dy=(view.cy-y)/view.radius*180/Math.PI;
@@ -76,9 +91,59 @@ function harness(options={}){
       await fn();
     }
     assert.equal(closed,decodeCount);
+    assert.equal(objectURLs.size,0);
   }
-  return {engine,move,tick,requests,uploads,waters,view,recover(){fail=false;engine.retry();}};
+  return {engine,move,tick,requests,uploads,waters,view,get imageReads(){return imageReads;},
+    recover(){fail=false;corrupt=null;engine.retry();}};
 }
+
+test('WebKit releases image URLs across navigation and reads water directly from HTTP',async()=>{
+  let navigating=true;
+  const h=harness({preferImageDecode:true,onDecode(){
+    if(navigating)h.engine.suspend();
+  }});
+  h.move({zoom:15});
+  await h.tick();
+  assert.ok(h.imageReads>0);
+  assert.equal(h.uploads.length,0);
+  navigating=false;
+  h.engine.resume();
+  h.move();
+  await h.tick();
+  assert.equal(h.view.reliefLevel,2);
+  assert.equal(h.view.waterDetail,true);
+  assert.equal(h.waters.at(-1).rivers.length,1);
+});
+
+test('a page hidden after the hydrography index starts no further water requests',async()=>{
+  const h=harness({preferImageDecode:true,onNextFrame(){h.engine.suspend();}});
+  h.move({zoom:15});
+  await h.tick();
+  assert.ok(h.requests.some(s=>s.endsWith('/water/index.json')));
+  assert.ok(!h.requests.some(s=>s.endsWith('/water/19-3.json')));
+  assert.equal(h.waters.length,0);
+});
+
+test('retry refetches a damaged 200 response without evicting the other layer',async()=>{
+  for(const corrupt of ['index','19-3','image']){
+    const h=harness({corrupt});
+    h.move({zoom:15});
+    await h.tick();
+    const terrain=corrupt==='image';
+    assert.equal(h.view.reliefLevel,terrain?0:2);
+    assert.equal(h.view.waterDetail,terrain);
+    const before=h.requests.length;
+    h.recover();
+    h.move();
+    await h.tick();
+    assert.equal(h.view.reliefLevel,2);
+    assert.equal(h.view.waterDetail,true);
+    const next=h.requests.slice(before);
+    assert.ok(next.length && next.every(path=>path.endsWith('.webp')===terrain));
+    assert.equal(h.uploads.length,1);
+    assert.equal(h.waters.length,1);
+  }
+});
 
 test('globe and moving camera never start work, settled views select detail on demand',async()=>{
   const h=harness();

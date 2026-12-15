@@ -13,6 +13,9 @@ input{width:100%;min-width:0;padding:11px 12px}
 .list-row>strong{font-weight:550}.list-row>span,.list-row>small{color:var(--muted);font-size:12px}
 .list-row>small{margin-left:auto;white-space:nowrap}.list-row.chronicle strong{color:var(--accent)}
 .scroll-list p{color:var(--type)}
+#searchChannels{display:block;width:100%;min-height:42px;text-align:left;color:var(--accent);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;border-bottom:1px solid var(--edge-light)}
+#searchChannels:hover{text-decoration:underline;text-underline-offset:3px}
 .layers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .layer{display:flex;align-items:center;border:1px solid var(--fine);border-radius:7px;font-size:13px}
 .layer>svg{width:16px;height:16px}

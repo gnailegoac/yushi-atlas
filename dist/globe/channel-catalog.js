@@ -103,6 +103,9 @@
       }
     }
   }
+  // A shared stop can be defined by a campaign before its earlier stops
+  // are defined by a biography. Keep every route's order within the year.
+  const predecessors=new Map();
   for (const [, entries] of groups) {
     for (const entry of entries) {
       const track = trackById.get(entry.id);
@@ -113,7 +116,26 @@
         node.tracks.push(track);
       }
       track.nodes.sort((a,b) => a.year-b.year);
+      track.nodes.forEach((node,i)=>{
+        const prev=track.nodes[i-1];
+        if(prev?.year!==node.year)return;
+        if(!predecessors.has(node))predecessors.set(node,new Set());
+        predecessors.get(node).add(prev);
+      });
     }
+  }
+  for(const [year,nodes] of byYear){
+    if(!nodes.some(n=>predecessors.has(n)))continue;
+    const ordered=new Set();
+    function add(node){
+      if(ordered.has(node))return;
+      const earlier=predecessors.get(node);
+      predecessors.delete(node);
+      earlier?.forEach(add);
+      ordered.add(node);
+    }
+    nodes.forEach(add);
+    byYear.set(year,[...ordered]);
   }
   // Approximate locations are not historical occurrences. A year containing a
   // real occurrence never gets a second, inferred marker for that biography.

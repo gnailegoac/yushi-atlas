@@ -91,7 +91,7 @@
       if(linkedNode.startsWith('event-')&&record&&!visibleTracks(record).length)enabled.add(record.tracks[0].kind);
       // A link can predate a newly researched location in the same year.
       const prior=catalog.trackById.get(linkedTrack);
-      const node = lookup(linkedNode)||(prior?.kind==='person'&&linkedNode==='position-'+prior.id+'-'+year
+      const node = lookup(linkedNode)||(prior&&linkedNode==='position-'+prior.id+'-'+year
         ?prior.nodes.find(n=>n.year===year):null);
       linkedNode = null;
       if (node && node.year === year && visibleTracks(node).length) {
@@ -170,10 +170,11 @@
         openNode(node,track);
       });
       row.dataset.node = node.id;
-      if (index && node === selected && track === route) row.setAttribute('aria-current','true');
+      if (index && node.id === selected?.id && track === route) row.setAttribute('aria-current','true');
       const meta = index ? [nodeDate(node),node.place,track.kind==='war' && node.phase].filter(Boolean).join(' · ') :
         [nodeLabel(node),node.place].filter(value=>value!==node.title).join(' · ');
-      row.append(el('span','channelRowMeta',meta),el('strong','',index&&node.annualNote?node.detail:node.title));
+      const showSummary=index&&(node.annualNote||node.estimated&&track.kind==='person');
+      row.append(el('span','channelRowMeta',meta),el('strong','',showSummary?node.detail:node.title));
       if (node.estimated&&node.positionNote!=='') row.append(el('span','positionNote',node.positionNote||'约略位置'));
       if (node.chronicle) row.classList.add('hasChronicle');
       return row;
@@ -291,19 +292,29 @@
     function results(query) {
       const direct=[],matches=[];
       const terms=query.trim().split(/\s+/).map(normalize).filter(Boolean);
+      const yearTerm=terms.find(term=>/^(?:公元)?(?:前|-)?\d+年?$/.test(term));
+      const requestedYear=yearTerm===undefined?null:Number(yearTerm.replace('公元','').replace('前','-').replace('年',''));
+      const words=terms.filter(word=>word!==yearTerm);
       const match=text=>{
         const line=normalize(text);
-        return terms.every(word=>line.includes(word)||(aliases.has(word)&&line.includes(aliases.get(word))));
+        return terms.length>0&&words.every(word=>line.includes(word)||(aliases.has(word)&&line.includes(aliases.get(word))));
       };
-      for(const t of catalog.tracks){
+      // Year searches use the same real and interim markers as the globe,
+      // even when the matching channel is not currently switched on.
+      const dated=requestedYear===null?null:[...(catalog.byYear.get(requestedYear)||[]),...catalog.positionsAt(requestedYear)];
+      function matchNode(t,n){
+        const title=n.annualNote||n.estimated?n.detail:n.title;
+        if(match(t.name+' '+title+' '+n.place+' '+date(n.year)))matches.push({t,caption:names[t.kind]+' · '+t.name,n});
+      }
+      if(dated){
+        for(const n of dated)for(const t of n.tracks)matchNode(t,n);
+      }else for(const t of catalog.tracks){
         const caption=names[t.kind]+' · '+t.name;
         if(match(t.name)){
           direct.push({t,caption});
           continue;
         }
-        for(const n of t.nodes){
-          if(match(t.name+' '+n.title+' '+n.place+' '+date(n.year)))matches.push({t,caption,n});
-        }
+        for(const n of t.nodes)matchNode(t,n);
       }
       const all=direct.concat(matches);
       indexBody.setAttribute('aria-label','跨频道搜索结果');
@@ -332,9 +343,9 @@
       indexBody.replaceChildren();
       indexBody.setAttribute('aria-label',scopes[scope]+names[kind]+'目录');
       indexBody.scrollTop = 0;
-      if (!catalog) { showLoadState(indexBody); return; }
       const query=(filter.value||'').trim();
       modal.dataset.searching=String(!!query);
+      if (!catalog) { showLoadState(indexBody); return; }
       if(query){results(query);return;}
       const inScope = tracks.filter(track=>track.scope === scope).sort((a,b)=>a.nodes[0].year-b.nodes[0].year);
       for (const track of inScope) {
@@ -349,7 +360,7 @@
     function indexNodes(track,annual=false,focusMode=false) {
       indexBody.replaceChildren();
       indexBody.setAttribute('aria-label',track.name+'的节点');
-      const back = action('‹ '+scopes[track.scope]+names[track.kind],'channelBack',()=>{
+      const back = action('‹ '+(filter.value?.trim()?'搜索结果':scopes[track.scope]+names[track.kind]),'channelBack',()=>{
         indexList(track.kind,track.scope);
         indexBody.querySelector('[data-track="'+track.id+'"]')?.focus();
       });
@@ -405,15 +416,16 @@
     }
     bindIndexSwitch(tabs,button=>indexList(button.dataset.indexKind));
     bindIndexSwitch(scopeButtons,button=>indexList(indexKind,button.dataset.indexScope));
-    document.getElementById('channelsOpen').onclick = ()=>{
+    function openDirectory(query=''){
       loadCatalog();
-      filter.value='';
+      filter.value=query;
       indexFollowsLink = Boolean(linkedNode && !route);
       const currentTrack = route || (linkedNode && catalog?.trackById.get(linkedTrack));
       indexList(currentTrack?.kind || (enabled.size === 1 ? [...enabled][0] : indexKind),currentTrack?.scope || indexScope);
       modal.showModal(); document.getElementById('channelTitle').focus();
       indexBody.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest'});
-    };
+    }
+    document.getElementById('channelsOpen').onclick = ()=>openDirectory();
     for (const toggle of toggles) toggle.onclick = ()=>{
       ++request;
       linkedNode = null;
@@ -435,9 +447,12 @@
       get enabled(){ return enabled.size > 0; },
       get selected(){ return selected; },
       represents(event){const node = catalog?.byChronicle.get(event); return !!node && !!visibleTracks(node).length;},
-      pick(marker){const node=lookup(marker.id); if(node)openNode(node,chooseRoute(node,route));},
+      pick(marker){
+        const node=lookup(marker.id);
+        if(node&&node.year===year&&visibleTracks(node).length)openNode(node,chooseRoute(node,route));
+      },
       openChronicle(event){const node = catalog?.byChronicle.get(event); if (node && visibleTracks(node).length) {openNode(node,chooseRoute(node,route));return true;} return false;},
-      clearSelection, cancelRestore,
+      openDirectory, clearSelection, cancelRestore,
       setYear(value){
         const following=route?.kind==='person'&&route.nodes.length>1;
         const previous=year;

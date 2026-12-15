@@ -9,7 +9,7 @@ const read=file=>readFileSync(new URL('../dist/globe/'+file,import.meta.url),'ut
 const source=read('trip.js');
 
 function harness(online) {
-  const nodes=new Map(),tasks=new Map(),years=[],stations=[];
+  const nodes=new Map(),tasks=new Map(),years=[],stations=[],views=[],listeners={};
   let time=0,id=0,year=250;
   function element(key){
     if(!nodes.has(key))nodes.set(key,{
@@ -24,7 +24,8 @@ function harness(online) {
   const window={ATLAS_CHANNELS:atlas.ATLAS_CHANNELS,ATLAS_JOURNEYS:atlas.ATLAS_JOURNEYS,
     ATLAS_CAMPAIGN_CONTEXT:atlas.ATLAS_CAMPAIGN_CONTEXT,ATLAS_ONLINE:online};
   runInNewContext(read('chronology.js'),{window});
-  const document={getElementById:element,createElement:tag=>element(Symbol.for(tag).toString()+nodes.size),addEventListener(){},hidden:false};
+  const document={getElementById:element,createElement:tag=>element(Symbol.for(tag).toString()+nodes.size),
+    addEventListener(name,fn){listeners[name]=fn},querySelector:()=>null,hidden:false};
   runInNewContext(source,{window,document,URL,matchMedia:()=>({matches:false}),
     requestAnimationFrame:callback=>{tasks.set(++id,callback);return id},
     cancelAnimationFrame:handle=>tasks.delete(handle),
@@ -33,7 +34,7 @@ function harness(online) {
   const timeline={pause(){},followTrip(action){this.toggle=action}};
   const trip=window.createAtlasTrip({
     current:()=>year,commit(y){year=y;years.push(y)},
-    enter(){},leave(){},save(){},focus(){},timeline,
+    enter(){},leave(){},save(){},focus(view){views.push([...view])},timeline,
     globe:{
       project(x,y){return {x,y,z:1,visible:true}},
       setTravelLabel(){}
@@ -49,7 +50,12 @@ function harness(online) {
     return tasks.size;
   }
   const selectYear=y=>{year=y;trip.syncYear(y);run();};
-  return {window,trip,years,stations,run,timeline,element,selectYear};
+  function bookmark(){
+    const p=new URLSearchParams({year});
+    trip.write(p);
+    return {id:p.get('journey'),year:+p.get('year'),node:p.get('journeyNode'),stop:p.get('stop')};
+  }
+  return {window,trip,years,stations,run,timeline,element,selectYear,views,listeners,bookmark};
 }
 
 test('every multi-stop channel advances the home calendar without skipping years or same-year stops',()=>{
@@ -171,4 +177,98 @@ test('expanded routes restore pre-expansion ordinals and save stable node IDs',(
   assert.equal(params.has('journeyNode'),false);
   h.trip.open('london-fire');h.run();
   assert.equal(h.window.atlasTripData.projectFor('london-fire').maxZoom,60);
+});
+
+test('bookmarks from both editions of the biographies resolve to the original visit',()=>{
+  const h=harness();
+  for(const [id,year,stop,expected] of [
+    ['li-bai',757,'3','li-bai-xunyang'],
+    ['li-bai',756,'3','li-bai-stop-756'],
+    ['li-bai',742,'1','li-bai-changan'],
+    ['du-fu',757,'4','du-fu-stop-757'],
+    ['du-fu',undefined,'2','du-fu-qinzhou'],
+    ['cao-cao',undefined,'4','red-cliffs-alliance']
+  ]){
+    h.trip.open(id,{year,stop});h.run();
+    assert.equal(h.bookmark().node,expected);
+  }
+  h.trip.open('cao-cao',{year:196});h.run();
+  const visits=[];
+  for(let i=0;i<3;i++){
+    if(i){h.element('tripNext').onclick();h.run();}
+    h.selectYear(196);
+    const saved=h.bookmark();
+    visits.push(saved.node);
+    h.trip.open(saved.id,saved);h.run();
+    assert.equal(h.bookmark().node,saved.node);
+  }
+  assert.deepEqual(visits,['cao-cao-life-196-1','cao-cao-life-196-2','cao-cao-xu']);
+  h.selectYear(197);
+  assert.equal(h.element('tripPanel').dataset.year,'197');
+});
+
+test('sharing mid-leg preserves both authored journeys and generated campaign visits',()=>{
+  for(const [id,entry] of [
+    ['chibi',{chapter:'jingzhou'}],
+    ['thirty-years-war',{node:'prague-defenestration'}],
+    ['thirty-years-war',{node:'white-mountain'}]
+  ]){
+    const h=harness();
+    h.trip.open(id,entry);h.run();
+    h.timeline.toggle();h.run(6);h.trip.pause();
+    assert.equal(h.element('tripPanel').dataset.state,'paused');
+    const card=h.element('tripTitle').textContent,saved=h.bookmark();
+    assert.ok(saved.id);
+    h.run();
+    assert.equal(h.element('tripPanel').dataset.state,'paused');
+    const other=harness();
+    other.trip.open(saved.id,saved);other.run();
+    assert.equal(other.element('tripTitle').textContent,card,id);
+    assert.equal(other.element('tripPanel').dataset.state,'stopped');
+    h.timeline.toggle();h.run();
+    assert.equal(+h.element('tripPanel').dataset.stop,h.window.atlasTripData.projectFor(id).steps.length);
+  }
+});
+
+test('a shared camera is used only on arrival, even when the next year stays in place',()=>{
+  for(const id of ['li-bai','chibi','second-world-war']){
+    const h=harness(),camera=[118.25,26.38,12.46];
+    h.trip.open(id,{camera});h.run();
+    assert.deepEqual(h.views,[camera],id);
+    h.element('tripNext').onclick();h.run();
+    assert.equal(h.views.length,2,id);
+    assert.notDeepEqual(h.views[1],camera,id);
+  }
+});
+
+test('annual downloads keep the visible stop shareable and never leak the previous profile',async()=>{
+  let finish,loaded=false;
+  const h=harness({hasYear:y=>y!==702||loaded,loadYear:()=>new Promise(resolve=>{finish=resolve})});
+  h.trip.open('li-bai');h.run();
+  h.timeline.toggle();h.run();
+  const from=h.bookmark();
+  assert.equal(from.node,'li-bai-life-701-1');
+  assert.equal(h.element('tripPanel').dataset.year,'701');
+  h.trip.pause();loaded=true;finish();await Promise.resolve();h.run();
+  assert.deepEqual(h.bookmark(),from);
+  h.timeline.toggle();h.run(1);
+  assert.equal(h.bookmark().year,702);
+  h.trip.stop();h.trip.open('du-fu');h.run();h.trip.stop();
+  loaded=false;h.trip.open('li-bai',{year:702});h.run();
+  assert.match(h.element('tripName').textContent,/李白/);
+  assert.equal(h.element('tripPanel').dataset.year,'702');
+  const to=h.bookmark();
+  loaded=true;finish();await Promise.resolve();h.run();
+  h.trip.open(to.id,to);h.run();
+  assert.equal(h.bookmark().year,702);
+});
+
+test('holding space on the globe toggles playback only once',()=>{
+  const h=harness(),control=h.element('tripPanel').dataset;
+  h.trip.open('du-fu',{mode:'tour'});h.run(2);
+  const key=repeat=>h.listeners.keydown({target:h.element('earth'),key:' ',repeat,preventDefault(){}});
+  key(false);key(true);h.run();
+  assert.equal(control.state,'paused');
+  key(false);key(true);h.run(1);
+  assert.equal(control.state,'playing');
 });

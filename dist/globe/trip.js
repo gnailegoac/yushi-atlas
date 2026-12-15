@@ -7,6 +7,7 @@
   const wrap=x=>((x+540)%360)-180;
   const kindName={person:'人物',war:'战争',event:'事件'};
   const alias={chibi:'red-cliffs-campaign','zhang-qian-mission':'zhang-qian'};
+  const stepKey=s=>s.node||'year-'+s.year;
   // Older bookmarks name individual stops instead of numbering them.
   const legacyStops={
     'zhang-qian':{frontier:1,departure:2,steppe:4,dayuan:6,bactria:7,return:9,report:10,secondMission:11,wusun:12,reception:13,trade:14},
@@ -112,18 +113,17 @@
     };
   }
   window.atlasTripData={projectFor,interpolator};
-  window.createAtlasTrip=({globe,timeline,current,commit,enter,leave,save,focus})=>{
+  window.createAtlasTrip=({globe,timeline,current,commit,enter,leave,save,focus,beforeStep})=>{
     const $=id=>document.getElementById(id);
     const root=$('space').closest('main'),panel=$('tripPanel'),marker=$('tripMarker');
     const label=marker.querySelector('span'),card=$('tripCard'),list=$('tripEntries'),dialog=$('tripDialog');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const {year,index}=window.atlasDates;
-    let route,step,at=0,motion,autoplay=false,paused=false;
-    let point,raf=0,last=0,elapsed=0,standby=0,version=0,waiting=false,failed=false;
+    let route,step,at=0,shown=0,motion,autoplay=false,paused=false;
+    let point,raf=0,last=0,elapsed=0,standby=0,version=0,waiting=false,failed=false,sharedView=false;
     const active=()=>!!route;
     const running=()=>active()&&!paused&&!failed&&(!!motion||autoplay);
     const end=()=>at===route.steps.length-1;
-    const arrived=()=>active()&&!motion;
     new ResizeObserver(()=>requestAnimationFrame(()=>{
       if(route)root.style.setProperty('--tripHeight',Math.ceil(panel.getBoundingClientRect().height)+'px');
     })).observe(panel);
@@ -143,6 +143,7 @@
       }
     }
     function camera(coords,path=[]){
+      sharedView=false;
       const [x,y]=coords;
       const xs=path.map(p=>wrap(p[0]-x)),ys=path.map(p=>p[1]-y);
       const dx=Math.min(0,...xs),dy=Math.min(0,...ys),w=Math.max(0,...xs)-dx,h=Math.max(0,...ys)-dy;
@@ -210,6 +211,7 @@
       centerYear();
     }
     function describe(){
+      shown=at;
       $('tripName').textContent=route.name;
       const page=route.annual?'逐年年表':'全部站点';
       $('tripList').title='查看'+page;
@@ -258,8 +260,9 @@
       }
       go(end()?0:at+1,true,!end());
     }
-    function go(i,play=false,continuous=false){
+    function go(i,play=false,continuous=false,view){
       if(!route||!route.steps[i])return;
+      beforeStep?.();
       ++version;cancelFrame();
       waiting=paused=failed=false;
       const previous=step,from=point,reverse=at===i+1;
@@ -279,17 +282,19 @@
       const duration=annual?(reduced.matches||!path.length?0:play?1300:650):
         continuous?Math.max(path.length?2050:1050,Math.abs(span)*260):reduced.matches?0:950;
       const hold=continuous&&!path.length&&span>0&&point;
-      motion={start,span,duration,sample:continuous&&path.length?interpolator(path):null,hold};
+      motion={start,span,duration,sample:continuous&&path.length?interpolator(path):null,hold,view};
       elapsed=0;
       $('tripFailure').textContent='';
       if(annual){
         // Leave the previous card and position in place while its successor
         // downloads. Move the calendar, text and marker together in tick().
-        buttons();
+        if(point)buttons();
+        else describe();
       }else{
         point=null;marker.hidden=true;globe.setTravelLabel(null);
         describe();
-        if(hold)place(hold,route.steps[at-1].place);
+        if(view)focus(view);
+        else if(hold)place(hold,route.steps[at-1].place);
         else camera(step.point,path);
         if(continuous&&path.length)place(path[0],step.actor);
         else if(!span&&current()===step.year)place(step.point,step.place);
@@ -332,7 +337,8 @@
       elapsed=next;
       if(route.annual&&!m.started){
         m.started=true;
-        if(!point||m.sample||point[0]!==step.point[0]||point[1]!==step.point[1]){
+        if(m.view){focus(m.view);sharedView=true;}
+        else if(sharedView||!point||m.sample||point[0]!==step.point[0]||point[1]!==step.point[1]){
           camera(step.point);
         }
         if(u<1)describe();
@@ -380,14 +386,15 @@
       dialog.showModal();list.scrollTop=0;
       if(route.annual&&at>3)list.querySelector('[aria-current="step"]')?.scrollIntoView({block:'center'});
     }
-    function start(project,i,play){
+    function start(project,i,play,view){
       route=project;
+      sharedView=false;
       prepareYears();
       point=null;marker.hidden=true;globe.setTravelLabel(null);
       timeline.pause();enter();
       panel.hidden=false;root.classList.add('following');
       panel.scrollTop=0;
-      go(i,play);
+      go(i,play,false,view);
     }
     function syncYear(y){
       if(!route?.annual)return;
@@ -396,24 +403,30 @@
       if(step.year===y&&!motion){pause();return;}
       go(step.year===y?at:i,false,true);
     }
-    function open(key,{mode,node,stop,chapter,year,position}={}){
+    function open(key,{mode,node,stop,chapter,year,position,camera:view}={}){
       const project=projectFor(key);
       if(!project)return false;
       const names=legacyStops[project.id];
       const number=Number(stop)||(names&&Object.hasOwn(names,chapter)?names[chapter]:0);
-      let at=node?project.steps.findIndex(s=>node===s.node):-1;
+      let at=node?project.steps.findIndex(s=>node===stepKey(s)):-1;
       if(at<0&&position!=null)at=Number(position);
       // Older person links counted only the original stops. Inserted life
       // events must not move a bookmark to a different year or place.
-      const prior=previousStops[project.id]?.[number-1]??(project.annual&&number&&year&&!Object.hasOwn(window.ATLAS_JOURNEYS,project.id)?
-        window.ATLAS_CHANNELS.trackById.get(project.id).nodes.filter(n=>!n.life)[number-1]?.id:null);
-      if(at<0&&prior&&year){
-        at=project.steps.findIndex(s=>s.year===+year&&(s.node===prior||s.year===prior));
+      if(at<0&&number&&!Object.hasOwn(window.ATLAS_JOURNEYS,project.id)){
+        // The first expansion inserted visits. The next one added childhood
+        // and late life. The year disambiguates ordinals from both editions.
+        const original=previousStops[project.id]?.[number-1];
+        const prior=project.annual?window.ATLAS_CHANNELS.trackById.get(project.id).nodes.filter(n=>!n.life)[number-1]?.id:null;
+        for(const ref of [original,prior]){
+          if(!ref)continue;
+          at=project.steps.findIndex(s=>(!year||s.year===+year)&&(s.node===ref||s.year===ref));
+          if(at>=0)break;
+        }
       }
       if(at<0&&number)at=project.annual?project.steps.findIndex(s=>s.anchor===number):number-1;
       if(at<0&&year)at=project.annual?project.byYear.get(+year)??0:project.steps.findIndex(s=>s.year===+year);
       at=clamp(Math.trunc(at)||0,0,project.steps.length-1);
-      start(project,mode==='tour'?0:at,mode==='tour');return true;
+      start(project,mode==='tour'?0:at,mode==='tour',view);return true;
     }
     $('tripClose').onclick=stop;
     $('tripPrev').onclick=()=>go(at-1,false,route?.annual);
@@ -425,17 +438,22 @@
     document.addEventListener('keydown',e=>{
       if(!route||document.querySelector('dialog[open]'))return;
       if(e.key==='Escape')stop();
-      if(e.key===' '&&e.target===$('earth')){e.preventDefault();toggle();}
+      if(e.key===' '&&e.target===$('earth')){e.preventDefault();if(!e.repeat)toggle();}
     });
     return {
       open,stop,pause,syncYear,move:markerPosition,get active(){return active();},get annual(){return !!route?.annual;},
       write(params){
         params.delete('journey');params.delete('stop');params.delete('journeyNode');
-        if(arrived()||(route?.annual&&motion?.started)){
+        if(route){
+          // Share the visible card. During an annual download this is still
+          // the prior stop. Other journeys show their destination in transit.
+          const cardStep=route.steps[shown];
           params.set('journey',route.id);
-          if(Object.hasOwn(window.ATLAS_JOURNEYS,route.id)){
-            if(!step.interim)params.set('stop',String(step.anchor||at+1));
-          }else if(step.node&&!step.interim)params.set('journeyNode',step.node);
+          if(!cardStep.interim&&Object.hasOwn(window.ATLAS_JOURNEYS,route.id)){
+            params.set('stop',String(cardStep.anchor||shown+1));
+          }else if((cardStep.node&&!cardStep.interim)||cardStep.year!==current()){
+            params.set('journeyNode',stepKey(cardStep));
+          }
         }
       }
     };

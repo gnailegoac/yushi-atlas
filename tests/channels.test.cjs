@@ -86,7 +86,7 @@ test('the main map owns three channels and all journeys without an external play
   assert.match(html,/data-channel="event"[^>]*aria-label="事件频道"/);
 });
 
-function channelUI(search='',callbacks={}) {
+function channelUI(search='',callbacks={},online) {
   const element = tag=>({
     tag,children:[],dataset:{},classList:{add(){},toggle(){}},attributes:{},
     setAttribute(k,v){this.attributes[k]=v;},focus(){},
@@ -105,7 +105,8 @@ function channelUI(search='',callbacks={}) {
     getElementById(id){if(!(id in ids))ids[id]=element('div');return ids[id];},
     querySelectorAll:selector=>switches[selector],createElement:element,
   };
-  const window = {ATLAS_CHANNELS:atlas.ATLAS_CHANNELS,ATLAS_JOURNEYS:atlas.ATLAS_JOURNEYS};
+  const window = {ATLAS_CHANNELS:online?undefined:atlas.ATLAS_CHANNELS,ATLAS_JOURNEYS:atlas.ATLAS_JOURNEYS};
+  if(online)window.ATLAS_ONLINE={loadChannels:()=>online.then(()=>{window.ATLAS_CHANNELS=atlas.ATLAS_CHANNELS;})};
   compileFunction(readFileSync(require.resolve('../dist/globe/channels.js'),'utf8'),['window','document'])(window,document);
   const played=[];
   let markers=[];
@@ -562,4 +563,81 @@ test('newly dated campaign stops replace former interludes in the map and naviga
     nav.at(-1).onclick();
     assert.equal(ui.channels.selected.year,next);
   }
+});
+
+test('the annual list and the selected biography follow the same within-year order even across channels',()=>{
+  for(const t of tracks){
+    for(let i=1;i<t.nodes.length;i++){
+      const node=t.nodes[i], prev=t.nodes[i-1];
+      if(node.year!==prev.year)continue;
+      const year=byYear.get(node.year);
+      assert.ok(year.indexOf(prev)<year.indexOf(node),t.id+' '+node.year);
+    }
+  }
+  for(const [id,y] of [['cao-cao',208],['liu-bei',223],['du-fu',744],['chen-sheng',-208]]){
+    const t=trackById.get(id),stops=t.nodes.filter(n=>n.year===y);
+    const previous=t.nodes[t.nodes.indexOf(stops[0])-1];
+    const ui=channelUI('channels=person,war&track='+id+'&node='+previous.id);
+    ui.channels.setYear(previous.year);
+    ui.channels.restore();
+    ui.channels.setYear(y);
+    assert.equal(ui.channels.selected,stops[0]);
+    assert.equal(savedLink(ui).track,id);
+    assert.deepEqual(ui.markers.filter(m=>stops.some(n=>n.id===m.id)).map(m=>m.id),stops.map(n=>n.id));
+    for(const next of stops.slice(1)){
+      rowOf(ui,'channelStep').children.at(-1).onclick();
+      assert.equal(ui.channels.selected,next);
+      assert.equal(savedLink(ui).track,id);
+    }
+  }
+});
+
+test('the directory can receive a query during lazy loading and leave a running journey at the chosen exact stop',async()=>{
+  let stops=0;
+  const ui=channelUI('',{stopTrip(){stops++;}},Promise.resolve());
+  ui.channels.setYear(196);
+  ui.channels.openDirectory('曹操 196年');
+  assert.equal(ui.ids.channelDialog.dataset.searching,'true');
+  assert.equal(ui.ids.channelIndexBody.children[0].attributes.role,'status');
+  await ui.channels.ensureCatalog();
+  const choices=ui.ids.channelIndexBody.children.filter(e=>e.dataset.node);
+  assert.deepEqual(choices.map(e=>e.dataset.node),trackById.get('cao-cao').nodes.filter(n=>n.year===196).map(n=>n.id));
+  choices.at(-1).onclick();
+  assert.equal(stops,1);
+  assert.equal(ui.channels.selected.id,'cao-cao-xu');
+  assert.equal(ui.ids.channelDialog.open,false);
+  ui.ids.channelsOpen.onclick();
+  assert.equal(ui.ids.channelFilter.value,'');
+  assert.equal(ui.ids.channelDialog.dataset.searching,'false');
+});
+
+test('search finds visible annual text, signed dates and interim markers without losing the intended route',()=>{
+  const ui=channelUI('channels=event');
+  ui.channels.setYear(196);
+  for(const [query,id,track] of [
+    ['子产 乡校','year-bio-子产--542','bio-子产'],
+    ['张骞 公元前138年','zhang-qian-departure','zhang-qian'],
+    ['伽利略 1605','position-galileo-1605','galileo'],
+    ['百年战争 1400','position-hundred-years-war-1400','hundred-years-war'],
+  ]){
+    ui.channels.openDirectory(query);
+    const rows=ui.ids.channelIndexBody.children.filter(r=>r.dataset.node);
+    assert.deepEqual(rows.map(r=>r.dataset.node),[id],query);
+    rows[0].onclick();
+    assert.equal(ui.channels.selected.id,id);
+    assert.equal(savedLink(ui).track,track);
+    assert.equal(ui.markers.filter(m=>m.selected).length,1);
+  }
+});
+
+test('obsolete map picks are ignored and old campaign estimates resolve to the replacement stop',()=>{
+  const ui=channelUI('channels=war&node=position-napoleonic-wars-1803&track=napoleonic-wars');
+  ui.channels.setYear(1803);
+  ui.channels.restore();
+  const marker=ui.markers.find(m=>m.selected);
+  assert.equal(marker.id,trackById.get('napoleonic-wars').nodes[0].id);
+  ui.channels.setYear(1804);
+  ui.channels.pick(marker);
+  assert.equal(ui.channels.selected,null);
+  assert.deepEqual(savedLink(ui),{channels:'war'});
 });

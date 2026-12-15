@@ -250,7 +250,7 @@
     let usedGeometries=null;
     let localWater;
     const relief=window.createAtlasRelief?.({
-      unproject,maxSize:renderer.maxSize,
+      unproject,maxSize:renderer.maxSize,preferImageDecode:present2D,
       upload(img,spec){
         renderer.image(img,2,spec);
         const previous=loaded[2];

@@ -19,7 +19,7 @@
     return {left,span,major};
   }
   window.atlasDates={index,year,windowFor,parseYear};
-  window.createAtlasTimeline=({min,max,events,current,choose,preview,setDial,stopDial})=>{
+  window.createAtlasTimeline=({min,max,events,current,choose,preview,setDial,stopDial,onPause})=>{
     const $=id=>document.getElementById(id);
     const ruler=$('ruler'),ticks=$('ticks'),tip=$('dateTip'),cursor=$('cursorYear');
     const interval=$('interval'),play=$('playYears');
@@ -151,7 +151,7 @@
     }
     function pause(){
       if(!playing)return;
-      session++;clearTimeout(timer);playState(false);
+      session++;clearTimeout(timer);playState(false);onPause?.();
     }
     async function advance(id){
       if(id!==session||!playing)return;
