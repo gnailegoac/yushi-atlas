@@ -1826,7 +1826,7 @@ window.ATLAS_WAR_TRACKS = [
     id: 'yellow-turban-184', name: '黄巾起义（中平元年）', scope: 'huaxia', nodes: [
       {ref: 'event-张角等发动黄巾起义'},
       {
-        id: 'yellow-turban-184-changshe', year: 184, phase: '颍川', place: '长社（今长葛一带）', area: 'china', location: [113.75, 34.21],
+        id: 'yellow-turban-184-changshe', year: 184, phase: '颍川', place: '长社（今长葛一带）', area: 'china', location: [113.85, 34.23],
         title: '波才所部在长社失利', detail: '五月，皇甫嵩和朱儁在长社击败颍川黄巾。曹操此时也奉命赶到颍川。',
         source: '《后汉书》卷八 · 孝灵帝纪', sourceUrl: 'https://zh.wikisource.org/zh-hans/後漢書_(維基文庫點校本)/卷8',
       },

@@ -125,6 +125,48 @@ test('every biography covers each year once or more, keeping all nodes and skipp
   }
 });
 
+// Independent bounds catch a missing beginning or ending. Merely checking
+// for holes between the first and last surviving stops cannot do this.
+test('researched biographies include early life and late years',()=>{
+  const bounds={
+    'cao-cao':[155,220],'liu-bei':[161,223],'zhuge-liang':[181,234],'sun-quan':[182,252],'cao-zhi':[192,232],
+    'jin-wen':[-697,-628],'qin-shi-huang':[-259,-210],'liu-bang':[-256,-195],'xiang-yu':[-232,-202],
+    'han-xin':[-230,-196],'emperor-wen-of-han':[-202,-157],'han-wudi':[-156,-87],'huo-qubing':[-140,-117],
+    'wang-xizhi':[303,361],'tao-yuanming':[365,427],'tang-taizong':[599,649],
+    'li-bai':[701,762],'du-fu':[712,770],'su-shi':[1037,1101],'yue-fei':[1103,1142],
+    'alexander-iii':[-356,-323],'julius-caesar':[-100,-44],'leonardo-da-vinci':[1452,1519],
+    'isaac-newton':[1643,1727],'albert-einstein':[1879,1955]
+  };
+  for(const [id,[start,end]] of Object.entries(bounds)){
+    const t=catalog.trackById.get(id),p=trip.projectFor(id);
+    assert.equal(t.nodes[0].year,start,id);
+    assert.equal(t.nodes.at(-1).year,end,id);
+    assert.equal(p.byYear.size,end-start+1,id);
+    assert.equal(p.steps.some(s=>s.story.includes('未收录单独记事')),false,id);
+    for(const year of [start-1,end+1]){
+      assert.equal(catalog.positionsAt(year).some(n=>n.tracks.includes(t)),false,id);
+    }
+  }
+});
+
+test('Cao Cao starts at Qiao and reaches Xu only after entering office and leading Yanzhou',()=>{
+  const p=trip.projectFor('cao-cao'),t=catalog.trackById.get('cao-cao');
+  assert.equal(p.steps[0].year,155);
+  assert.match(p.steps[0].place,/谯县/);
+  const at=y=>p.steps.filter(s=>s.year===y);
+  for(const [year,topic] of [[174,/孝廉/],[175,/北部尉/],[177,/顿丘/],[184,/黄巾/],[184,/济南/],
+      [188,/典军校尉/],[189,/陈留/],[190,/荥阳/],[192,/兖州牧/],[193,/徐州/],[194,/吕布/],[195,/收复兖州/]]){
+    assert.ok(at(year).some(s=>!s.interim&&topic.test(s.title)),year+' '+topic);
+  }
+  assert.ok(at(160)[0].phase&&at(160)[0].interim);
+  assert.ok(catalog.positionsAt(160).some(n=>n.tracks.includes(t)));
+  assert.equal(t.nodes.filter(n=>n.year<196).length>=25,true);
+  assert.deepEqual(Array.from(at(196),s=>s.place),['洛阳','许县','许县一带']);
+  assert.equal(at(196).at(-1).node,'cao-cao-xu');
+  assert.deepEqual(Array.from(at(208),s=>s.node).slice(-3),['changban-liu-bei','cao-cao-life-208-3','red-cliffs-alliance']);
+  assert.equal(p.steps.at(-1).node,'cao-cao-luoyang');
+});
+
 test('every linked globe occurrence appears once in track order, at the same year and within one kilometre', () => {
   let count = 0;
   for (const id of Object.keys(routes)) {

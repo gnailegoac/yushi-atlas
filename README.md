@@ -14,6 +14,8 @@
 - [赤壁之战与荆州争夺](https://gnailegoac.github.io/yushi-atlas/?journey=red-cliffs-campaign&mode=tour) · [百年战争](https://gnailegoac.github.io/yushi-atlas/?journey=hundred-years-war&mode=tour)
 - [郑州黄河决口与堵口](https://gnailegoac.github.io/yushi-atlas/?journey=zhengzhou-yellow-river-breach&mode=tour)
 
+点人物姓名可在「关键节点」和「逐年年表」之间切换。[曹操](https://gnailegoac.github.io/yushi-atlas/?journey=cao-cao&mode=tour)从谯县开始，196 年依次展示入洛、迁都和屯田。
+
 人物轨迹在首末站之间逐年展开。同一年多个地点按次序播放。资料只支持一个连续时期时，年表标注所属阶段。缺乏独立地点记录时沿用上一个位置。单条记录保留在人物频道。战争与事件按历史节点推进。
 
 横屏可在侧栏点选人物年份。窄屏点轨迹名称打开完整年表。拖动地图会暂停播放，手动调整年份可在人物轨迹中跳转，超出其收录范围会回到普通地图。
@@ -34,7 +36,7 @@
 
 安装 Node.js 后，在仓库目录运行 `npm start`，打开终端显示的本地地址（默认 `http://127.0.0.1:8776`）。
 
-`npm run build` 在 `_site` 生成可直接发布的静态网站，含在线首页、按年代分组的疆域和完整离线版。修改 `tools/biographies/` 后运行 `node tools/build-annual-people.mjs` 更新年表，核查用链接保存在源文件中。单独构建离线文件可运行 `node tools/build-offline.mjs atlas.html`。
+`npm run build` 在 `_site` 生成可直接发布的静态网站，含在线首页、按年代分组的疆域和完整离线版。修改 `tools/biographies/` 或 `tools/lifetimes/` 后运行 `node tools/build-annual-people.mjs` 更新年表，核查用链接保存在源文件中。单独构建离线文件可运行 `node tools/build-offline.mjs atlas.html`。
 
 ## 复核数据与性能
 

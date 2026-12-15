@@ -50,6 +50,23 @@
         approximate:!!note.approximate,source:person.name+'年表',sourceUrl:note.sourceUrl});
     }
   }
+  // Insert additions before a named stop when an existing event later in
+  // the same year is shared with another route. Keep the shared node intact.
+  for(const [id,{source,sourceUrl,stops}] of Object.entries(window.ATLAS_LIFE_STOPS||{})){
+    const track=people.find(t=>t.id===id);
+    if(!track)throw Error('未找到人物 '+id);
+    let previous,ordinal;
+    for(const [year,place,x,y,title,detail,approximate=false,before,area] of stops){
+      ordinal=previous===year?ordinal+1:1;
+      previous=year;
+      const offset=before?track.nodes.findIndex(n=>(n.ref||n.id)===before):track.nodes.length;
+      if(offset<0)throw Error(id+' 未找到同年节点 '+before);
+      const region=area||(track.scope==='huaxia'?'china':'world');
+      track.nodes.splice(offset,0,{id:id+'-life-'+year+'-'+ordinal,year,place,location:[x,y],
+        area:window.WORLD_NAVIGATION.nearArea(region,x,y)?region:'world',
+        title,detail,source,sourceUrl,approximate,life:true});
+    }
+  }
   const eventTitles=new Set(events.flatMap(t=>t.nodes.map(n=>n.chronicleTitle).filter(Boolean)));
   const groups=[['war',window.ATLAS_WAR_TRACKS],['person',people],['event',events]];
   // Index definitions before resolving references: two biographies may share a work,

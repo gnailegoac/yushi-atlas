@@ -154,6 +154,12 @@ test('BCE and CE advance with no year zero and preserve the person when moving b
 
 test('expanded routes restore pre-expansion ordinals and save stable node IDs',()=>{
   const h=harness(),params=new URLSearchParams();
+  h.trip.open('cao-cao',{year:196,stop:'1'});h.run();
+  assert.match(h.element('tripTitle').textContent,/屯田/);
+  h.trip.write(params);
+  assert.equal(params.get('journeyNode'),'cao-cao-xu');
+  h.trip.open('cao-cao',{year:208,stop:'4'});h.run();
+  assert.match(h.element('tripTitle').textContent,/赤壁/);
   h.trip.open('second-world-war',{year:1943,stop:'5'});h.run();
   assert.match(h.element('tripMeta').textContent,/斯大林格勒/);
   h.trip.write(params);

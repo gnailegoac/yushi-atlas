@@ -6,19 +6,36 @@ import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 
 const notesDir = new URL('./biographies/',import.meta.url);
+const livesDir = new URL('./lifetimes/',import.meta.url);
 const dest = new URL('../dist/globe/annual-people.js',import.meta.url);
 
 export function compilePeople() {
-  const records={},extraSources={};
+  const records={},extraSources={},lives={};
   function check(condition,context) {
     if(!condition)throw Error('Invalid biographical data for '+context);
   }
-  for(const f of readdirSync(notesDir).filter(n=>n.endsWith('.json')).sort()){
-    const input=JSON.parse(readFileSync(new URL(f,notesDir),'utf8').replace(/^\uFEFF/,''));
-    for(const [id,{years={},periods=[],sources}] of Object.entries(input)){
-      check(!Object.hasOwn(records,id),id+' in '+f);
+  for(const dir of [notesDir,livesDir])for(const f of readdirSync(dir).filter(n=>n.endsWith('.json')).sort()){
+    const input=JSON.parse(readFileSync(new URL(f,dir),'utf8').replace(/^\uFEFF/,''));
+    for(const [id,{years={},periods=[],sources,source,stops}] of Object.entries(input)){
+      const extending=dir===livesDir;
+      check(extending?!Object.hasOwn(lives,id):!Object.hasOwn(records,id),id+' in '+f);
       check(sources?.length && sources.every(s=>/^https?:/.test(s)),id+' sources');
-      const rows=records[id]=[];
+      const rows=records[id]??=[];
+      if(extending){
+        check(source&&stops?.length,id+' milestones');
+        const seen=new Set();
+        let previous=-Infinity;
+        for(const [year,place,x,y,title,detail,approx=false,before,area] of stops){
+          const label=id+' '+year+' '+title;
+          check(Number.isInteger(year)&&year&&year>=previous,label);
+          check(place?.trim()&&Number.isFinite(x)&&Math.abs(x)<=180&&Number.isFinite(y)&&Math.abs(y)<=90,label);
+          check(title?.trim()&&detail?.trim()&&!seen.has(label)&&typeof approx==='boolean',label);
+          check((!before||typeof before==='string')&&(!area||typeof area==='string'),label);
+          seen.add(label);
+          previous=year;
+        }
+        lives[id]={source,sourceUrl:sources[0],stops};
+      }
       if(id.startsWith('bio-'))extraSources[id]=sources[0];
       function push(from,to,args,span){
         check(from && to && Number.isInteger(from) && Number.isInteger(to) && from<=to && to-from<=120,id+' dates');
@@ -34,6 +51,7 @@ export function compilePeople() {
   }
   return `// Generated from tools/biographies by tools/build-annual-people.mjs.
 (() => {
+  window.ATLAS_LIFE_STOPS = ${JSON.stringify(lives)};
   const records = ${JSON.stringify(records)};
   const extraSources = ${JSON.stringify(extraSources)};
   const people = window.ATLAS_PERSON_YEARS = Object.create(null);
@@ -45,7 +63,7 @@ export function compilePeople() {
       if (span) event.period = [start,end];
       if (place) {event.place = place; event.location = [lon,lat];}
       if (approximate) event.approximate = true;
-      for (let year=start;year<=end;year++) if(year) entries[year] = event;
+      for (let year=start;year<=end;year++) if(year && (!span || !entries[year] || entries[year].period)) entries[year] = event;
     }
   }
 })();

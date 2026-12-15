@@ -7,7 +7,7 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
   try{
     const p=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,reducedMotion:'reduce'});
     const errors=[];
-    p.on('pageerror',e=>errors.push(e.message));
+    p.on('pageerror',e=>{console.error('Page error',p.url(),e.message);errors.push(e.message);});
     p.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url()]);});
     p.setDefaultTimeout(45000);
     const shot=async key=>{
@@ -45,12 +45,35 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
     const saved=new URL(p.url());
     assert.equal(saved.searchParams.get('journey'),'second-world-war');
     assert.ok(saved.searchParams.get('journeyNode'));
+    await p.waitForLoadState('networkidle');
     await p.reload({waitUntil:'domcontentloaded'});await step(1942,'阿拉曼');
+    await p.locator('#tripClose').tap();
+    await search('曹操');
+    await p.locator('#channelIndexBody [data-track="cao-cao"]').tap();
+    const rows=p.locator('#channelIndexBody .channelRow');
+    assert.match(await rows.first().innerText(),/155年.*谯县/s);
+    assert.match(await rows.nth(1).innerText(),/174年.*孝廉/s);
+    await shot('cao-key');
+    await p.locator('[data-chronology="annual"]').tap();
+    assert.match(await rows.nth(1).innerText(),/156 年/);
+    await p.locator('[data-chronology="key"]').tap();
+    await p.locator('[data-node="cao-cao-life-189-3"]').first().tap();
+    await waitYear(189);
+    await p.locator('#channelContent [data-journey-node]').tap();
+    await step(189,'陈留');
+    await p.locator('#tripYears [data-year="196"]').first().tap();
+    await step(196,'洛阳');
+    await p.locator('#tripNext').tap();await step(196,'迁都');
+    await p.locator('#tripNext').tap();await step(196,'屯田');
+    await p.locator('#tripClose').tap();
+    await search('曹操');
+    await p.locator('[data-journey="cao-cao"]').first().tap();
+    await step(155,'谯县');await shot('cao-first');
     await p.locator('#tripClose').tap();
     await search('韩信');
     await p.locator('#channelIndexBody [data-journey="han-xin"]').tap();
-    await step(-206,'南郑');
-    await p.locator('#tripYears [data-year="-204"]').tap();
+    await step(-230,'淮阴');
+    await p.locator('#tripYears [data-year="-204"]').first().tap();
     await step(-204,'井陉');await shot('han');
     await p.locator('#tripClose').tap();
     await p.setViewportSize({width:390,height:844});
@@ -64,6 +87,8 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
     await p.locator('#channelIndexBody [data-journey="london-fire"]').tap();
     await step(1666,'布丁巷');
     await p.waitForFunction(()=>window.ATLAS_ONLINE.globe.getView().zoom===60);
+    // Let WebKit finish loading the local relief before navigating away.
+    await p.waitForLoadState('networkidle');
     await shot('local-event');
     await p.goto(new URL('?journey=second-world-war&stop=5&year=1943',url).href,{waitUntil:'domcontentloaded'});
     await step(1943,'斯大林格勒');

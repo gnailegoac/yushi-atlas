@@ -347,7 +347,9 @@
       if(u<1){schedule();return;}
       motion=null;place(step.point,step.place);elapsed=0;
       if(end())autoplay=false;
-      standby=step.interim?(step.phase?1550:clamp(step.story.length*90,2300,4600)):
+      const prev=route.steps[at-1];
+      const repeating=step.phase&&prev?.phase&&prev.story===step.story&&prev.title===step.title&&prev.place===step.place;
+      standby=repeating?220:step.interim?clamp(step.story.length*90,2300,4600):
         clamp(step.story.length*65,3800,8000);
       describe();save();schedule();
     }
@@ -401,7 +403,10 @@
       const number=Number(stop)||(names&&Object.hasOwn(names,chapter)?names[chapter]:0);
       let at=node?project.steps.findIndex(s=>node===s.node):-1;
       if(at<0&&position!=null)at=Number(position);
-      const prior=previousStops[project.id]?.[number-1];
+      // Older person links counted only the original stops. Inserted life
+      // events must not move a bookmark to a different year or place.
+      const prior=previousStops[project.id]?.[number-1]??(project.annual&&number&&year&&!Object.hasOwn(window.ATLAS_JOURNEYS,project.id)?
+        window.ATLAS_CHANNELS.trackById.get(project.id).nodes.filter(n=>!n.life)[number-1]?.id:null);
       if(at<0&&prior&&year){
         at=project.steps.findIndex(s=>s.year===+year&&(s.node===prior||s.year===prior));
       }

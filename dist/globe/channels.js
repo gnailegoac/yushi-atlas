@@ -89,7 +89,10 @@
       if (!linkedNode) return;
       const record=catalog.byId.get(linkedNode);
       if(linkedNode.startsWith('event-')&&record&&!visibleTracks(record).length)enabled.add(record.tracks[0].kind);
-      const node = lookup(linkedNode);
+      // A link can predate a newly researched location in the same year.
+      const prior=catalog.trackById.get(linkedTrack);
+      const node = lookup(linkedNode)||(prior?.kind==='person'&&linkedNode==='position-'+prior.id+'-'+year
+        ?prior.nodes.find(n=>n.year===year):null);
       linkedNode = null;
       if (node && node.year === year && visibleTracks(node).length) {
         openNode(node,chooseRoute(node,catalog.trackById.get(linkedTrack)));
@@ -343,7 +346,7 @@
       }
       if (!inScope.length) indexBody.append(el('p','channelEmpty','尚未收录'+scopes[scope]+names[kind]+'。'));
     }
-    function indexNodes(track) {
+    function indexNodes(track,annual=false,focusMode=false) {
       indexBody.replaceChildren();
       indexBody.setAttribute('aria-label',track.name+'的节点');
       const back = action('‹ '+scopes[track.scope]+names[track.kind],'channelBack',()=>{
@@ -352,8 +355,21 @@
       });
       indexBody.append(back,el('h3','channelIndexName',track.name));
       if(track.kind==='person'&&track.nodes.length>1){
-        for(const [position,s] of catalog.personCalendar(track).steps.entries()){
+        const calendar=catalog.personCalendar(track);
+        const modes=el('div','bioModes');
+        modes.setAttribute('role','group');
+        modes.setAttribute('aria-label',track.name+'年表');
+        for(const [key,text,active] of [['key','关键节点 · '+track.nodes.length,!annual],
+                                       ['annual','逐年年表 · '+calendar.byYear.size+' 年',annual]]){
+          const btn=action(text,'',()=>indexNodes(track,key==='annual',true));
+          btn.dataset.chronology=key;
+          btn.setAttribute('aria-pressed',String(active));
+          modes.append(btn);
+        }
+        indexBody.append(modes);
+        for(const [position,s] of calendar.steps.entries()){
           const node=catalog.byId.get(s.node);
+          if(!annual&&!node)continue;
           if(node){
             indexBody.append(nodeButton(node,track,true));
             continue;
@@ -368,7 +384,9 @@
           indexBody.append(row);
         }
       }else for (const node of track.nodes) indexBody.append(nodeButton(node,track,true));
-      indexBody.scrollTop = 0; back.focus({preventScroll:true});
+      indexBody.scrollTop = 0;
+      if(focusMode)indexBody.querySelector('.bioModes [aria-pressed=true]')?.focus({preventScroll:true});
+      else back.focus({preventScroll:true});
     }
     function bindIndexSwitch(buttons,activate) {
       const select = button=>{indexFollowsLink=false;activate(button);};

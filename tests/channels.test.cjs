@@ -148,7 +148,15 @@ test('every multi-stop row offers a tour, its title still opens the individual m
       assert.deepEqual(listing.filter(n=>n.dataset.node).map(n=>n.dataset.node),track.nodes.map(n=>n.id));
       if(kind==='person'){
         const calendar=atlas.ATLAS_CHANNELS.personCalendar(track);
-        assert.equal(listing.length-2,calendar.steps.length);
+        const modes=listing[2];
+        assert.equal(modes.className,'bioModes');
+        assert.equal(listing.length-3,track.nodes.length);
+        assert.equal(modes.children[0].attributes['aria-pressed'],'true');
+        modes.children[1].onclick();
+        const annual=ui.ids.channelIndexBody.children;
+        assert.equal(annual.length-3,calendar.steps.length);
+        assert.deepEqual(annual.filter(n=>n.dataset.node).map(n=>n.dataset.node),track.nodes.map(n=>n.id));
+        assert.equal(annual[2].children[1].attributes['aria-pressed'],'true');
       }
       play.onclick();
       assert.equal(ui.ids.channelDialog.open,false);
@@ -178,6 +186,14 @@ test('bookmarked stops offer both a full tour and an exact starting point withou
       assert.equal(ui.detail(),undefined);
     }
   }
+});
+
+test('a former annual estimate opens the newly located event for that person',()=>{
+  const ui=channelUI('channels=person&node=position-cao-cao-197&track=cao-cao');
+  ui.channels.setYear(197);
+  ui.channels.restore();
+  assert.equal(ui.channels.selected.place,'宛城');
+  assert.equal(ui.channels.selected.estimated,undefined);
 });
 
 test('shared nodes use the current route on return and when advancing to 209', () => {
@@ -215,6 +231,7 @@ test('changing year while inspecting a person retains that biography and clears 
   assert.deepEqual(ui.played.at(-1),['galileo',{mode:'node',node:'position-galileo-1605',year:1605}]);
   const rows=ui.openIndex('person','world');
   rows.find(row=>row.children.some(e=>e.dataset.track==='galileo')).children[0].onclick();
+  ui.ids.channelIndexBody.children[2].children[1].onclick();
   ui.ids.channelIndexBody.children.find(row=>row.dataset.year==='1605').onclick();
   assert.deepEqual(ui.played.at(-1),['galileo',{mode:'node',position:41,year:1605}]);
   ui.channels.setYear(1643);

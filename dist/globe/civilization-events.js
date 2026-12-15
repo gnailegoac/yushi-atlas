@@ -797,7 +797,7 @@
       source: '中国人民大学 · 州郡权力与黄巾起义', sourceUrl: 'https://sis.ruc.edu.cn/docs/2024-05/381379e0327f4aeaa743e23e9b126f26.pdf#page=18',
     },
     {
-      year: 196, scope: '华夏大事', title: '曹操在许下推行屯田', regions: ['曹操'], area: 'china', location: [113.97, 34.02],
+      year: 196, scope: '华夏大事', title: '曹操在许下推行屯田', regions: ['曹操'], area: 'china', location: [114.01, 33.99],
       detail: '战乱中大量农户离乡，曹操采纳枣祗等人的建议，在许县附近招民垦种、分收粮食。屯田后来推广到其他州郡，成为曹氏政权供给军粮的重要办法。',
       source: '中国文化研究院 · 曹操与屯田', sourceUrl: 'https://chiculture.org.hk/sites/mainsite/files/2021-11/0107_caocao_pdf_hk.pdf#page=20',
     },
