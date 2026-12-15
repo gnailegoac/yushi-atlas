@@ -68,6 +68,9 @@ function house(B,x,y,z,s,stories,large=false){
 }
 
 export function town(M,parent){
+  // Cull the waterfront in blocks. At portrait distance an entire city
+  // behind the actors used to be submitted even when it was off camera.
+  const city=new M.T.Group();parent.add(city);
   const B=M.batch(),{box,rod,face}=B,rand=seed(345);
   for(const side of signs){
     box(stone,side*43,2.34,0,78,6.12,6.71,7);
@@ -77,7 +80,9 @@ export function town(M,parent){
       box(0x494137,x,.21,3.72,4.17,.91,.43,1);
       box(0x50483c,x,5.32,3.74,4.16,.23,.32,1);
       for(const dx of [-1,1])box(stone,x+dx,5.81,3.01,1.21,1.01,1.35,1);
-      if(k%5===4)house(B,x,5.43,0,1.1,1);
+      if(k%5===4){
+        const torre=M.batch();house(torre,x,5.43,0,1.1,1);torre.mesh(city);
+      }
     }
     box(0x53493e,side*6.72,3.17,0,6.47,8.15,9.53,7);
     for(const y of [.26,.69,4.32,4.57,6.84])box(0x382e28,side*6.7,y,4.86,6.46,.11,.47,7);
@@ -97,8 +102,13 @@ export function town(M,parent){
       face(c,p(i/9,l),p(i/9,h),p((i+1)/9,h),p((i+1)/9,l),3);
     }
   }
-  for(let i=0;i<13;i++)house(B,(i-6)*10.87,-.25,-11-rand()*6,.91+rand()*.18,1+(i%3));
-  return B.mesh(parent);
+  for(let i=0;i<13;i++){
+    const block=M.batch();
+    house(block,(i-6)*10.87,-.25,-11-rand()*6,.91+rand()*.18,1+(i%3));
+    block.mesh(city);
+  }
+  B.mesh(city);
+  return city;
 }
 const tar=0x32221b;
 
@@ -148,7 +158,9 @@ export function bank(M,parent){
     if(i%3===0){
       for(let j=0;j<20;j++)box(j%2?0x815533:wood,x,1.13,-36.74+j*.45,4.3,.228,.437);
       for(const d of signs)for(let j=0;j<4;j++)rod(tar,[x+d*2,-.61,-36+j*2.74],[x+d*2,1.62,-36+j*2.74],.151,5);
-    }else if(i)house(B,x,1.05,-44,.71,1);
+    }else if(i){
+      const building=M.batch();house(building,x,1.05,-44,.71,1);building.mesh(parent);
+    }
   }
   return B.mesh(parent);
 }
@@ -244,6 +256,13 @@ export function room(M,parent){
     for(const y of [2.61,3.16])rod(wood,[x+.54,y,-3.63],[x+.54,y+.073,-3.63],.247,9);
   }
   box(tar,0,4.9,0,13,.47,10);
+  // Reverse angle behind the messenger as he crosses the screen wall.
+  box(0x653c28,0,2.35,6.6,12,4.74,.23);
+  for(let i=-10;i<=10;i++){
+    box(wood,i*.59,2.26,6.43,.055,4.53,.15);
+    box(0xd39455,i*.59,2.42,6.47,.52,2.72,.07,1);
+  }
+  for(let i=0;i<=5;i++)box(tar,0,1.06+i*.54,6.39,11.8,.042,.048);
   box(0x39271d,0,2.31,-5.07,11,4.99,.21);
   for(let i=-16;i<=16;i++){
     box(0xb58555,i*.286,2.11,-4.71,.254,2.56,.11,1);

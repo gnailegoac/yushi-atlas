@@ -3,11 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync,statSync,openSync,readSync,closeSync} from 'node:fs';
 import vm from 'node:vm';
 import {createActor} from '../dist/experiences/reels/cast.js';
-import {stallion} from '../dist/experiences/reels/caravan/stallion.js';
+import {horse,camel} from '../dist/experiences/reels/drawn/mounts.js';
 import {workshop} from '../dist/experiences/reels/fleet/atelier.js';
 import {company} from '../dist/experiences/reels/fleet/company.js';
 import {sequence} from '../dist/experiences/reels/stage.js';
-import {createCaravan} from '../dist/experiences/reels/caravan.js';
 import {createApprentice} from '../dist/experiences/reels/apprentice.js';
 const file=path=>new URL('../dist/experiences/'+path,import.meta.url);
 const read=path=>readFileSync(file(path),'utf8');
@@ -52,8 +51,8 @@ test('a seek selects geometry, including the two cuts to and from the notebook',
   for(const script of ['stage','cast','caravan','fleet','apprentice']){
     assert.doesNotMatch(read('reels/'+script+'.js'),/buildSet|\.bin\b|createSilk\(|setupJourney/);
   }
-  for(const folder of ['fleet','caravan'])for(let i=0;i<4;i++){
-    assert.equal(readFileSync(file('reels/'+folder+'/sky'+i+'.webp')).toString('ascii',8,12),'WEBP');
+  for(let i=0;i<4;i++){
+    assert.equal(readFileSync(file('reels/fleet/sky'+i+'.webp')).toString('ascii',8,12),'WEBP');
   }
   for(const tex of ['stars','lroc','tycho','lola','io','ganymede','callisto','europa','jupiter','venus']){
     assert.ok(statSync(file('reels/galileo/'+tex+'.webp')).size>4096,tex);
@@ -79,33 +78,78 @@ test('hands reach a moving grip, feet alternate contact and the walking pose is 
   p.dispose();
 });
 
-test('the galloping horse deforms its skin with four independent hoof trajectories',()=>{
-  const paint=new T.MeshStandardMaterial(),horse=stallion(T,0x983a22,0,paint);
-  const mesh=horse.group.children.find(c=>c.isSkinnedMesh);
-  const feet=mesh.skeleton.bones.filter(b=>Math.abs(b.rest?.y-.145)<1e-6);
-  assert.equal(feet.length,4);
-  const landing=feet.map(()=>[]);
-  const positions=mesh.geometry.attributes.position;
-  function sample(i){
-    horse.pose(i/48,i*.08,7.57,0,i/48);
-    horse.group.updateMatrixWorld(true);
-    const points=[];
-    for(let j=0;j<positions.count;j+=17){
-      points.push(mesh.getVertexPosition(j,new T.Vector3()).toArray());
+for(const [name,draw,speed,stride] of [['horse',horse,1,916],['camel',camel,.29,194/.631]]){
+  test(name+' plants four feet independently and tracks the passing ground',()=>{
+    const count=120,steps=Array.from({length:count},(_,i)=>
+      draw(null,i/60,{speed,phase:2*Math.PI*i/count,layer:'pose'}));
+    const contact=[];
+    for(let k=0;k<4;k++){
+      const track=steps.map(p=>p.legs[k].sole);
+      assert.ok(track.every(([x,y])=>Number.isFinite(x)&&y<=0),'no sole below the ground');
+      assert.ok(track.some(([,y])=>y< -32),'the foot leaves the ground');
+      const hits=[];
+      for(let i=0;i<count;i++){
+        if(track[i][1]!==0)continue;
+        hits.push(i);
+        const next=track[(i+1)%count];
+        if(next[1]===0)assert.ok(Math.abs(track[i][0]-next[0]-stride/count)<.01,'no foot sliding');
+      }
+      assert.ok(hits.length>20&&hits.length<90);
+      contact.push(hits.join(','));
     }
-    return points;
-  }
-  const first=sample(0);
-  for(let i=0;i<48;i++){
-    horse.pose(i/48,i*.08,7.57,0,i/48);
-    feet.forEach((f,k)=>{if(f.position.y<.15)landing[k].push(i);});
-  }
-  assert.ok(landing.every(f=>f.length>7&&f.length<24));
-  assert.equal(new Set(landing.map(a=>a.join(','))).size,4);
-  assert.notDeepEqual(first,sample(17));
-  assert.deepEqual(first,sample(0));
-  horse.dispose();paint.dispose();
-});
+    assert.equal(new Set(contact).size,4);
+    const rest=draw(null,2,{speed:0,layer:'pose'});
+    assert.ok(rest.legs.every(({sole})=>sole[1]===0));
+    assert.ok(steps.some(p=>p.seat[1]!==steps[0].seat[1]));
+    assert.ok(steps.some(p=>p.bit[1]!==steps[0].bit[1]));
+  });
+
+  test(name+' paints the same paths after seeking across the film',()=>{
+    // Exercise the actual Canvas drawing functions in Node. Record path
+    // control points, gradients, fills and transforms in their paint order.
+    const previous=globalThis.Path2D;
+    class Path {
+      constructor(svg){this.commands=[svg]}
+    }
+    for(const op of ['moveTo','lineTo','ellipse','quadraticCurveTo','bezierCurveTo','closePath']){
+      Path.prototype[op]=function(...args){this.commands.push([op,...args])};
+    }
+    globalThis.Path2D=Path;
+    try{
+      function frame(time){
+        const marks=[];
+        const ctx={
+          createLinearGradient(...points){
+            const stops=[];
+            return {points,stops,addColorStop(i,color){stops.push([i,color])}};
+          },
+          fill(d){marks.push(['fill',d,this.fillStyle])},
+          stroke(d){marks.push(['stroke',d,this.strokeStyle,this.lineWidth])}
+        };
+        for(const op of ['save','restore','translate','rotate','scale','clip']){
+          ctx[op]=(...args)=>marks.push([op,...args]);
+        }
+        const opts={speed,seed:3,hand:[87,-473]};
+        const pose=draw(ctx,time,{...opts,layer:'back'});
+        for(const {sole:[x,y]} of pose.legs){
+          assert.ok(marks.some(([op,a,b])=>op==='translate'&&a===x&&b===y),'each painted foot uses its solved position');
+        }
+        const n=marks.length;
+        const front=draw(ctx,time,{...opts,layer:'front'});
+        assert.deepEqual(front,pose);
+        assert.ok(marks.length>n);
+        return JSON.stringify(marks);
+      }
+      const first=frame(2.61);
+      assert.notEqual(first,frame(2.73));
+      frame(193.8);
+      assert.equal(first,frame(2.61));
+    }finally{
+      if(previous===undefined)delete globalThis.Path2D;
+      else globalThis.Path2D=previous;
+    }
+  });
+}
 
 test('oars rotate through the water and stay in both hands in a moving boat',()=>{
   const model=workshop(T),skiff=new T.Group();
@@ -131,28 +175,6 @@ test('oars rotate through the water and stay in both hands in a moving boat',()=
   assert.ok(drift<.04,'grip drift in metres: '+drift);
   for(const a of crew.actors)a.dispose();
 });
-test('a single bolt of silk transfers between two actors without a gap',async()=>{
-  let scene;
-  const stub={...T,TextureLoader:class{async loadAsync(){return new T.Texture();}}};
-  const play=await createCaravan(stub,{shadowMap:{},render(obj){scene=obj;}});
-  try{
-    let a=0,b=0;
-    for(let i=0;i<=60;i++){
-      const t=75+i*.2;
-      play.draw(t);
-      const roll=scene.getObjectByName('silk');
-      assert.ok(roll.visible);
-      for(const [index,side,x] of [[0,'rightHand',-.421],[2,'leftHand',.421]]){
-        const palm=scene.getObjectByName('traveller-'+index).getObjectByName(side).getWorldPosition(new T.Vector3());
-        const offset=roll.localToWorld(new T.Vector3(x,0,0)).distanceTo(palm);
-        if(!index&&t>=77.5)a=Math.max(a,offset);
-        if(index&&t<=79.5)b=Math.max(b,offset);
-      }
-    }
-    assert.ok(a<.018&&b<.018,'palm offsets in metres: '+[a,b]);
-  }finally{play.dispose();}
-});
-
 test('iron balls rise in the hands, return to the table and roll together on the ramp',async t=>{
   // No GPU needed: retain the real scene graph and replace only bitmap
   // painting and the final framebuffer. Observe the props, not the camera.

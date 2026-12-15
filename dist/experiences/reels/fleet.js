@@ -5,6 +5,7 @@ import {terrain,bank,town,road,room} from './fleet/country.js';
 import {boat,trail} from './fleet/boats.js';
 import {environment,downpour,inferno} from './fleet/weather.js';
 import {company} from './fleet/company.js';
+import {performanceAt} from './speech.js';
 
 const palettes=[
   // horizon, zenith, solar colour, direction, exposure, atmospheric extinction
@@ -25,6 +26,7 @@ const smooth=x=>sat(x)*sat(x)*(3-2*sat(x));
 
 export async function createFleet(T,renderer){
   const M=workshop(T),{U}=M,scene=new T.Scene(),cam=new T.PerspectiveCamera(43,16/9,.073,460);
+  cam.layers.enable(1);
   const group=()=>{const g=new T.Group();scene.add(g);return g;};
   const river=group(),street=group(),chamber=group(),walled=group();
   const docks=group(),companyShips=group();
@@ -79,7 +81,7 @@ export async function createFleet(T,renderer){
     obj.rotation.set(.028*cos(n*1.17+k),yaw,.024*sin(n*1.31+k),'YXZ');
     if(wake){wake.position.set(x-2.99*cos(yaw),.088,z+2.99*sin(yaw));wake.rotation.y=yaw;}
   }
-  function roll(t,ch,u){
+  function roll(t,ch,u,cue){
     const fire=ch===5,cityView=ch===7;
     let x=(u-9)*(fire?2.07:2.66),z=2.18*sin(.24*u+ch)+.11*u;
     let yaw=-.184*cos(.24*u+ch);
@@ -89,11 +91,9 @@ export async function createFleet(T,renderer){
       yaw+=.34-.92*back;
     }
     position(punt,wake,x,z,yaw,t,2);
-    players.crew(t,fire?u-8:0);
     const cx=(u-9)*(ch===9?2.78:1.92);
     const cross=ch===4;
     position(ship,second,cx,ch===9?-.7:-11.53+1.43*sin(u*.51),-.31*cos(u*.42),t,6);
-    players.watch(t,u);
     for(let j=0;j<fleet.length;j++){
       const boat=fleet[j],line=Math.floor(j/5),slot=j%5;
       const direction=(line===1||cross&&j%2!==0)?-1:1;
@@ -120,8 +120,10 @@ export async function createFleet(T,renderer){
     wake.visible=punt.visible;
     ship.visible=!fire||u<8;
     second.visible=ship.visible;
-    if(cityView&&u>9){punt.visible=false;wake.visible=false;}
-    if(cityView&&u>=6.31&&u<12.85)companyShips.visible=false;
+    if(cityView&&cue.role==='n')companyShips.visible=false;
+    const front=ch===2||ch===4||ch===8||ch===9;
+    if(punt.visible)players.crew(t,fire?u-8:0,front?undefined:cue,front);
+    if(ship.visible)players.watch(t,u,front?cue:undefined,!front);
   }
 
   // Lenses are attached only to horizontal motion. Rolling a camera together
@@ -136,27 +138,77 @@ export async function createFleet(T,renderer){
     cam.position.copy(eye);cam.fov=mix(fov,fovB,f);cam.lookAt(aim);
     cam.updateProjectionMatrix();
   }
-  function draw(t){
+  // Dialogue eyelines stay on one side of a pair. The camera travels with
+  // the boat, with a level horizon, while the actors sway against it.
+  function dialogue(t,ch,u,cue,gate){
+    const {role,line}=cue;
+    if(!role||role==='n')return false;
+    const a=role==='a',both=(ch===0&&line===0)||(ch===5&&line>=3)||
+      (ch===9&&line===0)||(ch===6&&line===1)||(ch===3&&line===3&&u>16.34);
+    const drift=.128*sin(t*.71),rise=.041*cos(t*1.43);
+    let lens=32;
+    const set=(x,y,z,tx,ty,tz,angle)=>{
+      eye.set(x+drift,y+rise,z);aim.set(tx,ty,tz);lens=angle;
+    };
+    if(ch===3){
+      if(role==='c'){
+        const z=5.45-4.58*sat((u-8.27)/3.92);
+        set(-.58,1.52,z-1.94,.17,1.43,z,33);
+      }else if(both)set(.25,2.77,3.14,0,1.28,0,45);
+      else if(a)set(.39,1.53,.57,-.98,1.433,-.82,32);
+      else set(-.41,1.56,.49,.99,1.44,-.81,32);
+    }else if(ch===1||ch===6){
+      const x=(u-9)*(ch===6?1.34:1.14)+2.47;
+      if(both)set(x+3.22,1.46,.15,x,1.26,-.54,36);
+      else if(a)set(x+1.66,1.49,-.68,x+.1,1.438,-.041,31);
+      else set(x+1.82,1.49,-.42,x+.1,1.422,-1.218,31);
+    }else if(gate){
+      const z=-10+1.48*u;
+      if(a)set(.35,1.48,z+1.74,-.58,1.43,z,31);
+      else set(-.18,1.56,z+1.84,.55,1.41,z-.11,31);
+    }else{
+      const large=ch===2||ch===4||ch===9;
+      const anchor=large?ship:punt;
+      const z=ch===9?.96:large?.43:.83;
+      if(ch===5&&line>=3)set(3.05,2.49,z+2.71,2.99,2.36,z,32);
+      else if(both)set(3.13,2.52,z+3.04,3.04,2.35,z,35);
+      else if(a)set(2.41,2.51,z+1.39,3.71,2.437,z+.06,30);
+      else if(large)set(3.41,2.54,z+1.34,2.17,2.446,z+.06,31);
+      else set(3.48,2.47,z+1.73,2.49,2.326,1.157,32);
+      eye.applyQuaternion(anchor.quaternion).add(anchor.position);
+      aim.applyQuaternion(anchor.quaternion).add(anchor.position);
+    }
+    cam.position.copy(eye);cam.fov=lens;cam.lookAt(aim);cam.updateProjectionMatrix();
+    return true;
+  }
+  function draw(t,light=false){
     t=Math.min(179.99999,Math.max(0,t));
     const ch=Math.floor(t/18),u=t-ch*18;
-    const roadScene=ch===1||ch===6,gate=ch===8&&u<9;
+    const cue=performanceAt('chibi',t);
+    const roadScene=ch===1||ch===6,gate=ch===8&&(u<9||cue.role==='b');
     const onLand=roadScene||gate,indoors=ch===3;
     gradeSky(ch,t);
     river.visible=companyShips.visible=!onLand&&!indoors;
     sea.visible=!onLand&&!indoors;
     docks.visible=ch===2||ch===0||ch===7;
-    city.visible=ch===0||ch===2||ch===7||ch===8||indoors;
+    city.visible=ch===0||ch===2||ch===7||ch===8&&!gate;
     walled.visible=gate;street.visible=onLand;chamber.visible=indoors;
     storm.visible=ch===6;
     let wheelX=(u-9)*(ch===6?1.34:1.14);
     if(ch===8&&u>=9)companyShips.visible=false;
     if(onLand){
-      moveCart(gate?69:wheelX,0);players.walkers(t,u,wheelX,ch===6,gate);
-    }else if(indoors)players.conference(t,u);
-    else roll(t,ch,u);
+      moveCart(gate?69:wheelX,0);players.walkers(t,u,wheelX,ch===6,gate,cue);
+    }else if(indoors)players.conference(t,u,cue);
+    else roll(t,ch,u,cue);
     const cut=(...args)=>lens(t,u,...args);
     const wheel={position:{x:wheelX,z:0}};
-    if(!ch){
+    const close=dialogue(t,ch,u,cue,gate);
+    if(close){
+      // Bounce light deliberately favours the eyes in rain and at dusk.
+      fill.position.copy(eye).sub(aim).normalize().add(new T.Vector3(.23,.41,.09));
+      fill.intensity=ch===5?2.08:1.76;
+      sky.intensity=Math.max(1.21,sky.intensity);
+    }else if(!ch){
       if(u<5.5)cut(0,5.5,punt,[8.26,1.73,9.41],[3.46,2.38,6.5],[1.71,1.35,0],[2.21,1.52,0],41,38);
       else if(u<10.5)cut(5.5,10.5,punt,[2.9,2.39,4.31],[.83,2.59,5.72],[2.56,2.14,.91],[3,1.91,.61],33,39);
       else cut(10.5,18,punt,[-7.31,8.73,14.7],[-27.6,21.4,19.6],[2.51,1.24,-5.32],[6,1.11,-18],48);
@@ -173,22 +225,16 @@ export async function createFleet(T,renderer){
       else if(u<11.34)cut(6.78,11.34,null,[2.93,1.41,1.25],[2.84,1.71,1.28],[.61,1.23,-.24],[0,1.25,.47],41,49);
       else cut(11.34,18,null,[3.86,2.87,2.06],[1.41,3.75,3.36],[0,1.15,0],[0,1.08,0],37,43);
     }else if(ch===4){
-      if(u<6.97)cut(0,6.97,ship,[7.13,1.23,9.73],[3.91,3.61,12.8],[1.62,2.11,0],[-1,3.51,-.43],43);
-      else if(u<12.71)cut(6.97,12.71,null,[-27.1,12.15,6.7],[-15.1,10.58,4.3],[0,1.52,-20],[7.5,1.65,-23],49);
-      else cut(12.71,18,punt,[6.3,2.68,3.64],[3.08,2.54,4.29],[3.91,2.19,.12],[3.43,2.07,.56],34,42);
+      if(!cue.line)cut(0,6.97,ship,[7.13,1.23,9.73],[3.91,3.61,12.8],[1.62,2.11,0],[-1,3.51,-.43],43);
+      else cut(14.16,18,null,[-27.1,12.15,6.7],[-15.1,10.58,4.3],[0,1.52,-20],[7.5,1.65,-23],49);
     }else if(ch===5){
-      if(u<5)cut(0,5,punt,[6.96,1.24,7.57],[2.07,1.39,8.95],[1.65,1.54,.31],[0,1.42,0],40);
-      else if(u<8.5)cut(5,8.5,punt,[-2,2.62,6.91],[.17,2.28,5.12],[2.06,2.1,.5],[3.64,2.32,.3],36);
-      else if(u<13)cut(8.5,13,fleet[2],[5.26,1.76,12.23],[1.7,3.61,16.14],[1.26,2.94,0],[-1.32,3.75,0],48);
-      else cut(13,18,punt,[-3.02,3.54,9.09],[-9.72,5.03,14],[2.72,2.34,-1.18],[1.67,2.93,-6.72],46,51);
+      cut(8.4,13,fleet[2],[5.26,1.76,12.23],[1.7,3.61,16.14],[1.26,2.94,0],[-1.32,3.75,0],48);
     }else if(ch===6){
       if(u<5)cut(0,5,wheel,[1.16,.52,2.79],[-1.41,.96,3.53],[0,.74,.85],[-.41,.71,.64],44);
       else if(u<11)cut(5,11,wheel,[5.62,1.49,3.97],[2.21,1.46,4.6],[1.91,1.21,.64],[1.6,1.15,1.04],37);
       else cut(11,18,wheel,[-11,1.76,3.41],[-17.34,4.95,5.61],[-1,1.06,0],[-2,1.21,.32],42);
     }else if(ch===7){
-      if(u<6.31)cut(0,6.31,punt,[3.54,2.77,4.37],[6.1,3.03,6.18],[2.83,2.02,.43],[3.32,2.34,-3.6],43);
-      else if(u<12.85)cut(6.31,12.85,null,[-15.23,1.76,-21.1],[2.49,2.14,-20.28],[0,5.23,-52],[7.51,4,-43],38);
-      else cut(12.85,18,ship,[-11.43,6.19,16.03],[-5.14,3.11,12.23],[.81,2.77,-4.19],[1.61,2.44,-1.83],45);
+      cut(7.1,13.56,null,[-15.23,1.76,-21.1],[2.49,2.14,-20.28],[0,5.23,-52],[7.51,4,-43],38);
     }else if(ch===8){
       if(gate)cut(0,9,null,[1.79,1.07,9.24],[-1.91,1.49,8.13],[0,3.73,-4],[0,1.47,-1.88],51,39);
       else cut(9,18,ship,[-4.53,3.02,10.46],[2.77,6.91,14.86],[1.76,2.47,-1.5],[-2.27,2.92,-8.41],45);
@@ -196,8 +242,9 @@ export async function createFleet(T,renderer){
       if(u<8.27)cut(0,8.27,ship,[6.37,2.32,7.74],[.74,3.41,12.77],[1.74,2.05,.26],[0,3.09,0],45);
       else cut(8.27,18,ship,[-5.71,4.87,13.17],[-12.6,10.11,33.44],[1.86,2.74,-1.67],[8.15,3.81,-14.31],46,49);
     }
-    bankLine.visible=city.visible||ch===2;
-    if(sea.visible)reflect(renderer,cam);
+    bankLine.visible=city.visible||gate;
+    if(!close)fill.position.set(-2,4,7);
+    if(sea.visible)reflect(renderer,cam,close||light);
     renderer.render(scene,cam);
   }
   function dispose(){

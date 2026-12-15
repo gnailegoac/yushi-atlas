@@ -19,10 +19,14 @@ async function main(){
     page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('favicon'))errors.push(m.text().slice(0,360))});
     page.on('pageerror',err=>errors.push(err.message));
     await page.goto(new URL('experiences/?event='+id,base).href);
-    await page.addScriptTag({url:'./three.min.js'});
-    await page.evaluate(async({id,start})=>{
+    if(id!=='zhang-qian')await page.addScriptTag({url:'./three.min.js'});
+    const width=id==='zhang-qian'?1280:960;
+    await page.evaluate(async({id,start,width})=>{
+      const film=window.atlasEpisodes.find(f=>f.id===id);
+      if(!film?.chapters.every(ch=>ch.mouth?.length===ch.lines.length))throw Error('No locked performance for '+id);
       const canvas=document.createElement('canvas');
       canvas.style.cssText='width:1280px;height:720px;position:fixed;left:0;top:0';
+      canvas.style.width=width+'px';canvas.style.height=(width*9/16)+'px';
       document.body.prepend(canvas);
       const {createStage}=await import('./reels/stage.js');
       const stage=await createStage(canvas,id);
@@ -32,14 +36,14 @@ async function main(){
           await stage.prepare(seconds);
           if(!stage.draw(seconds))throw Error('Unable to stage '+seconds);
         }
-        if(canvas.width!==1280||canvas.height!==720)throw Error('Invalid dimensions');
+        if(canvas.width!==width||canvas.height!==width*9/16)throw Error('Invalid dimensions');
         return canvas.toDataURL('image/jpeg',.966).split(',')[1];
       };
-    },{id,start:+start});
+    },{id,start:+start,width});
     ff=spawn(process.env.FFMPEG||'ffmpeg',[
       '-loglevel','error','-y','-f','image2pipe','-c:v','mjpeg','-r',String(fps),'-i','pipe:0',
       '-map','0:v','-an','-t',duration,
-      '-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+      '-vf','scale=1280:720:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p',
       '-c:v','libx264','-preset','fast','-threads','4','-crf','16','-maxrate','3550k','-bufsize','5000k',
       '-g','48','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',
       '-movflags','+faststart',output

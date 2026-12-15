@@ -1,7 +1,8 @@
 // The fictional pupils, binders and clerks are witnesses to the narrated
 // events. An iron sphere, a lens, and two generations of books pass between
 // their hands. No historical portrait is animated.
-import {createActor} from './cast.js';
+import {createActor} from './cast.js?v=voice1';
+import {performanceAt} from './speech.js';
 import {atelier} from './apprentice/atelier.js';
 import {hall} from './apprentice/hall.js';
 import {lagoon} from './apprentice/lagoon.js';
@@ -40,6 +41,8 @@ export async function createApprentice(T,renderer){
   const V=A.V,local=V();
   // Choreography is authored in stage coordinates. Convert each grip into
   // the performer's local frame just before solving the two-link chain.
+  const roles=new Map([[student,'a'],[reader,'b'],[clerk,'c']]);
+  let speech;
   function perform(who,t,base,yaw,motion,right,left){
     const root=who.root;
     root.visible=true;root.position.set(...base);root.rotation.y=yaw;
@@ -49,7 +52,11 @@ export async function createApprentice(T,renderer){
       const x=p[0]-base[0],z=p[2]-base[2];
       return [(x*c-z*s)/k,(p[1]-base[1])/k,(x*s+z*c)/k];
     };
-    who.pose(t,{...motion,rightHand:worldToRoot(right),leftHand:worldToRoot(left)});
+    const speaking=roles.get(who)===speech.role;
+    const emphasis=speaking?speech.focus*Math.sin(speech.progress*PI):0;
+    const viseme=speaking?speech.voice:0;
+    who.pose(t,{...motion,viseme,nod:(motion.nod??0)+emphasis*(.046*sin(t*5.1)-.025),
+      rightHand:worldToRoot(right),leftHand:worldToRoot(left)});
   }
   function reveal(node,p,rx=0,ry=0,rz=0){
     node.visible=true;node.position.set(...p);node.rotation.set(rx,ry,rz,'YXZ');return node;
@@ -491,6 +498,7 @@ export async function createApprentice(T,renderer){
   function draw(time,light=false){
     if(closed)return;
     const t=Number(time);
+    speech=performanceAt('galileo',t);
     for(const actor of actors)actor.root.visible=false;
     props.reset();
     harbour.root.visible=t>=36&&t<72;

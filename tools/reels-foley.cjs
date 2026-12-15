@@ -157,24 +157,16 @@ function studio(duration,seed){
 
 function caravan(){
   const {hiss,wood,ring,metal,cloth,feet,bed,breeze,room,print,rng,vary}=studio(198,57841);
-  // Each fore/hind and left/right touchdown follows the animated leg in
-  // stallion.js. Account for the lead horse slowing to rest in the opening.
-  function ride(a,b,speed,count,amount,surface='earth'){
+  // Same stride frequency, hoof offsets and rider seed as drawn/mounts.js.
+  function ride(a,b,speed,count,amount,surface='earth',seed=.85){
     const ground=surface==='stone'?1:surface==='snow'?.13:.49;
-    const speedAt=u=>a?speed:7.57*(1-min(1,max(0,u-11.2)/3.6));
-    function turn(u){
-      if(a)return u*speed/(speed>3.7?3.84:1.78);
-      const q=min(1,max(0,u-11.2)/3.6);
-      return 7.57*(min(11.2,u)+3.6*(q-.5*q*q))/3.84;
-    }
+    const run=smooth((speed-.31)/.57);
+    const rate=(.7+speed*.746)*(1-run)+(1.236+speed*.724)*run;
     for(let h=0;h<count;h++)for(let foot=0;foot<4;foot++){
       const front=foot<2,side=foot%2;
-      contacts(a,b,u=>{
-        const fast=smooth((speedAt(u)-2.1)/4);
-        return turn(u)+h*.173+side*(.5-.362*fast)+(front?.247+.14*fast:0);
-      },t=>{
-        const v=speedAt(t-a);
-        const gain=amount*(h===0?1:h===1?.32:.14)*min(1,v/1.5)*vary(.72,1.16);
+      const offset=side*(.5-.368*run)+(front?.239+.148*run:0);
+      contacts(a,b,u=>(a+u)*rate+.1573*(seed+h*1.7)-offset,t=>{
+        const gain=amount*(h===0?1:h===1?.32:.14)*vary(.72,1.16);
         const g=gain*(front?1:.86);
         const scale=vary(.9,1.07)*(front?1.1:.92);
         ring(t,85*scale,.038,g*.72,.32);
@@ -191,17 +183,29 @@ function caravan(){
     }
   }
   for(const args of [
-    [0,14.8,7.57,4,.047],[18,29.267,2.322,4,.028,'stone'],[29.267,36,4.713,4,.032],
-    [48.58,54,7.72,2,.047],[54,60.14,4.63,3,.03],[90,96.083,5.39,2,.029,'snow'],
-    [96.083,108,1.39,2,.033,'stone'],[126,133.376,2.94,5,.029,'stone'],
-    [133.376,144,1.636,4,.028],[152.46,162,4.514,4,.033],[162,173.28,1.75,4,.029,'stone'],
-    [180,198,2.763,4,.028]
+    [0,7.22,1,2,.044,'earth',.2],[7.22,9.28,1,2,.043,'earth',.27],
+    [9.28,18,.31,3,.02,'earth',1.08],[18,25.83,.31,3,.027,'stone'],
+    [25.83,27.09,.31,2,.027,'earth',3],[33.15,36,1,2,.048,'earth',.2],
+    [50.7,54,1,2,.048,'earth',.2],[54,59.8,.31,2,.025],
+    [66.38,68.15,.31,2,.022],[90,94.91,.21,2,.03,'snow',1.33],
+    [101.2,105.07,.31,2,.022,'snow',1.08],[122.96,126,.31,3,.023,'snow'],
+    [134.73,139.62,.31,4,.025],[139.62,144,.68,2,.031,'earth',1.9],
+    [153.07,158.08,1,3,.032,'earth',1.3],[160.03,162,.68,2,.03,'earth',1.9],
+    [162,167.32,.31,4,.03,'stone'],[176.65,180,.31,3,.025,'stone'],
+    [180,183.81,.31,4,.02,'earth',1.08],[183.81,186.36,.31,2,.03,'stone'],
+    [196.18,198,.68,2,.033,'earth',1.9]
   ])ride(...args);
   for(const span of [[0,36,1.07],[36,54,.88],[54,72,.63],[72,90,.53],[90,97,1.73],[97,108,.57],
     [126,144,1.04],[144,162,.69],[162,173.28,.73],[180,198,1.16]])breeze(...span);
   for(const [a,b,step] of [[36,39.413,4.537],[72,75.62,5.674],[108.32,111.91,6.25],[173.28,176.4,4.78]])
     feet(a,b,u=>step*u,.021);
-  room(108,126);room(173.28,180);
+  room(108,122.96);room(173,176.65);
+  for(const t of [10.2,11.97,18.72,36.64,57.28,72.37,73.57,136.26,137.71,163.77,181.57,183.26])
+    metal(t,.008,vary(.93,1.15)*892);
+  for(const t of [74.24,75.77,77.41,108.23,110.87,132.6,173.36,188.71,189.96,193.18,197.26])
+    cloth(t,.018,vary(.47,.89));
+  for(const t of [120.12,132.81,173.31])
+    for(let i=0;i<6;i++)hiss(t+i*.227,.21,1560,.004,.23);
   for(const t of [15.49,24.66,39.18,45.87,62.4,68.23,75.87,78.14,80.67,82.78,85.94,88.03,
     112.96,114.17,117.13,119.51,123.74,145.07,147.93,151.69,175.83,187.22])
     cloth(t,.009,vary(.34,.84));

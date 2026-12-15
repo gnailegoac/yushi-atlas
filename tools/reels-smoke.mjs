@@ -45,6 +45,13 @@ try{
     const passed=async seconds=>p.waitForFunction(s=>Number(document.getElementById('seek').value)>s,seconds,{timeout:45000});
     await passed(at+.12);
     assert.ok(Number(await p.inputValue('#seek'))<at+7);
+    const captions=await p.evaluate(()=>{
+      const slider=document.getElementById('seek'),caption=document.getElementById('subtitle');
+      const film=window.atlasEpisodes.find(f=>f.id===new URL(location).searchParams.get('event'));
+      const cm=film.locate(Number(slider.value)),ch=film.chapters[cm.chapter];
+      return {actual:caption.textContent,expected:cm.speaking?(ch.roles[cm.line]==='n'?'':ch.speakers[cm.line])+ch.lines[cm.line]:''};
+    });
+    assert.equal(captions.actual,captions.expected);
     if(id==='chibi'){
       await p.locator('#movie').evaluate(video=>video.pause());
       await p.waitForSelector('#play[aria-label="播放"]');
@@ -53,6 +60,10 @@ try{
     }
     await press('#play');
     const paths=await p.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname));
+    if(id==='zhang-qian'){
+      assert.ok(paths.some(name=>name.endsWith('/drawn/mounts.js')));
+      assert.ok(!paths.some(name=>/three.min.js|cast.js|stallion.js/.test(name)));
+    }
     if(id!=='chibi'){
       assert.ok(paths.some(name=>name.endsWith('/audio/'+id+'-foley.mp3')));
       assert.ok(paths.some(name=>name.endsWith('/reels/'+(id==='galileo'?'galileo':'caravan')+'.js')));
@@ -72,7 +83,7 @@ try{
     await press('#sources');await p.waitForSelector('#body a');await p.tap('#close');
     await press('#exit');await p.waitForSelector('#shelf');
     assert.equal(await p.locator('#shelf a').count(),2);
-    assert.ok(!await p.evaluate(()=>performance.getEntriesByType('resource').some(r=>/actors\.js|journeys\.js|interactive\.html/.test(r.name))));
+    assert.ok(!await p.evaluate(()=>performance.getEntriesByType('resource').some(r=>/\/experiences\/actors\.js|journeys\.js|interactive\.html/.test(r.name))));
     await p.setViewportSize({width:1024,height:768});
     console.log(id,'chapter, cut, rotation and map return OK');
   }

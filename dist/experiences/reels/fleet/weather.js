@@ -4,6 +4,7 @@ export function environment(M,parent){
   const {T,common,U,end}=M;
   const reflection=new T.WebGLRenderTarget(320,180);
   U.image={value:reflection.texture};
+  U.reflectivity={value:.79};
   U.riverLens={value:new T.Matrix4()};
   // Cloud optical density in a moving horizontal layer. Foreground geometry
   // draws first so the horizon fragment program runs only in visible sky.
@@ -48,6 +49,7 @@ export function environment(M,parent){
     varying vec3 world;
     varying vec4 reflected;
     uniform sampler2D image;
+    uniform float reflectivity;
     void main(){
       vec2 p=world.xz;
       vec2 a=texture2D(dust,p*vec2(.009,.016)-vec2(.006,.003)*time).rg-.5;
@@ -62,9 +64,11 @@ export function environment(M,parent){
       vec3 base=vec3(.055,.175,.213)*(.75+a.x*.29+.26*b.y)*power+haze*.065;
       vec3 reflection=mix(haze*.82,zenith,smoothstep(.0,.53,bounce.y));
       reflection*=.57+.42*smoothstep(-.02,.21,bounce.y);
-      vec2 sampleAt=reflected.xy/reflected.w*.5+.5+slope*vec2(.2,.55);
-      vec3 mirror=sqrt(texture2D(image,clamp(sampleAt,vec2(.0),vec2(1.))).rgb);
-      reflection=mix(reflection,.83*mirror,.79);
+      if(reflectivity>0.){
+        vec2 sampleAt=reflected.xy/reflected.w*.5+.5+slope*vec2(.2,.55);
+        vec3 mirror=sqrt(texture2D(image,clamp(sampleAt,vec2(.0),vec2(1.))).rgb);
+        reflection=mix(reflection,.83*mirror,reflectivity);
+      }
       vec3 rgb=mix(base,reflection,fresnel);
       float shine=sat(dot(sun,bounce));
       rgb+=light*power*(.33*pow(shine,27.)+.76*pow(shine,197.)+1.4*pow(shine,783.));
@@ -80,7 +84,9 @@ export function environment(M,parent){
   const virtual=new T.PerspectiveCamera();
   const flip=new T.Matrix4().makeScale(1,-1,1);
   virtual.matrixAutoUpdate=false;
-  return {water,reflection,reflect(renderer,camera){
+  return {water,reflection,reflect(renderer,camera,light){
+    U.reflectivity.value=light?0:.79;
+    if(light)return;
     camera.updateMatrixWorld();
     virtual.matrix.multiplyMatrices(flip,camera.matrixWorld).multiply(flip);
     virtual.updateMatrixWorld(true);

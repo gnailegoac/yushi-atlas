@@ -6,7 +6,7 @@ const {id,chapters,title,duration,length}=film;
 const nodeIndex=chapters.findIndex(c=>c.node&&c.node===query.get('node'));
 const river=id==='chibi',movie=$('movie'),canvas=$('film');
 const style={
-  'zhang-qian':['西域冒险动画','52%'],
+  'zhang-qian':['西域幻想动漫','57%'],
   chibi:['江上战争动画','60%'],
   galileo:['天文探索 CG','53%']
 };
@@ -90,7 +90,7 @@ function init(){
 }
 async function ensureStage(){
   if(!opening)opening=(async()=>{
-    if(!window.THREE)await new Promise((resolve,reject)=>{
+    if(id!=='zhang-qian'&&!window.THREE)await new Promise((resolve,reject)=>{
       const script=add(document.head,'script');script.onload=resolve;script.onerror=reject;script.src='./three.min.js';
     });
     const {createStage}=await import(new URL(media('stage.js'),document.baseURI).href);
@@ -126,10 +126,16 @@ function wake(){
 }
 function ui(){
   const shot=film.locate(time),chapter=chapters[shot.chapter];
-  const tag=shot.index+'-'+(shot.speaking?shot.line:'gap');
+  const tag=shot.chapter+'-'+shot.index+'-'+(shot.speaking?shot.line:'gap');
   if(tag!==previous){
     $('place').textContent=pad(shot.chapter+1)+'  /  '+chapter.title+'　·　'+shot.place;
-    $('subtitle').textContent=shot.speaking?chapter.lines[shot.line]:'';
+    const caption=$('subtitle');
+    caption.replaceChildren();
+    if(shot.speaking){
+      const speaker=chapter.speakers?.[shot.line];
+      if(speaker&&speaker!=='旁白')add(caption,'b',speaker);
+      caption.append(chapter.lines[shot.line]);
+    }
     previous=tag;
   }
   if(!scrubbing)$('seek').value=time;
@@ -231,7 +237,7 @@ async function go(seconds,run){
     wake();if(run)request=requestAnimationFrame(tick);
   }catch(error){
     if(rev!==revision)return;
-    pause();notice(river?'请轻点播放，或在史料中打开视频。':'画面加载失败，请检查网络和 WebGL 后重新播放。');
+    pause();notice(river?'请轻点播放，或在史料中打开视频。':'画面加载失败，请检查网络后重新播放。');
     console.error(error);
   }finally{clearTimeout(delayed);}
 }
@@ -259,12 +265,12 @@ function showSheet(sources){
     add(box,'h3','画面与声音');
     add(box,'p',id==='galileo'?'天体大小、间距及时间经过调整。木星及其卫星的视角用于示意，未按观测当日的星历复原。':film.note);
     const production={
-      'zhang-qian':'出镜的是虚构的使团随员。骑手、马匹、缰绳和蜀布在三维场景中实时演出。远山与天空使用 AI 生成的背景画。',
+      'zhang-qian':'程安、程平兄弟和随行者是虚构人物。人物原画和场景使用 AI 辅助绘制，马匹、双峰驼、丝绸与人物表演采用二维动画。',
       chibi:'船工和行旅为虚构角色。船只、人物和水面逐帧渲染为三维动画，远山与天空使用 AI 生成的背景画。',
       galileo:'镜头跟随虚构的学徒和同行，重现取球、举镜和记录观测的过程。角色没有采用历史人物的肖像。'
     };
     add(box,'p',production[id]);
-    add(box,'p','普通话解说使用 Qwen3-TTS 合成。配乐和动作音效为本片制作。');
+    add(box,'p','人物对白为剧情创作。普通话旁白与分角色配音使用 Qwen3-TTS 合成。配乐和动作音效为本片制作。');
     if(id==='galileo'){
       add(box,'p','天体纹理与地形来自 NASA、JPL、JAXA 和 Solar System Scope（CC BY 4.0），经过裁切、重编码及着色处理。');
       const ref=add(box,'a','天体素材署名与许可 ↗');ref.href='./reels/galileo/CREDITS.md';ref.target='_blank';

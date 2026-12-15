@@ -249,7 +249,10 @@ export function createActor(T,{style='han',coat,trim,hair,skin,sash,seed=1,lite=
       (p.look??0)+.032*sin(t*1.17+phase)+swing*.08,.023*cos(t*1.61+phase),'YXZ');
     const blink=(t*1.07+phase)%4.3;
     eyes.scale.y=1-.96*exp(-((blink-2.55)**2)/.0013);
-    mouth.scale.y=1+sat(p.speech||0)*(1.2+1.03*cos(t*21));
+    const opening=p.viseme==null?sat(p.speech||0)*(.46+.4*cos(t*21)):sat(p.viseme);
+    mouth.scale.y=1+opening*3.52;
+    mouth.scale.x=1-.19*opening;
+    mouth.position.y=.047-.0047*opening;
     locks.rotation.set(.12*move+.086*sin(t*6+phase)+(ride?.6+.13*sin(t*10):0),.087*sin(t*2.4+phase),.12*sin(t*3.7));
     for(let k=0;k<2;k++){
       const side=sides[k],s=k?-1:1;
@@ -379,7 +382,7 @@ export function createActor(T,{style='han',coat,trim,hair,skin,sash,seed=1,lite=
       cord(head,hair,eyebrow.map(([x,y,z,r])=>[x*s,y,z,r]),.004);
       if(han&&!lite)oval(head,trim,s*.104,.065,.008,.005,.006,.006);
     }
-    oval(mouth,0x572724,0,0,-.001,.024,.0018,.0024,12,4);
+    oval(mouth,0x572724,0,0,.001,.023,.0025,.0028,12,4);
     cord(mouth,lip,[[-.026,.001,-.004,.001],[-.01,.002,.001,.0024],[0,.002,.002,.002],[.009,.002,.001,.0024],[.026,.001,-.004,.001]],.002);
     if(!lite)oval(head,C(skin).lerp(C(0xb13838),.33),0,.043,.104,.014,.0027,.0026,10,4);
     // Form the hairline by sweeping a cap down the back of the skull.

@@ -7,12 +7,12 @@ export function sequence(id,t){
   return (t>=72&&t<126)||(t>=138&&t<162)||t>=208?'space':'apprentice';
 }
 const create={
-  caravan:async(T,r)=>(await import('./caravan.js')).createCaravan(T,r),
-  fleet:async(T,r)=>(await import('./fleet.js')).createFleet(T,r),
-  apprentice:async(T,r)=>(await import('./apprentice.js')).createApprentice(T,r),
+  fleet:async(T,r)=>(await import('./fleet.js?v=voice1')).createFleet(T,r),
+  apprentice:async(T,r)=>(await import('./apprentice.js?v=voice1')).createApprentice(T,r),
   space:async(T,r)=>(await import('./galileo.js')).createSpace(T,r)
 };
 export async function createStage(canvas,id){
+  if(id==='zhang-qian')return (await import('./caravan.js?v=ink1')).createCaravan(canvas);
   const T=window.THREE;
   // In the astronomy film both sets already render to multisampled
   // targets. Its final screen quad needs no additional antialiasing.

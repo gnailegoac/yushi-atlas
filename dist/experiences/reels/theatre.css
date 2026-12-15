@@ -60,6 +60,7 @@ footer{bottom:var(--low)}
 #notice{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);max-width:88vw;width:max-content;border-radius:8px;padding:10px 20px;background:#101621e0}
 header,footer,#shade,#place{transition:opacity .28s}
 .quiet :is(header,footer,#shade,#place){opacity:0;pointer-events:none}
+#subtitle b{font-size:.8em;font-weight:600;color:#ffe8b8;letter-spacing:.08em;margin-right:.65em;border-right:1px solid #ffebc5b3;padding-right:.6em;white-space:nowrap}
 .quiet #subtitle{bottom:max(8%,calc(50% - 24vw))}
 .quiet main{cursor:none}
 dialog{color:var(--ink);background:#101822f7;border:1px solid #c3d4eb38;border-radius:18px;padding:0;width:min(500px,93vw);max-height:84dvh;overscroll-behavior:contain}
