@@ -284,11 +284,19 @@ function updateDateCaption(){
   $('eraName').hidden=(previewYear??pendingYear?.year??y)!==y;
   if(!$('eraName').hidden)$('eraName').textContent=local?nameOf(frame):y< -10000?'史前':(y<0?'前':'')+Math.ceil(Math.abs(y)/100)+' 世纪';
 }
+// The dial previews the requested date before the matching frame arrives.
+// Keep the old sidebar visible for context but never act on its stale records.
+function setPendingYear(request){
+  pendingYear=request;
+  const busy=!!request;
+  $('regionPanel').setAttribute('aria-busy',String(busy));
+  for(const id of ['channelContent','regionList','regionDetails','regionBack'])$(id).inert=busy;
+}
 function cancelPendingYear(){
   if(!pendingYear)return;
   clearTimeout(pendingYear.statusTimer);
   pendingYear.finish(false);
-  pendingYear=null;
+  setPendingYear(null);
 }
 // A newer action can stay in the same year and never call applyYear.
 // Invalidate any earlier request and put both controls back on the frame.
@@ -336,7 +344,7 @@ function applyYear(y,stillWanted,fromDial=false,fromTrip=false){
   if (online && !online.hasYear(y)) {
     const request={year:y,stillWanted,fromTrip};
     request.promise=new Promise(resolve=>{request.finish=resolve;});
-    pendingYear=request;
+    setPendingYear(request);
     displayYear(y);
     updateDateCaption();
     request.retry=()=>{
@@ -349,7 +357,7 @@ function applyYear(y,stillWanted,fromDial=false,fromTrip=false){
       online.loadYear(y).then(()=>{
         if(pendingYear!==request)return;
         clearTimeout(request.statusTimer);
-        pendingYear=null;
+        setPendingYear(null);
         const accepted=!request.stillWanted || request.stillWanted();
         if(accepted){
           commitYear(y,true);
@@ -362,7 +370,7 @@ function applyYear(y,stillWanted,fromDial=false,fromTrip=false){
         if(pendingYear===request){
           clearTimeout(request.statusTimer);
           if(request.stillWanted && !request.stillWanted()){
-            pendingYear=null;request.finish(false);displayYear(frame.year);updateDateCaption();
+            setPendingYear(null);request.finish(false);displayYear(frame.year);updateDateCaption();
           }else {request.failed=true;request.showStatus=true;}
           timeline.pause();
           updateTerrainStatus(globe.getView());

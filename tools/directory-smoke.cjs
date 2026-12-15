@@ -18,7 +18,8 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
     };
     async function waitYear(y){
       await p.waitForFunction(y=>+document.querySelector('#timeOpen').getAttribute('aria-valuenow')===y&&
-        +document.querySelector('#ruler').getAttribute('aria-valuenow')===y&&document.querySelector('#loadState').hidden,y);
+        +document.querySelector('#ruler').getAttribute('aria-valuenow')===y&&document.querySelector('#loadState').hidden&&
+        document.querySelector('#regionPanel').getAttribute('aria-busy')!=='true',y);
     }
     // Keep the actual map and UI running. Gate only the selected year's
     // network promise, even when background prefetch already filled its cache.
@@ -122,8 +123,15 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
     await p.locator('#quickSearch').tap();
     await p.fill('#searchInput','伽利略 1605');
     await p.locator('#searchChannels').tap();
+    await holdYear(1605);
     await p.locator('#channelIndexBody [data-node="position-galileo-1605"]').tap();
+    await p.waitForFunction(()=>window.finishYear!==undefined);
+    const stale=p.locator('#channelContent [data-journey-node]');
+    assert.equal(await stale.getAttribute('data-journey-node'),'cao-cao-xu');
+    assert.equal(await p.locator('#channelContent').evaluate(el=>el.inert),true);
+    await releaseYear();
     await waitYear(1605);
+    assert.equal(await stale.getAttribute('data-journey-node'),'position-galileo-1605');
     await p.locator('#channelContent [data-journey-node]').tap();await step(1605,'帕多瓦');
     await p.locator('#mapToolsOpen').tap();
     await p.locator('[data-view="nile"]').tap();

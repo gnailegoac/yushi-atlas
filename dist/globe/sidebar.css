@@ -5,6 +5,7 @@
   background:linear-gradient(148deg,#15273deb 0%,#0c1b30e0 46%,#0a1729e8);
   border:1px solid #9bbdd739;border-radius:17px;box-shadow:var(--case-shadow);
 }
+.regionPanel[aria-busy="true"] > [inert]{opacity:.48;transition:opacity .15s .1s}
 .regionPanel{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#52729766 transparent;padding:0 var(--rail-inset) 8px}
 .regionTop{min-height:49px;position:sticky;top:0;z-index:1;background:#0f2034}
 #regionCount{font:13px var(--num);color:var(--type)}
