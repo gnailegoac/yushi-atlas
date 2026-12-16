@@ -99,6 +99,19 @@ function updateTerrainStatus(v){
   if(status===terrainStatus)return;
   terrainStatus=status;
   const box=$('loadState'), retry=$('retryLoad');
+  const percent=$('loadPercent');
+  if(!percent.hidden && status==='ready'){
+    $('loadMessage').textContent='地图已就绪';
+    percent.textContent='100%';
+    retry.hidden=true;
+    // Leave the final value visible briefly, without delaying controls or hiding a new status.
+    setTimeout(()=>{
+      percent.hidden=true;
+      if(terrainStatus==='ready')box.hidden=true;
+    },220);
+    return;
+  }
+  if(v.ready || loading)percent.hidden=true;
   box.hidden=status==='ready';
   box.style.top=v.ready?'auto':'';
   box.style.bottom=v.ready?'8px':'';

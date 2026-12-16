@@ -23,7 +23,7 @@ const plan=[
 // script is explicit so tests can switch tabs or select a year during a request.
 function page({schedulePlan=plan,physical}={}){
   const window=new EventTarget(), document=new EventTarget(), connection=new EventTarget();
-  const timers=new Map(), scripts=[], hints=[], elements=new Map();
+  const timers=new Map(), scripts=[], hints=[], preloads=new Map(), elements=new Map();
   let now=0,serial=0;
   function schedule(fn,delay=0){
     const id=++serial;
@@ -51,11 +51,15 @@ function page({schedulePlan=plan,physical}={}){
     },
     head:{append(el){
       if(el.src) scripts.push({name:el.src.split('/').at(-1).split('?')[0],el,done:false});
-      else hints.push(el.href.split('/').at(-1));
+      else {
+        const name=el.href.split('/').at(-1);
+        hints.push(name);
+        preloads.set(name,el);
+      }
     }}
   });
   const view={ready:true,textureQuality:'preview',textureError:''};
-  let signalTerrainSettled;
+  let signalTerrainSettled,showGlobe;
   Object.assign(window,{
     navigator:{connection,onLine:true},ATLAS_ASSETS:{...manifest,physical},
     WORLD_NAVIGATION:{areas:{world:{camera:[0,0,1]}}},
@@ -63,6 +67,7 @@ function page({schedulePlan=plan,physical}={}){
     cancelIdleCallback:id=>timers.delete(id),
     createAtlasGlobe:options=>{
       signalTerrainSettled=options.onTerrainSettled;
+      showGlobe=()=>options.onMove(view);
       return {startTextureUpgrades(){},getView:()=>view,updatePhysical(data){view.physical=data;}};
     }
   });
@@ -101,8 +106,31 @@ function page({schedulePlan=plan,physical}={}){
     if(failed)view.textureError='upgrade';else view.textureQuality='full';
     signalTerrainSettled();
   }
-  return {atlas,document,window,connection,hints,scripts,pending,advance,finish,start,terrainSettled};
+  return {atlas,document,window,connection,hints,scripts,pending,advance,finish,start,terrainSettled,preloads,
+    paint:()=>showGlobe()};
 }
+
+test('startup counts actual resources once and never advances on a failed download',async()=>{
+  const p=page(), value=()=>p.document.getElementById('loadPercent').textContent;
+  p.atlas.start();
+  assert.equal(value(),'0%');
+  p.paint();p.paint();
+  assert.equal(value(),'25%');
+  p.preloads.get('app.js').onload();
+  assert.equal(value(),'50%');
+  await p.finish(p.pending()[0]);
+  assert.equal(value(),'50%');
+  for(let i=0;i<2;i++)await p.finish(p.pending()[0],false);
+  assert.equal(value(),'50%');
+  const retry=p.document.getElementById('retryLoad');
+  assert.equal(retry.hidden,false);
+  retry.onclick();
+  await settle();
+  await p.finish(p.pending()[0]);
+  // Only the running interface can announce completion.
+  assert.equal(value(),'75%');
+  assert.ok(p.atlas.hasYear(250));
+});
 
 test('shared rows missing after a failed batch cannot mark a dependent year ready',async()=>{
   const schedulePlan=[

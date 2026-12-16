@@ -28,10 +28,20 @@
     requestedChannels?.some(kind=>['war','person','event'].includes(kind))||
     !requestedChannels&&params.has('node');
   const initialFiles=[app,...filesFor(year)];
+  // Count each required file once, whether its preload or script finishes first.
+  // The base globe and the interactive map are the two remaining milestones.
+  const outstanding=new Set([...initialFiles,'preview']);
+  const total=outstanding.size+1;
+  let percent;
+  function progress(step){
+    if(step && !outstanding.delete(step))return;
+    if(percent)percent.textContent=Math.floor(100*(total-1-outstanding.size)/total)+'%';
+  }
   if(preloadChannels)initialFiles.push(channels);
   for (const file of initialFiles) {
     const hint=document.createElement('link');
     hint.rel='preload';hint.as='script';hint.href=url(file);
+    if(outstanding.has(file))hint.onload=()=>progress(file);
     document.head.append(hint);
   }
   function download(file,retry,entry) {
@@ -62,7 +72,7 @@
         if (entry.background) throw error;
         return download(file,true,entry);
       }).then(
-        ()=>{complete.add(file);},
+        ()=>{complete.add(file);if(!interactive)progress(file);},
         error=>{failed.add(file);loads.delete(file);throw error;}
       ).finally(()=>{
         if(!entry.background)foreground--;
@@ -215,6 +225,9 @@
       const areas=window.WORLD_NAVIGATION.areas;
       const viewName=params.get('view');
       const box=$('loadState'),message=$('loadMessage'),retry=$('retryLoad');
+      percent=$('loadPercent');
+      percent.hidden=false;
+      progress();
       const globe=online.globe=window.createAtlasGlobe({
         canvas:$('earth'),overlay:$('overlay'),framing:$('mapFocus'),home:areas.world.camera,
         previewTexture:$('terrainPreview'),deferTextureUpgrades:true,
@@ -223,6 +236,7 @@
         detailBounds:[75,15,135,55],onTerrainSettled:terrainSettled,
         onMove(view) {
           if (!view.ready) return;
+          progress('preview');
           box.style.top='auto';box.style.bottom='8px';box.style.transform='translateX(-50%)';
         }
       });

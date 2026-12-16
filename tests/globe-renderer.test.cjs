@@ -9,8 +9,9 @@ const source=readFileSync(join(__dirname,'../dist/globe/globe.js'),'utf8');
 
 // Keep the real projection, scheduling, clipping and collision algorithms.
 // Only the two canvas backends and the browser's event loop are simulated.
-function harness(t,{width=1110,height=840,ratio=1,obstacles=[],framing,maxZoom}={}){
+function harness(t,{width=1110,height=840,ratio=1,obstacles=[],framing,maxZoom,backend='gl'}={}){
   const pending=new Map(),mutations=[],labels=[],strokes=[];
+  const draws={gl:0,overlay:0,copies:[]};
   let sequence=0,measurements=0;
   class Path2D{
     points=[];arcs=[];
@@ -22,11 +23,12 @@ function harness(t,{width=1110,height=840,ratio=1,obstacles=[],framing,maxZoom}=
   }
   const noop=()=>{};
   const gl=new Proxy({
+    drawArrays(){draws.gl++;},
     getParameter:()=>4096,getShaderParameter:()=>true,getProgramParameter:()=>true,
     NO_ERROR:0,getError:()=>0,getExtension:()=>null,TEXTURE0:0,
   },{get:(o,k)=>o[k]??noop});
   const context=new Proxy({
-    clearRect(){labels.length=strokes.length=0;},
+    clearRect(){draws.overlay++;labels.length=strokes.length=0;},
     measureText(name){measurements++;return {width:name.length*12};},
     fillText(name,x,y){labels.push({name:name.replaceAll('\u200a',''),x,y});},
     stroke(path){if(path)strokes.push({points:path.points,arcs:path.arcs});},
@@ -39,14 +41,18 @@ function harness(t,{width=1110,height=840,ratio=1,obstacles=[],framing,maxZoom}=
     };
   }
   const window={...target(),matchMedia:()=>({matches:false})};
+  const image=(w,h)=>({data:new Uint8ClampedArray(w*h*4)});
+  const pixels={drawImage:noop,createImageData:image,getImageData:(x,y,w,h)=>image(w,h),putImageData:noop};
+  const createElement=()=>({...target(),getContext:kind=>kind==='webgl'?gl:pixels});
+  const output={clearRect:noop,drawImage:src=>draws.copies.push(src.width)};
   const canvas={
     ...target(),style:{},dataset:{},clientWidth:width,clientHeight:height,
     getBoundingClientRect:()=>({left:0,top:0,right:width,bottom:height,width,height}),
-    getContext:()=>gl,hasAttribute:()=>false,setPointerCapture:noop,
+    getContext:kind=>kind==='2d'?output:backend==='cpu'?null:gl,hasAttribute:()=>false,setPointerCapture:noop,
   };
   const overlay={style:{},dataset:{},getContext:()=>context};
   runInNewContext(source,{
-    window,document:{querySelectorAll:()=>obstacles},navigator:{userAgent:''},
+    window,document:{querySelectorAll:()=>obstacles,createElement},navigator:{userAgent:backend==='webkit'?'AppleWebKit':''},
     devicePixelRatio:ratio,AbortController,setTimeout,clearTimeout,performance,Path2D,
     requestAnimationFrame(fn){pending.set(++sequence,fn);return sequence;},
     cancelAnimationFrame(id){pending.delete(id);},
@@ -63,7 +69,7 @@ function harness(t,{width=1110,height=840,ratio=1,obstacles=[],framing,maxZoom}=
   }
   t.after(()=>globe.destroy());
   tick();tick();
-  return {window,globe,canvas,overlay,labels,strokes,tick,mutate:()=>mutations.forEach(fn=>fn()),measures:()=>measurements};
+  return {window,globe,canvas,overlay,labels,strokes,draws,tick,mutate:()=>mutations.forEach(fn=>fn()),measures:()=>measurements};
 }
 
 const region=(name,lon,lat=0)=>({
@@ -166,6 +172,33 @@ test('an inset camera keeps a full-size tablet canvas and an anchored zoom as co
   assert.ok(Math.hypot(center.x-512,center.y-384)<1e-6);
 });
 
+test('release reuses presented GL terrain but still paints overlays and pending camera moves',t=>{
+  for(const backend of ['gl','webkit']){
+    const {canvas,tick,draws}=harness(t,{backend});
+    const send=(type,x)=>canvas.send(type,{clientX:x,clientY:40});
+    const {gl,overlay}=draws;
+    assert.ok(gl>0);
+    send('pointerdown',10);send('pointerup',10);tick();
+    assert.equal(draws.overlay,overlay+1);
+    assert.equal(draws.gl,gl);
+    send('pointerdown',10);send('pointermove',40);tick();
+    assert.equal(draws.gl,gl+1);
+    send('pointerup',40);tick();
+    assert.equal(draws.gl,gl+1);
+    send('pointerdown',40);send('pointermove',70);send('pointerup',70);tick();
+    assert.equal(draws.gl,gl+2);
+    assert.equal(draws.copies.length,backend==='webkit'?draws.gl:0);
+  }
+});
+
+test('CPU terrain returns from the motion resolution to full width on release',t=>{
+  const {canvas,tick,draws}=harness(t,{backend:'cpu',width:640,height:48});
+  canvas.send('pointerdown',{clientX:40,clientY:20});
+  canvas.send('pointermove',{clientX:80,clientY:20});tick();
+  canvas.send('pointerup',{clientX:80,clientY:20});tick();
+  assert.deepEqual(draws.copies,[640,490,640]);
+});
+
 test('moving terrain resolution adapts to sustained slow frames and recovers on release or cancellation',t=>{
   for(const end of ['pointerup','pointercancel','lostpointercapture']){
     const {globe,canvas,overlay,tick}=harness(t);
@@ -220,6 +253,9 @@ test('off-screen paths are culled, the date line remains connected and horizon a
   globe.focus(90,0,1,false);tick();
   assert.ok(strokes[0].points.length>0);
   assert.equal(strokes[0].arcs.length,0);
+  // Both polygons still cross the horizon, but at 5x it is far outside the viewport.
+  globe.focus(90,0,5,false);tick();
+  assert.equal(strokes.length,0);
 });
 
 test('small labels wait for sufficient projected area, except for selections and event polities',t=>{

@@ -100,6 +100,8 @@ try{
       await ready();await at(y);
     };
     await p.goto(url,{waitUntil:'domcontentloaded',timeout:60000});await ready();await at(250);
+    if(!offline)assert.equal(await p.textContent('#loadPercent'),'100%');
+    assert.ok(await p.locator('#loadPercent').evaluate(el=>el.hidden));
     if(!offline)assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('experiences/'))),false);
     assert.equal(await p.locator('#coverageOpen,#aboutDialog,#compare,#compareDialog,.cameraTools,#focusMap,#north,#zoomIn,#zoomOut,#tripLaunch,#channelFilms,a[href^="http"]').count(),0);
     assert.equal(await p.locator('#playYears,#interval,#viewMenu,#quickLayers,#shareView,#shareDialog,#channelsOpen,#searchOpen,#toolsViewTitle,[data-view],#regionList,.regionRow').count(),0);

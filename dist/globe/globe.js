@@ -359,17 +359,16 @@
     function extent(h,axis){
       return h[0]*Math.abs(axis[0])+h[1]*Math.abs(axis[1])+h[2]*Math.abs(axis[2]);
     }
-    // Bounds in earth-centred Cartesian coordinates also cover date-line
-    // islands. A polygon crossing the horizon may enclose a visible arc.
+    // Cull even horizon crossings when the entire projected box is off one
+    // screen edge. The short arc joining its exits bows farther outwards.
     function visibility({center,half}){
       const depth=dot(center,cam.f),spread=extent(half,cam.f);
       if(depth+spread<0)return 0;
-      if(depth-spread<0)return -1;
       const x=view.cx+dot(center,cam.e)*view.radius,dx=extent(half,cam.e)*view.radius;
       if(x+dx< -4||x-dx>view.width+4)return 0;
       const y=view.cy-dot(center,cam.n)*view.radius,dy=extent(half,cam.n)*view.radius;
       if(y+dy< -4||y-dy>view.height+4)return 0;
-      return 1;
+      return depth-spread<0?-1:1;
     }
     function regionPath(region){
       const key=region.geometry||region;
@@ -826,6 +825,12 @@
       redrawBase ||= base;queuedMove ||=move;
       if(!pending&&!canceled)pending=requestAnimationFrame(display);
     }
+    function finishGesture(){
+      busy=false;lastMotion=slowFrames=0;
+      // Restore full overlay detail on every release. A full-resolution GL
+      // frame is already presented, and pending camera or texture draws remain queued.
+      queue(false,!hasGL||motionRatio<1);
+    }
     // Use the free space around the whole globe while keeping regional presets
     // at the same geographic scale. Wheel and pinch use this same projection.
     function radiusAt(zoom){
@@ -1020,12 +1025,12 @@
         else if(hit?.region!==selectedRegion)setSelectedRegion(null);
         onPick(hit);
       }
-      if(!pointers.size){busy=false;canvas.style.cursor='grab';}queue(false,true);
+      if(!pointers.size){canvas.style.cursor='grab';finishGesture();}
     });
     function cancelPointer(e){
       if(!pointers.delete(e.pointerId))return;
       dragged=true;
-      if(!pointers.size){busy=false;canvas.style.cursor='grab';queue(false,true);}
+      if(!pointers.size){canvas.style.cursor='grab';finishGesture();}
     }
     on(canvas,'pointercancel',cancelPointer);
     on(canvas,'lostpointercapture',cancelPointer);
@@ -1033,7 +1038,7 @@
       e.preventDefault();stop();busy=true;const p=at(e);
       const unit=e.deltaMode===1?18:e.deltaMode===2?view.height:1;
       zoomAt(p.x,p.y,Math.exp(-clamp(e.deltaY*unit,-240,240)*.0021));
-      wheelStop=setTimeout(()=>{if(!pointers.size&&!anim){busy=false;queue(false,true);}},130);
+      wheelStop=setTimeout(()=>{if(!pointers.size&&!anim)finishGesture();},130);
     },{passive:false});
     on(canvas,'dblclick',e=>{const p=at(e),ll=unproject(p.x,p.y);if(ll)focus(ll.lon,ll.lat,view.zoom<1.8?3.3:view.zoom*1.65);});
     on(canvas,'keydown',e=>{
