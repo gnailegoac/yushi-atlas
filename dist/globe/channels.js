@@ -24,6 +24,8 @@
     const modal = document.getElementById('channelDialog');
     const indexBody = document.getElementById('channelIndexBody');
     const filter = document.getElementById('channelFilter');
+    const disasters = document.getElementById('channelDisasters');
+    let disastersOnly = false;
     const normalize = s => s.normalize('NFKC').toLowerCase().replace(/[\s·，、－—]/g,'').replaceAll('凯撒','恺撒');
     const aliases=new Map([
       ['二战','第二次世界大战'],['一战','第一次世界大战'],['抗战','抗日战争'],
@@ -295,6 +297,7 @@
       const yearTerm=terms.find(term=>/^(?:公元)?(?:前|-)?\d+年?$/.test(term));
       const requestedYear=yearTerm===undefined?null:Number(yearTerm.replace('公元','').replace('前','-').replace('年',''));
       const words=terms.filter(word=>word!==yearTerm);
+      const keywords=t=>t.disaster?[t.name,'自然灾害',t.disaster.type,...t.disaster.aliases].join(' '):t.name;
       const match=text=>{
         const line=normalize(text);
         return terms.length>0&&words.every(word=>line.includes(word)||(aliases.has(word)&&line.includes(aliases.get(word))));
@@ -304,13 +307,13 @@
       const dated=requestedYear===null?null:[...(catalog.byYear.get(requestedYear)||[]),...catalog.positionsAt(requestedYear)];
       function matchNode(t,n){
         const title=n.annualNote||n.estimated?n.detail:n.title;
-        if(match(t.name+' '+title+' '+n.place+' '+date(n.year)))matches.push({t,caption:names[t.kind]+' · '+t.name,n});
+        if(match(keywords(t)+' '+title+' '+n.place+' '+date(n.year)))matches.push({t,caption:names[t.kind]+' · '+t.name,n});
       }
       if(dated){
         for(const n of dated)for(const t of n.tracks)matchNode(t,n);
       }else for(const t of catalog.tracks){
         const caption=names[t.kind]+' · '+t.name;
-        if(match(t.name)){
+        if(match(keywords(t))){
           direct.push({t,caption});
           continue;
         }
@@ -332,7 +335,10 @@
       indexKind = kind;
       indexScope = scope;
       for (const tab of tabs) tab.setAttribute('aria-pressed',String(tab.dataset.indexKind === kind));
-      const tracks = catalog?.tracks.filter(track=>track.kind === kind);
+      const only=kind==='event' && disastersOnly;
+      disasters.hidden=kind!=='event';
+      disasters.setAttribute('aria-pressed',String(only));
+      const tracks = catalog?.tracks.filter(track=>track.kind === kind && (!only || track.disaster));
       for (const button of scopeButtons) {
         const region = button.dataset.indexScope;
         const count = tracks?.filter(track=>track.scope === region).length;
@@ -341,7 +347,7 @@
         button.querySelector('.channelScopeCount').textContent = count ?? '';
       }
       indexBody.replaceChildren();
-      indexBody.setAttribute('aria-label',scopes[scope]+names[kind]+'目录');
+      indexBody.setAttribute('aria-label',scopes[scope]+(only?'自然灾害':names[kind])+'目录');
       indexBody.scrollTop = 0;
       const query=(filter.value||'').trim();
       modal.dataset.searching=String(!!query);
@@ -416,11 +422,17 @@
     }
     bindIndexSwitch(tabs,button=>indexList(button.dataset.indexKind));
     bindIndexSwitch(scopeButtons,button=>indexList(indexKind,button.dataset.indexScope));
+    disasters.onclick=()=>{
+      indexFollowsLink=false;
+      disastersOnly=!disastersOnly;
+      indexList('event');
+    };
     function openDirectory(query=''){
       loadCatalog();
       filter.value=query;
       indexFollowsLink = Boolean(linkedNode && !route);
       const currentTrack = route || (linkedNode && catalog?.trackById.get(linkedTrack));
+      if(currentTrack?.kind==='event'&&!currentTrack.disaster)disastersOnly=false;
       indexList(currentTrack?.kind || (enabled.size === 1 ? [...enabled][0] : indexKind),currentTrack?.scope || indexScope);
       modal.showModal(); document.getElementById('channelTitle').focus();
       indexBody.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest'});

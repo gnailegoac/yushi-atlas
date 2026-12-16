@@ -85,6 +85,7 @@
     for (const entry of entries) {
       if (entry.scope !== 'huaxia' && entry.scope !== 'world') throw Error('缺少频道分区：'+entry.id);
       const track = {id:entry.id,name:entry.name,scope:entry.scope,kind,nodes:[]};
+      if(entry.disaster)track.disaster=entry.disaster;
       tracks.push(track);
       trackById.set(track.id,track);
       for (const raw of entry.nodes) {

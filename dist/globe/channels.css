@@ -96,6 +96,22 @@
 #channelIndexScopes button[aria-pressed=true] {color:var(--brass);border-bottom-color:currentColor;}
 #channelIndexScopes button:hover,#channelIndexTabs button:hover {color:var(--accent);}
 .channelScopeCount {font:500 11px/1 var(--num);font-variant-numeric:tabular-nums;}
+#channelIndexScopes #channelDisasters {
+  margin-inline-start:auto;align-self:center;min-height:33px;padding:0 10px;
+  border:1px solid var(--edge-light);border-radius:8px;gap:6px;
+}
+#channelDisasters[hidden] {display:none;}
+#channelDisasters::before {content:'';width:11px;height:11px;border:1px solid currentColor;border-radius:3px;}
+#channelIndexScopes #channelDisasters[aria-pressed=true] {background:#dcc0821f;border-color:var(--brass);}
+#channelDisasters[aria-pressed=true]::before {
+  border:0;border-left:2px solid currentColor;border-bottom:2px solid currentColor;
+  width:10px;height:6px;transform:translateY(-1px) rotate(-45deg);border-radius:0;
+}
+@media(max-width:375px) {
+  #channelIndexScopes {gap:7px;}
+  #channelIndexScopes button {gap:4px;}
+  #channelIndexScopes #channelDisasters {padding:0 6px;}
+}
 #channelIndexBody {min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#63715f transparent;}
 #channelIndexBody .channelRow {padding:12px 18px 12px 9px;}
 #channelIndexBody .indexTrack {flex-direction:row;align-items:center;gap:8px;padding-block:9px;min-height:46px;}

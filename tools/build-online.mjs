@@ -12,6 +12,7 @@ const read = file => readFileSync(path.join(dist, file), 'utf8').replace(/\r\n/g
 const boundaries = new Set(['annual-boundaries', 'qin-boundaries', 'later-boundaries', 'dated-corrections', 'world-boundaries', 'modern-boundaries'].map(n=>'globe/'+n+'.js'));
 const shell = new Set(['globe/world-navigation.js', 'globe/globe.js']);
 const channelFiles = new Set(['war-tracks', 'person-tracks', 'campaign-context', 'collective-events',
+  'disasters', 'disasters-china', 'disasters-seismic', 'disasters-storms', 'disasters-climate',
   'annual-people', 'biography-stops', 'channel-additions', 'channel-catalog', 'routes', 'trip'].map(name=>'globe/'+name+'.js'));
 const modernPlaceFiles = new Set(['globe/modern-facts-data.js','globe/modern-places.js']);
 const hydroFiles = new Set(['assets/geo/globe/hydro.js', 'globe/world-physical.js']);

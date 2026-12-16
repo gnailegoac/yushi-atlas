@@ -19,6 +19,11 @@
 <script defer src="./globe/world-navigation.js?v=e508cf4b" type="application/x-atlas-script"></script>
 <script defer src="./globe/campaign-context.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/collective-events.js" type="application/x-atlas-script"></script>
+<script defer src="./globe/disasters.js" type="application/x-atlas-script"></script>
+<script defer src="./globe/disasters-china.js" type="application/x-atlas-script"></script>
+<script defer src="./globe/disasters-seismic.js" type="application/x-atlas-script"></script>
+<script defer src="./globe/disasters-storms.js" type="application/x-atlas-script"></script>
+<script defer src="./globe/disasters-climate.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/annual-people.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/routes.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/biography-stops.js" type="application/x-atlas-script"></script>
@@ -201,6 +206,7 @@
   <div id="channelIndexScopes" role="group" aria-label="目录分区">
     <button type="button" data-index-scope="huaxia" aria-controls="channelIndexBody" aria-pressed="true">华夏<span class="channelScopeCount"></span></button>
     <button type="button" data-index-scope="world" aria-controls="channelIndexBody" aria-pressed="false">世界<span class="channelScopeCount"></span></button>
+    <button type="button" id="channelDisasters" aria-controls="channelIndexBody" aria-pressed="false" hidden>自然灾害</button>
   </div>
   <div id="channelIndexBody" role="region" aria-label="华夏战争目录"></div>
 </dialog>

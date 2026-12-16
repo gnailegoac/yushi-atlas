@@ -471,7 +471,7 @@ test('collective events follow the flood, eruption and uprising across years and
   const ui=channelUI('channels=event');
   for(const [id,scope,years] of [
     ['zhengzhou-yellow-river-breach','huaxia',[1887,1888,1889]],
-    ['tambora-eruption','world',[1815,1816]],['india-uprising','world',[1857,1857,1858]],
+    ['tambora-eruption','world',[1815,1816,1816]],['india-uprising','world',[1857,1857,1858]],
   ]){
     const track=trackById.get(id);
     assert.deepEqual([track.kind,track.scope,track.nodes.map(n=>n.year)],['event',scope,years]);
@@ -488,6 +488,57 @@ test('collective events follow the flood, eruption and uprising across years and
       else assert.ok(steps.children.at(-1).disabled);
     }
   }
+});
+
+test('the disaster filter spans both event sections and never filters people or wars',()=>{
+  const ui=channelUI();
+  ui.channels.setYear(1970);
+  ui.openIndex('event','huaxia');
+  const button=ui.ids.channelDisasters;
+  assert.equal(button.hidden,false);
+  assert.equal(button.attributes['aria-pressed'],'false');
+  button.onclick();
+  for(const scope of ['huaxia','world']){
+    const rows=ui.openIndex('event',scope);
+    const filtered=tracks.filter(t=>t.disaster && t.scope===scope);
+    assert.ok(filtered.length>=10);
+    assert.equal(button.attributes['aria-pressed'],'true');
+    assert.deepEqual(rows.map(r=>r.children[0].dataset.track),
+      filtered.sort((a,b)=>a.nodes[0].year-b.nodes[0].year).map(t=>t.id));
+    for(const track of filtered){
+      assert.equal(track.kind,'event');
+      assert.ok(track.nodes.length>=3,track.id);
+      assert.ok(track.disaster.type && track.disaster.aliases.length);
+    }
+  }
+  for(const kind of ['war','person']){
+    assert.equal(ui.openIndex(kind,'world').length,tracks.filter(t=>t.kind===kind&&t.scope==='world').length);
+    assert.equal(button.hidden,true);
+  }
+  ui.openIndex('event','world');
+  button.onclick();
+  assert.equal(ui.ids.channelIndexBody.children.length,tracks.filter(t=>t.kind==='event'&&t.scope==='world').length);
+});
+
+test('disaster names, aliases and date queries lead to the original map stops',()=>{
+  const ui=channelUI();
+  ui.channels.setYear(250);
+  for(const [q,id] of [['华县地震','huaxian-earthquake'],['九八洪水','china-floods-1998'],['无夏之年','tambora-eruption'],
+                        ['自然灾害','tangshan-earthquake'],['自然灾害','pacific-tsunami-1960'],['地磁暴','carrington-storm']]){
+    ui.channels.openDirectory(q);
+    const rows=ui.ids.channelIndexBody.children;
+    assert.ok(rows.some(r=>r.children.some(c=>c.dataset.track===id)),q);
+    if(q==='自然灾害')assert.equal(rows.length-1,tracks.filter(t=>t.disaster).length);
+  }
+  ui.channels.openDirectory('自然灾害 1970');
+  const rows=ui.ids.channelIndexBody.children.filter(r=>r.dataset.node);
+  const expected=byYear.get(1970).filter(n=>n.tracks.some(t=>t.disaster));
+  assert.deepEqual(rows.map(r=>r.dataset.node),expected.map(n=>n.id));
+  const stop=trackById.get('bhola-cyclone-1970').nodes[1];
+  rows.find(r=>r.dataset.node===stop.id).onclick();
+  assert.equal(ui.channels.selected,stop);
+  assert.ok(ui.markers.some(m=>m.id===stop.id && m.event && m.selected));
+  assert.equal(savedLink(ui).track,'bhola-cyclone-1970');
 });
 
 test('ordinary journeys launch the same map route from the catalog and a marker', () => {

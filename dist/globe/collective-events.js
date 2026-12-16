@@ -46,6 +46,13 @@ window.ATLAS_COLLECTIVE_EVENTS = [
         detail:'坦博拉喷发后，进入平流层的硫酸盐气溶胶削弱了抵达地面的阳光。次年夏天，中欧异常寒冷，瑞士的雨天格外多。日内瓦的观测记录留下了这段变化。喷发是影响当年气候的因素之一。',
         source:'伯尔尼大学 · 坦博拉与中欧的无夏之年',
         sourceUrl:'https://www.geography.unibe.ch/unibe/portal/fak_naturwis/e_geowiss/c_igeogr/content/e39624/e39625/e39626/e426207/e431531/tambora_e_webA4_eng.pdf#page=21'
+      },
+      {
+        id:'tambora-albany-1816',year:1816,location:[-73.76,42.65],place:'纽约州 · 奥尔巴尼',area:'northamerica',
+        title:'大西洋彼岸也出现六月飞雪',
+        detail:'同一个夏天，奥尔巴尼在六月初飘下雪花。附近的新英格兰西部高地从六月到八月接连出现严重霜冻，农作物在本该生长的季节被冻死。',
+        source:'美国国家气象局奥尔巴尼站 · 火山对全球气候的影响',
+        sourceUrl:'https://www.weather.gov/media/aly/stormbuster/Winter1516SB.pdf'
       }
     ]
   },
