@@ -1,32 +1,63 @@
 
 .time{position:relative;flex:none;padding:18px var(--rail-inset) 14px}
-.timeHeading,.regionTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.timeHeading h2,.regionTop h2{font-size:14px;letter-spacing:.12em;color:#f1f3f5}
-#eraName,#regionCount{font-size:12px;color:var(--muted);letter-spacing:.04em}
 #timeOpen{
   --dial-height:clamp(94px,12dvh,134px);--dial-type:clamp(70px,8.7dvh,104px);
-  --unit-type:14px;--era-room:85px;--unit-gap:9px;
+  --unit-type:14px;--unit-gap:9px;
   height:var(--dial-height);overflow:hidden;position:relative;container-type:inline-size;
-  cursor:ns-resize;touch-action:pinch-zoom;user-select:none;outline-offset:-2px;
+  cursor:ns-resize;touch-action:pinch-zoom;user-select:none;-webkit-user-select:none;outline-offset:-2px;
   display:flex;align-items:baseline;justify-content:center;gap:var(--unit-gap);
+  border:1px solid #d4b57963;border-radius:10px;margin-bottom:clamp(5px,1dvh,10px);
+  background:linear-gradient(#030b17,#0a1626 20%,#1b3046 21%,#13253b 50%,#122239 79%,#0b1829 80%,#030b17);
+  box-shadow:inset 0 3px 7px #0008,0 1px #ffffff12;
 }
+@media(min-height:531px) and (max-width:760px),(orientation:portrait) and (max-width:1100px){
+  #timeOpen{margin-bottom:0}
+}
+#timeOpen:hover,#timeOpen.is-dragging{border-color:#d4b579ba}
 #timeOpen.is-dragging{cursor:grabbing}
 #timeOpen b{
-  color:var(--accent);font:400 min(var(--dial-type),calc((100cqw - var(--era-room)) / var(--digit-width,2)))/1 Georgia,"Times New Roman",serif;
+  position:relative;color:var(--accent);
+  font:400 min(var(--dial-type),var(--dial-height) * .68,(100cqw - var(--label-room,85px)) / var(--digit-width,2))/1 Georgia,"Times New Roman",serif;
   font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.045em;
 }
-.dial-face{position:absolute;inset:0;pointer-events:none;perspective:620px;mask-image:linear-gradient(transparent,#000 16% 84%,transparent)}
-.dial-row{
-  position:absolute;top:49%;left:0;right:0;display:flex;align-items:baseline;justify-content:center;
-  white-space:nowrap;gap:var(--unit-gap);transform-origin:center center;
-  transform:translateY(-50%) translateY(calc(var(--dial-height) * 1.13 * var(--travel))) rotateX(var(--tilt)) scale(var(--size));
+.dial-face{
+  --crown-space:clamp(20px,12cqw,32px);
+  position:absolute;inset:0;pointer-events:none;perspective:620px;
+  mask-image:linear-gradient(transparent,#000 9% 91%,transparent);
 }
-#timeOpen span:not(.dial-crown){font-size:var(--unit-type);color:#d5c3a6;letter-spacing:.06em}
-.dial-crown{position:absolute;right:1px;top:50%;width:8px;height:35px;transform:translateY(-50%);opacity:.54;
-  background:repeating-linear-gradient(#bccadd 0 1px,transparent 1px 5px) 0 calc(var(--turn)*-5px);
-  mask-image:linear-gradient(transparent,#000 45% 55%,transparent)}
+@container (max-width:190px){
+  .dial-face{--unit-type:11px;--unit-gap:4px}
+}
+.dial-row{
+  --label-room:calc(var(--label-chars) * var(--unit-type) * 1.04 + 2 * var(--unit-gap) + var(--crown-space) + 6px);
+  --row-scale:var(--size);
+  position:absolute;top:50%;left:6px;right:var(--crown-space);display:flex;align-items:baseline;justify-content:center;
+  white-space:nowrap;gap:var(--unit-gap);transform-origin:center center;
+  transform:translateY(-50%) translateY(calc(var(--dial-height) * .478 * var(--travel))) rotateX(var(--tilt)) scale(var(--row-scale));
+}
+@container (max-width:225px){
+  .dial-long{--row-scale:calc(.33 + .67 * var(--size))}
+}
+#timeOpen span:not(.dial-crown){font-size:var(--unit-type);color:#d5c3a6;letter-spacing:.04em}
+.dial-era{opacity:var(--era-opacity)}
+.dial-unit{opacity:var(--unit-opacity)}
+.dial-crown{
+  position:absolute;right:clamp(5px,3.2cqw,10px);top:13%;bottom:13%;width:clamp(10px,5.5cqw,15px);
+  color:var(--brass);pointer-events:none;
+  background:repeating-linear-gradient(#ecc88cb3 0 1px,#0004 1px 2px,transparent 2px 5px)
+    0 calc(50% - var(--turn) * 5px)/100% 40% no-repeat;
+}
+.dial-crown::before,.dial-crown::after{
+  content:"";position:absolute;left:50%;width:62%;aspect-ratio:1;
+  border-style:solid;border-width:2px 2px 0 0;
+}
+.dial-crown::before{top:0;transform:translate(-50%,20%) rotate(-45deg)}
+.dial-crown::after{bottom:0;transform:translate(-50%,-20%) rotate(135deg)}
 #timeOpen .dial-event b,#timeOpen .dial-event span{color:var(--event-gold)}
-.dial-event b::after{content:'';position:absolute;top:12%;width:7px;height:7px;transform:rotate(45deg);background:currentColor}
+.dial-event b::after{
+  content:"★";position:absolute;bottom:max(90% - 1em,16% + var(--unit-type));left:calc(100% + 3px);opacity:var(--unit-opacity);
+  font:clamp(11px,.29em,20px)/1 var(--ui);color:var(--event-gold);
+}
 .timeNav{display:grid;grid-template-columns:40px 1fr 40px;gap:8px}
 .timeNav button{
   border:1px solid #acbfd038;border-radius:8px;background:#829aba12;

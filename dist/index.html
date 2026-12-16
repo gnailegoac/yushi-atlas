@@ -11,7 +11,6 @@
 <link rel="stylesheet" href="./globe/theme.css?v=f786b76cf7">
 <link rel="stylesheet" href="./globe/channels.css?v=f895292b7f">
 <link rel="stylesheet" href="./globe/map-tools.css?v=88d9cd8d82">
-<link rel="stylesheet" href="./globe/trip.css">
 <script defer src="./globe/milestones.js?v=106d2dc8" type="application/x-atlas-script"></script>
 <script defer src="./globe/civilization-events.js?v=b3a98c32" type="application/x-atlas-script"></script>
 <script defer src="./globe/war-tracks.js?v=4077f82e" type="application/x-atlas-script"></script>
@@ -29,7 +28,7 @@
 <script defer src="./globe/biography-stops.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/channel-additions.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/channel-catalog.js" type="application/x-atlas-script"></script>
-<script defer src="./globe/trip.js" type="application/x-atlas-script"></script>
+<script defer src="./globe/legacy-nodes.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/channels.js?v=f08822f4" type="application/x-atlas-script"></script>
 <script defer src="./atlas-data.js" type="application/x-atlas-script"></script>
 <script defer src="./globe/annual-boundaries.js?v=bd7cbc6c" type="application/x-atlas-script"></script>
@@ -94,8 +93,6 @@
 <symbol id="i-war" viewBox="0 0 24 24"><path d="m4 4 3.5.7L18 16l-2 2L4.7 7.5zM14 19.5l5.5-5.5M17 17l4 4m-8-13 3.5-3.3L20 4l-.7 3.5L15 12m-5 2-3 3.5m-3-3.5 5.5 5.5M7 17l-4 4"/></symbol>
 <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1a7.5 6 0 0 1 15 0v1z"/></symbol>
 <symbol id="i-event" viewBox="0 0 24 24"><path d="M6 4h12a2 2 0 0 1 2 2v2h-3M6 4a2 2 0 0 1 2 2v11M6 4a2 2 0 0 0-2 2v2h4m9-2v13a2 2 0 0 1-2 2H5a2 2 0 0 0 2-2v-2h6v2a2 2 0 0 0 2 2m-4-12h3m-3 4h3"/></symbol>
-<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="m7 4 13 8-13 8z"/></symbol>
-<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
 </defs></svg>
 <main aria-label="舆时 · 世界历史地球仪">
 <canvas id="nightSky" aria-hidden="true"></canvas>
@@ -109,47 +106,23 @@
     <button id="mapToolsOpen" type="button" aria-haspopup="dialog" aria-controls="mapToolsDialog" aria-label="设置" title="设置"><svg aria-hidden="true"><use href="#i-sliders"/></svg></button>
   </nav>
 </header>
-<aside class="rail" aria-label="年代与本年项目" data-atlas-control data-map-obstacle>
+<aside class="rail" aria-label="年代与史事" data-atlas-control data-map-obstacle>
   <section class="time">
-    <div class="timeHeading"><h2>历史年代</h2><span id="eraName">3 世纪</span></div>
     <div id="timeOpen" role="spinbutton" tabindex="0" aria-label="年份拨盘" aria-describedby="yearHelp" aria-valuemin="-1700000" aria-valuemax="2000" aria-valuenow="250" aria-valuetext="公元250年" title="上下拖动调年，或点选后用滚轮调年"><span id="prefix">公元</span><b id="year">250</b><span id="suffix">年</span></div>
     <div class="timeNav"><button id="previous" aria-label="上一年" title="上一年"><svg><use href="#i-prev"/></svg></button><button id="indexOpen" aria-haspopup="dialog" aria-controls="timeDialog">选择年份<svg aria-hidden="true"><use href="#i-down"/></svg></button><button id="next" aria-label="下一年" title="下一年"><svg><use href="#i-next"/></svg></button></div>
+    <div id="yearChronicles" role="group" aria-label="本年标星的文明纪事" hidden></div>
     <span id="yearHelp" class="sr">手指上拨前进，下拨后退。慢拨可逐年选择，快甩后可再次按住拨盘停下。点选后滚轮向下到下一年，向上到上一年。右方向键前进一年，左方向键后退一年。按回车可输入年份。</span>
 
   </section>
-  <section id="tripPanel" data-map-obstacle aria-label="地图轨迹" hidden>
-    <div class="tripBar"><button id="tripList" aria-haspopup="dialog" title="查看行程"><span id="tripName"></span><svg><use href="#i-down"/></svg></button>
-      <button id="tripClose" aria-label="结束轨迹" title="结束轨迹"><svg><use href="#i-close"/></svg></button>
-    </div>
-    <div id="tripCard" aria-live="polite">
-      <div id="tripMeta"></div>
-      <h2 id="tripTitle"></h2>
-      <p id="tripText"></p>
-    </div>
-    <nav id="tripYears" aria-label="人物年表" hidden></nav>
-    <div class="tripNav">
-      <button id="tripPrev" aria-label="上一站" title="上一站"><svg><use href="#i-prev"/></svg></button>
-      <button id="tripPlay"><svg><use href="#i-play"/></svg><span>播放轨迹</span></button>
-      <button id="tripNext" aria-label="下一站" title="下一站"><svg><use href="#i-next"/></svg></button>
-      <button id="tripLocate" aria-label="回到当前位置" title="回到当前位置"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg></button>
-    </div>
-    <div id="tripFailure" hidden role="status"></div>
-    <div class="tripFooter"><button id="tripGuide" aria-haspopup="dialog">全部站点</button><span id="tripNumber"></span></div>
-    <div class="tripProgress" aria-hidden="true"><i></i></div>
-  </section>
-  <section class="regionPanel" id="regionPanel" aria-label="本年项目与选中资料" hidden>
-    <div class="regionTop"><h2 id="regionHeading">本年项目</h2><span id="regionCount"></span><button id="regionBack" hidden aria-label="返回本年项目" title="返回本年项目"><svg><use href="#i-prev"/></svg></button><button class="compactClose" id="regionClose" aria-label="关闭详情"><svg><use href="#i-close"/></svg></button></div>
+  <section class="regionPanel" id="regionPanel" data-map-obstacle aria-label="当年史事与选中资料" hidden>
+    <button id="regionBack" type="button" hidden><svg aria-hidden="true"><use href="#i-prev"/></svg>返回</button>
     <div id="channelContent" hidden></div>
     <div id="regionDetails" hidden></div>
   </section>
-  <div class="railTools">
-    <button id="regionsOpen" hidden aria-controls="regionPanel" aria-expanded="false"><svg aria-hidden="true"><use href="#i-event"/></svg>本年项目</button>
-  </div>
 </aside>
 <div class="space" id="space">
   <div id="mapFocus" aria-hidden="true"></div>
   <canvas id="earth" tabindex="0" role="application" aria-label="历史地球"></canvas><canvas id="overlay" aria-hidden="true"></canvas>
-  <div id="tripMarker" hidden aria-hidden="true"><span></span><i></i></div>
   <div id="loadState" role="status"><span id="loadMessage">正在载入地图资料…</span><button id="retryLoad" hidden>重新载入</button></div>
   <article id="hit" hidden><button id="hitClose" aria-label="关闭详情"><svg><use href="#i-close"/></svg></button><small id="hitType"></small><strong id="hitName"></strong><span id="hitSecondary"></span><span id="hitDate"></span></article>
 </div>
@@ -160,7 +133,6 @@
     <canvas id="ticks" aria-hidden="true"></canvas><span id="cursorYear"></span><div id="dateTip" hidden></div>
   </div>
 </div>
-<div id="toast" role="status" hidden></div>
 </main>
 <dialog id="mapToolsDialog" aria-labelledby="settingsTitle" data-atlas-control>
   <div class="dialog-head"><h2 id="settingsTitle">设置</h2><button data-close aria-label="关闭设置"><svg><use href="#i-close"/></svg></button></div>
@@ -175,18 +147,9 @@
     <label class="toolArea"><svg aria-hidden="true"><use href="#i-focus"/></svg><select id="areaSelect" aria-label="前往地区"><option value="" disabled>前往地区</option></select><svg aria-hidden="true"><use href="#i-down"/></svg></label>
   </div>
 </dialog>
-<dialog id="tripDialog" aria-labelledby="tripDialogTitle">
-  <div class="dialog-head"><h2 id="tripDialogTitle">完整行程</h2><button data-close aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
-  <div id="tripEntries"></div>
-</dialog>
 <dialog id="channelDialog" aria-labelledby="channelTitle">
   <div class="dialog-head"><h2 id="channelTitle" tabindex="-1">频道目录</h2><button data-close aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
   <input type="search" id="channelFilter" autocomplete="off" aria-label="跨频道搜索" placeholder="搜全部频道 · 名称、地点、节点" aria-controls="channelIndexBody">
-  <div id="channelIndexTabs" role="group" aria-label="浏览频道">
-    <button type="button" data-index-kind="war" aria-controls="channelIndexBody" aria-pressed="true"><i class="channelSymbol war" aria-hidden="true"></i>战争</button>
-    <button type="button" data-index-kind="person" aria-controls="channelIndexBody" aria-pressed="false"><i class="channelSymbol person" aria-hidden="true"></i>人物</button>
-    <button type="button" data-index-kind="event" aria-controls="channelIndexBody" aria-pressed="false"><i class="channelSymbol event" aria-hidden="true"></i>事件</button>
-  </div>
   <div id="channelIndexScopes" role="group" aria-label="目录分区">
     <button type="button" data-index-scope="huaxia" aria-controls="channelIndexBody" aria-pressed="true">华夏<span class="channelScopeCount"></span></button>
     <button type="button" data-index-scope="world" aria-controls="channelIndexBody" aria-pressed="false">世界<span class="channelScopeCount"></span></button>

@@ -76,24 +76,25 @@ test('the two missions belong to a single Zhang Qian biography', () => {
 });
 
 const html = readFileSync(require.resolve('../dist/index.html'),'utf8');
-test('the main map owns three channels and all journeys without an external player', () => {
-  assert.doesNotMatch(html,/channelFilms|tripLaunch|tripChoose|data-episode|experiences\//);
+test('the main map owns three independent directories and no playback controls', () => {
+  assert.doesNotMatch(html,/channelFilms|tripLaunch|tripChoose|data-episode|experiences\/|tripPanel|tripDialog|data-journey|playJourney|journeyHere/);
   assert.match(html,/globe\/routes\.js/);
   assert.match(html,/globe\/annual-people\.js/);
+  assert.match(html,/id="yearChronicles"[^>]*aria-label="[^"]*文明纪事"/);
   assert.deepEqual([...html.matchAll(/data-channel="([^"]+)"/g)].map(m=>m[1]),kinds);
   const settings=html.match(/<dialog id="mapToolsDialog"[\s\S]*?<\/dialog>/)[0];
   const header=html.match(/<header[\s\S]*?<\/header>/)[0];
   assert.deepEqual([...settings.matchAll(/data-channel="([^"]+)"/g)].map(m=>m[1]),kinds);
   assert.deepEqual([...header.split('id="quickSearch"')[0].matchAll(/hidden data-browse="([^"]+)"/g)].map(m=>m[1]),kinds);
   assert.doesNotMatch(html,/id="(?:playYears|interval|channelsOpen|regionList|quickLayers|viewMenu|shareView|shareDialog|searchOpen|toolsViewTitle)"|data-view=/);
-  assert.deepEqual([...html.matchAll(/data-index-kind="([^"]+)"/g)].map(m=>m[1]),kinds);
+  assert.doesNotMatch(html,/data-index-kind|channelIndexTabs|regionHeading|regionCount|regionsOpen|regionClose|timeHeading|id="eraName"/);
   assert.deepEqual([...html.matchAll(/data-index-scope="([^"]+)"/g)].map(m=>m[1]),['huaxia','world']);
   assert.match(html,/data-channel="event"[^>]*aria-label="事件频道"/);
 });
 
 function channelUI(search='',callbacks={},online) {
   const element = tag=>({
-    tag,children:[],dataset:{},classList:{add(){},toggle(){}},attributes:{},
+    tag,children:[],dataset:{},classList:{names:new Set(),add(name){this.names.add(name);},toggle(){}},attributes:{},
     setAttribute(k,v){this.attributes[k]=v;},focus(){},
     querySelector(sel){if(sel==='.channelScopeCount')return {};},
     append(...items){this.children.push(...items);},prepend(...items){this.children.unshift(...items);},
@@ -103,7 +104,6 @@ function channelUI(search='',callbacks={},online) {
   const switches = {
     '.channelBar [data-channel]':controls(kinds,'channel'),
     '.masthead [data-browse]':controls(kinds,'browse'),
-    '#channelIndexTabs [data-index-kind]':controls(kinds,'indexKind'),
     '#channelIndexScopes [data-index-scope]':controls(['huaxia','world'],'indexScope'),
   };
   const ids = {};
@@ -111,51 +111,54 @@ function channelUI(search='',callbacks={},online) {
     getElementById(id){if(!(id in ids))ids[id]=element('div');return ids[id];},
     querySelectorAll:selector=>switches[selector],createElement:element,
   };
-  const window = {ATLAS_CHANNELS:online?undefined:atlas.ATLAS_CHANNELS,ATLAS_JOURNEYS:atlas.ATLAS_JOURNEYS};
+  const window = {ATLAS_CHANNELS:online?undefined:atlas.ATLAS_CHANNELS,ATLAS_JOURNEYS:atlas.ATLAS_JOURNEYS,
+    ATLAS_CAMPAIGN_CONTEXT:atlas.ATLAS_CAMPAIGN_CONTEXT};
   if(online)window.ATLAS_ONLINE={loadChannels:()=>online.then(()=>{window.ATLAS_CHANNELS=atlas.ATLAS_CHANNELS;})};
-  compileFunction(readFileSync(require.resolve('../dist/globe/channels.js'),'utf8'),['window','document'])(window,document);
-  const played=[];
+  for(const file of ['legacy-nodes','channels']){
+    compileFunction(readFileSync(require.resolve('../dist/globe/'+file+'.js'),'utf8'),['window','document'])(window,document);
+  }
   let markers=[];
   const channels = window.createAtlasChannels({
-    params:new URLSearchParams(search),openTrip:(...args)=>played.push(args),
+    params:new URLSearchParams(search),
     applyYear(year){channels.setYear(year);return true;},setMarkers(nodes){markers=nodes;},
     showPanel(){},refreshPanel(){},updateLink(){},focusLocation(){},...callbacks,
   });
-  const openIndex = (kind,scope)=>{
-    if (!ids.channelDialog.open) channels.openDirectory();
-    switches['#channelIndexTabs [data-index-kind]'].find(b=>b.dataset.indexKind===kind).onclick();
+  const browse=kind=>switches['.masthead [data-browse]'].find(b=>b.dataset.browse===kind);
+  const setScope=scope=>{
     switches['#channelIndexScopes [data-index-scope]'].find(b=>b.dataset.indexScope===scope).onclick();
     return ids.channelIndexBody.children;
   };
-  return {channels,ids,played,openIndex,get markers(){return markers;},
-    toggle:kind=>switches['.channelBar [data-channel]'].find(b=>b.dataset.channel===kind).onclick(),
-    browse:kind=>switches['.masthead [data-browse]'].find(b=>b.dataset.browse===kind),
-    detail:()=>rowOf({ids},'channelActions')?.children.find(e=>e.dataset.journey),
-    here:()=>rowOf({ids},'channelActions')?.children.find(e=>e.dataset.journeyNode)};
+  const openIndex = (kind,scope)=>{
+    if(ids.channelDialog.open)ids.channelDialog.close();
+    browse(kind).onclick();
+    return setScope(scope);
+  };
+  return {channels,ids,openIndex,browse,setScope,get markers(){return markers;},
+    toggle:kind=>switches['.channelBar [data-channel]'].find(b=>b.dataset.channel===kind).onclick()};
 }
 
-test('every multi-stop row offers a tour, its title still opens the individual markers', () => {
+test('every directory lists just its projects and opens the individual markers without a player', () => {
   const ui=channelUI();
   ui.channels.setYear(250);
   const offered=[];
   for(const kind of kinds)for(const scope of ['huaxia','world']){
     const rows=ui.openIndex(kind,scope);
-    assert.equal(rows.length,tracks.filter(t=>t.kind===kind && t.scope===scope).length);
+    const expected=tracks.filter(t=>t.kind===kind && t.scope===scope);
+    assert.deepEqual(rows.map(row=>row.dataset.node||row.children[0].dataset.track).sort(),
+      expected.map(t=>kind==='event'&&t.nodes.length===1?t.nodes[0].id:t.id).sort());
     for(const row of rows){
-      const play=row.children.find(e=>e.dataset.journey);
-      if(!play)continue;
+      assert.ok(!row.children.some(e=>e.dataset.journey));
+      if(row.dataset.node)continue;
       const name=row.children[0],id=name.dataset.track,track=trackById.get(id);
       assert.equal(row.tag,'div');
       assert.equal(name.tag,'button');
-      assert.equal(play.tag,'button');
-      assert.equal(play.dataset.journey,id);
-      assert.ok(play.attributes['aria-label'].includes(track.name));
-      offered.push(id);
+      assert.equal(row.children.filter(e=>e.tag==='button').length,1);
+      assert.ok(name.attributes['aria-label'].includes(track.name));
+      if(track.nodes.length>1)offered.push(id);
       name.onclick();
-      assert.equal(ui.played.length,offered.length-1);
       const listing=ui.ids.channelIndexBody.children;
       assert.deepEqual(listing.filter(n=>n.dataset.node).map(n=>n.dataset.node),track.nodes.map(n=>n.id));
-      if(kind==='person'){
+      if(kind==='person'&&track.nodes.length>1){
         const calendar=atlas.ATLAS_CHANNELS.personCalendar(track);
         const modes=listing[2];
         assert.equal(modes.className,'bioModes');
@@ -167,32 +170,28 @@ test('every multi-stop row offers a tour, its title still opens the individual m
         assert.deepEqual(annual.filter(n=>n.dataset.node).map(n=>n.dataset.node),track.nodes.map(n=>n.id));
         assert.equal(annual[2].children[1].attributes['aria-pressed'],'true');
       }
-      play.onclick();
-      assert.equal(ui.ids.channelDialog.open,false);
-      assert.deepEqual(ui.played.at(-1),[id,{mode:'tour'}]);
+      assert.equal(ui.ids.channelDialog.open,true);
     }
   }
   assert.deepEqual(offered.sort(),tracks.filter(t=>t.nodes.length>1).map(t=>t.id).sort());
-  assert.equal(ui.detail(),undefined);
+  assert.ok(!ui.channels.selected);
 });
 
-test('bookmarked stops offer both a full tour and an exact starting point without evidence links', () => {
+test('featured stops show a static detail on the main map without playback or evidence links', () => {
   for(const id of Object.keys(atlas.ATLAS_JOURNEYS)){
     const track=trackById.get(id);
     const ui=channelUI('channels='+track.kind);
     for(const node of track.nodes){
       ui.channels.setYear(node.year);
-      assert.equal(ui.detail(),undefined);
+      assert.equal(rowOf(ui,'channelTitle'),undefined);
       ui.channels.pick(ui.markers.find(m=>m.id===node.id));
-      assert.equal(ui.detail().dataset.journey,id,node.id);
-      assert.equal(ui.here().dataset.journeyNode,node.id);
+      assert.equal(rowOf(ui,'channelTitle').textContent,node.title);
+      assert.equal(savedLink(ui).node,node.id);
+      assert.equal(savedLink(ui).track,id);
+      assert.equal(rowOf(ui,'channelActions'),undefined);
       assert.ok(!ui.ids.channelContent.children.some(el=>el.tag==='a'||el.tag==='details'));
-      ui.here().onclick();
-      assert.deepEqual(ui.played.at(-1),[id,{mode:'node',node:node.id}]);
-      ui.detail().onclick();
-      assert.deepEqual(ui.played.at(-1),[id,{mode:'tour'}]);
-      ui.channels.clearSelection();
-      assert.equal(ui.detail(),undefined);
+      rowOf(ui,'channelBack').onclick();
+      assert.equal(rowOf(ui,'channelTitle'),undefined);
     }
   }
 });
@@ -205,23 +204,45 @@ test('a former annual estimate opens the newly located event for that person',()
   assert.equal(ui.channels.selected.estimated,undefined);
 });
 
+test('old bookmarks resolve once to a static node and respect explicit camera settings',async()=>{
+  for(const [query,kind,track,node] of [
+    ['journey=second-world-war&stop=5&year=1943','war','second-world-war','stalingrad'],
+    ['journey=galileo&journeyNode=galileo-trial','person','galileo','galileo-trial'],
+    ['journey=galileo&year=1605','person','galileo','position-galileo-1605'],
+    ['journey=zhang-qian-mission&chapter=departure','person','zhang-qian','zhang-qian-departure'],
+    ['track=london-fire&mode=tour','event','london-fire','london-fire-oven'],
+  ]){
+    const located=[];
+    const ui=channelUI(query,{focusLocation:n=>located.push(n.id)},Promise.resolve());
+    ui.channels.setYear(250);
+    ui.channels.restore(false);
+    await new Promise(setImmediate);
+    assert.deepEqual(savedLink(ui),{channels:kind,track,node});
+    assert.deepEqual(located,[]);
+    assert.equal(ui.markers.find(m=>m.selected).id,node);
+    rowOf(ui,'channelBack').onclick();
+    ui.channels.restore();
+    assert.equal(ui.channels.selected,null);
+  }
+});
+
 test('shared nodes use the current route on return and when advancing to 209', () => {
   const ui=channelUI('channels=person,war,event&node=red-cliffs-alliance&track=red-cliffs-campaign');
   ui.channels.setYear(208);
   ui.channels.restore();
   const rows=cls=>rowOf(ui,cls).children;
   const route=id=>rows('channelRoutes').find(b=>b.dataset.route===id).onclick();
-  assert.equal(ui.detail().dataset.journey,'red-cliffs-campaign');
+  assert.equal(savedLink(ui).track,'red-cliffs-campaign');
   for(const id of ['cao-cao','liu-bei']){
     route(id);
-    ui.here().onclick();
-    assert.deepEqual(ui.played.at(-1),[id,{mode:'node',node:'red-cliffs-alliance'}]);
+    assert.equal(savedLink(ui).track,id);
+    assert.equal(savedLink(ui).node,'red-cliffs-alliance');
   }
   route('red-cliffs-campaign');
   rows('channelStep').at(-1).onclick();
   assert.equal(ui.channels.selected.id,'zhou-yu-jiangling');
   assert.equal(ui.channels.selected.year,209);
-  assert.equal(ui.detail().dataset.journey,'red-cliffs-campaign');
+  assert.equal(savedLink(ui).track,'red-cliffs-campaign');
   ui.channels.setYear(-138);
   const departure=ui.markers.filter(m=>m.id==='zhang-qian-departure');
   assert.equal(departure.length,1);
@@ -235,16 +256,17 @@ test('changing year while inspecting a person retains that biography and clears 
   assert.equal(ui.channels.selected.id,'galileo-trial');
   ui.channels.setYear(1605);
   assert.equal(ui.channels.selected.id,'position-galileo-1605');
-  assert.equal(ui.detail().dataset.journey,'galileo');
-  ui.here().onclick();
-  assert.deepEqual(ui.played.at(-1),['galileo',{mode:'node',node:'position-galileo-1605',year:1605}]);
+  assert.equal(savedLink(ui).track,'galileo');
   const rows=ui.openIndex('person','world');
   rows.find(row=>row.children.some(e=>e.dataset.track==='galileo')).children[0].onclick();
   ui.ids.channelIndexBody.children[2].children[1].onclick();
+  ui.channels.setYear(1633);
   ui.ids.channelIndexBody.children.find(row=>row.dataset.year==='1605').onclick();
-  assert.deepEqual(ui.played.at(-1),['galileo',{mode:'node',position:41,year:1605}]);
+  assert.equal(ui.ids.channelDialog.open,false);
+  assert.equal(ui.channels.selected.id,'position-galileo-1605');
+  assert.equal(ui.channels.selected.year,1605);
   ui.channels.setYear(1643);
-  assert.equal(ui.detail(),undefined);
+  assert.equal(rowOf(ui,'channelTitle'),undefined);
   assert.ok(!ui.channels.selected);
 });
 
@@ -324,7 +346,7 @@ function savedLink(ui) {
 test('the annual panel groups shared and repeated stops by enabled project',()=>{
   const ui=channelUI();
   const rows=()=>ui.ids.channelContent.children.filter(e=>e.dataset.project);
-  for(const year of [208,1404,1605,1942,1998]){
+  for(const year of [196,208,1404,1605,1610,1942,1998]){
     ui.channels.setYear(year);
     assert.equal(ui.channels.count,0);
     for(const kind of kinds){
@@ -339,12 +361,38 @@ test('the annual panel groups shared and repeated stops by enabled project',()=>
       for(const row of rows()){
         const t=trackById.get(row.dataset.project);
         assert.equal(row.dataset.kind,t.kind);
-        assert.equal(row.dataset.node,nodes.find(n=>n.tracks.includes(t)).id);
+        const records=nodes.filter(n=>n.tracks.includes(t));
+        const chronicle=records.find(n=>n.chronicle);
+        assert.equal(row.dataset.node,(chronicle||records[0]).id);
+        assert.equal(row.classList.names.has('hasChronicle'),!!chronicle);
       }
     }
     for(const kind of kinds)ui.toggle(kind);
     assert.equal(rows().length,0);
     assert.equal(ui.ids.channelContent.hidden,true);
+  }
+});
+
+test('the starred year leads to the exact chronicle, even when it is a later node in that year',()=>{
+  const ui=channelUI('channels=person,war,event');
+  for(const y of [-350,-340,196,1610]){
+    ui.channels.setYear(y);
+    const events=atlas.ATLAS_CIVILIZATION_EVENTS.atYear(y);
+    const rows=ui.ids.channelContent.children.filter(row=>row.dataset.project);
+    const starred=rows.filter(row=>row.classList.names.has('hasChronicle'));
+    assert.ok(rows.length>0);
+    assert.equal(!!starred.length,!!events.length,String(y));
+    for(const row of starred){
+      row.onclick();
+      assert.ok(events.includes(ui.channels.selected.chronicle));
+      const mark=rowOf(ui,'channelMeta').children.find(e=>e.className==='channelGold');
+      assert.equal(mark.textContent,'★ 文明纪事');
+      assert.equal(rowOf(ui,'channelTitle').textContent,ui.channels.selected.chronicle.title);
+      rowOf(ui,'channelBack').onclick();
+    }
+    if(y===196)assert.equal(starred.find(row=>row.dataset.project==='cao-cao').dataset.node,'cao-cao-xu');
+    if(y===-340)assert.equal(starred.length,0);
+    if(y===-350)assert.match(byId.get(starred[0].dataset.node).title,/波你尼/);
   }
 });
 
@@ -354,7 +402,7 @@ test('channel navigation wins over a selected project and survives delayed data 
   ui.channels.restore();
   assert.equal(ui.channels.count,null);
   ui.browse('war').onclick();
-  await ui.channels.ensureCatalog();
+  await new Promise(setImmediate);
   assert.equal(ui.ids.channelIndexBody.attributes['aria-label'],'华夏战争目录');
   ui.ids.channelDialog.close();
   ui.ids.channelContent.children.find(r=>r.dataset.project==='galileo').onclick();
@@ -368,11 +416,9 @@ test('channel navigation wins over a selected project and survives delayed data 
   assert.deepEqual(savedLink(ui),{channels:'war'});
 });
 
-test('picking Galileo on the 1605 globe focuses Padua, restores the estimate and offers a full journey', () => {
-  const focused=[], played=[];
-  const ui=channelUI('channels=person',{
-    focusLocation:node=>focused.push(node),openTrip:(...args)=>played.push(args),
-  });
+test('picking Galileo focuses Padua, stepping across years in either direction leaves the camera alone', () => {
+  const focused=[];
+  const ui=channelUI('channels=person',{focusLocation:node=>focused.push(node)});
   ui.channels.setYear(1605);
   const markers=ui.markers.filter(m=>m.label==='伽利略');
   assert.equal(markers.length,1);
@@ -389,20 +435,18 @@ test('picking Galileo on the 1605 globe focuses Padua, restores the estimate and
   assert.equal(rowOf(ui,'channelDetail').textContent,annual.text);
   assert.ok(!rowOf(ui,'channelMeta').children.some(e=>e.className==='positionNote'));
   assert.deepEqual(ui.markers.filter(m=>m.selected).map(m=>m.id),[marker.id]);
-  ui.detail().onclick();
-  assert.deepEqual(played, [['galileo',{mode:'tour'}]]);
-
   const link=savedLink(ui);
   assert.deepEqual(link,{channels:'person',node:marker.id,track:'galileo'});
-  const restored=channelUI(new URLSearchParams(link));
+  const restored=channelUI(new URLSearchParams(link),{focusLocation:node=>focused.push(node)});
   restored.channels.setYear(1605);
-  restored.channels.restore();
+  restored.channels.restore(false);
   assert.equal(restored.channels.selected.id,marker.id);
   rowOf(restored,'channelStep').children[0].onclick();
   rowOf(ui,'channelStep').children.at(-1).onclick();
   assert.equal(restored.channels.selected,byId.get('galileo-padua-chair'));
   assert.equal(ui.channels.selected,byId.get('galileo-telescope'));
   assert.deepEqual(ui.channels.selected.location,[12.338,45.434]);
+  assert.deepEqual(focused.map(n=>n.id),[marker.id]);
   ui.channels.pick(marker);
   assert.equal(ui.channels.selected,byId.get('galileo-telescope'),'an obsolete estimate cannot change the current year');
 });
@@ -516,8 +560,7 @@ test('old Zhang Qian event links restore the biography and write a canonical per
       assert.equal(ui.channels.selected,node);
       assert.deepEqual(savedLink(ui),{channels,track:'zhang-qian',node:node.id});
       assert.equal(ui.markers.filter(m=>m.id===node.id && m.person && !m.event && m.selected).length,1);
-      ui.here().onclick();
-      assert.deepEqual(ui.played,[['zhang-qian',{mode:'node',node:node.id}]]);
+      assert.equal(rowOf(ui,'channelTitle').textContent,node.title);
     }
   }
 });
@@ -554,7 +597,7 @@ test('the disaster filter spans both event sections and never filters people or 
   assert.equal(button.attributes['aria-pressed'],'false');
   button.onclick();
   for(const scope of ['huaxia','world']){
-    const rows=ui.openIndex('event',scope);
+    const rows=ui.setScope(scope);
     const filtered=tracks.filter(t=>t.disaster && t.scope===scope);
     assert.ok(filtered.length>=10);
     assert.equal(button.attributes['aria-pressed'],'true');
@@ -571,7 +614,7 @@ test('the disaster filter spans both event sections and never filters people or 
     assert.equal(button.hidden,true);
   }
   ui.openIndex('event','world');
-  button.onclick();
+  assert.equal(button.attributes['aria-pressed'],'false');
   assert.equal(ui.ids.channelIndexBody.children.length,tracks.filter(t=>t.kind==='event'&&t.scope==='world').length);
 });
 
@@ -596,23 +639,33 @@ test('disaster names, aliases and date queries lead to the original map stops',(
   assert.equal(savedLink(ui).track,'bhola-cyclone-1970');
 });
 
-test('ordinary journeys launch the same map route from the catalog and a marker', () => {
+test('opening a node in the directory or on the globe locates it, stepping never recentres the map', () => {
   for(const id of ['zheng-he','hundred-years-war','zhengzhou-yellow-river-breach','tambora-eruption','india-uprising']){
     const {kind,scope,nodes}=trackById.get(id);
-    const ui=channelUI('channels='+kind);
+    const located=[];
+    const ui=channelUI('channels='+kind,{focusLocation:node=>located.push(node.id)});
     ui.channels.setYear(nodes[0].year);
     const row=ui.openIndex(kind,scope).find(e=>e.children.some(c=>c.dataset.track===id));
-    row.children.find(e=>e.dataset.journey===id).onclick();
+    row.children.find(e=>e.dataset.track===id).onclick();
+    ui.ids.channelIndexBody.children.find(e=>e.dataset.node===nodes[0].id).onclick();
     assert.equal(ui.ids.channelDialog.open,false);
+    assert.equal(ui.channels.selected,nodes[0]);
+    rowOf(ui,'channelBack').onclick();
     ui.channels.pick(ui.markers.find(m=>m.id===nodes[0].id));
-    ui.detail().onclick();
-    ui.here().onclick();
-    const tour=[id,{mode:'tour'}];
-    assert.deepEqual(ui.played,[tour,tour,[id,{mode:'node',node:nodes[0].id}]],id);
+    assert.equal(ui.channels.selected,nodes[0]);
+    for(const n of nodes.slice(1)){
+      rowOf(ui,'channelStep').children.at(-1).onclick();
+      assert.equal(ui.channels.selected,n);
+      assert.equal(savedLink(ui).track,id);
+      assert.equal(savedLink(ui).node,n.id);
+    }
+    rowOf(ui,'channelStep').children[0].onclick();
+    assert.equal(ui.channels.selected,nodes.at(-2));
+    assert.deepEqual(located,[nodes[0].id,nodes[0].id],id);
   }
 });
 
-test('a single chronicle still opens directly without a spurious full journey', () => {
+test('a single chronicle still opens directly without node controls', () => {
   const event=atlas.ATLAS_CIVILIZATION_EVENTS.all.find(e=>e.title==='北非留下早期智人化石');
   const node=byChronicle.get(event);
   const ui=channelUI('channels=event');
@@ -621,20 +674,36 @@ test('a single chronicle still opens directly without a spurious full journey', 
   row.onclick();
   assert.equal(ui.channels.selected,node);
   assert.equal(rowOf(ui,'channelStep'),undefined);
-  assert.equal(ui.detail(),undefined);
+  assert.equal(rowOf(ui,'channelTitle').textContent,node.title);
 });
 
-test('directory search crosses scopes, opens real stops and preserves a single marker',()=>{
+test('a channel filter is isolated, while global search crosses scopes and preserves a single marker',()=>{
   const ui=channelUI();
   ui.channels.setYear(250);
-  ui.openIndex('event','world');
+  ui.openIndex('war','world');
   const filter=ui.ids.channelFilter;
   const find=text=>{
     filter.value=text;filter.oninput();
     return ui.ids.channelIndexBody.children;
   };
-  const han=find('韩信');
-  assert.ok(han.some(row=>row.children.some(c=>c.dataset.journey==='han-xin')));
+  assert.equal(ui.ids.channelTitle.textContent,'战争目录');
+  assert.equal(ui.ids.channelFilter.attributes['aria-label'],'搜索战争');
+  for(const query of ['伽利略','伽利略 1605','故宫文物南迁','自然灾害']){
+    assert.equal(find(query).length,1,query);
+    assert.equal(ui.ids.channelIndexBody.children[0].textContent,'没有匹配的条目');
+  }
+  for(const kind of kinds){
+    ui.openIndex(kind,'world');
+    const results=find('1942').slice(1);
+    assert.ok(results.length);
+    const expected={war:'战争',person:'人物',event:'事件'}[kind];
+    assert.ok(results.every(row=>row.children[0].textContent.startsWith(expected+' · ')));
+  }
+  ui.ids.channelDialog.close();
+  ui.channels.openDirectory('韩信');
+  assert.equal(ui.ids.channelTitle.textContent,'全部频道');
+  const han=ui.ids.channelIndexBody.children;
+  assert.ok(han.some(row=>row.children.some(c=>c.dataset.track==='han-xin')));
   const site=find('二战 中途岛');
   assert.equal(site[1].dataset.node,'second-world-war-visit-1942-2');
   const result=find('第二次世界大战 中途岛').find(row=>row.dataset.node);
@@ -698,18 +767,18 @@ test('the annual list and the selected biography follow the same within-year ord
   }
 });
 
-test('the directory can receive a query during lazy loading and leave a running journey at the chosen exact stop',async()=>{
-  let stops=0;
-  const ui=channelUI('',{stopTrip(){stops++;}},Promise.resolve());
+test('the directory can receive a query during lazy loading and open the chosen exact node',async()=>{
+  const focused=[];
+  const ui=channelUI('',{focusLocation:node=>focused.push(node.id)},Promise.resolve());
   ui.channels.setYear(196);
   ui.channels.openDirectory('曹操 196年');
   assert.equal(ui.ids.channelDialog.dataset.searching,'true');
   assert.equal(ui.ids.channelIndexBody.children[0].attributes.role,'status');
-  await ui.channels.ensureCatalog();
+  await new Promise(setImmediate);
   const choices=ui.ids.channelIndexBody.children.filter(e=>e.dataset.node);
   assert.deepEqual(choices.map(e=>e.dataset.node),trackById.get('cao-cao').nodes.filter(n=>n.year===196).map(n=>n.id));
   choices.at(-1).onclick();
-  assert.equal(stops,1);
+  assert.deepEqual(focused,['cao-cao-xu']);
   assert.equal(ui.channels.selected.id,'cao-cao-xu');
   assert.equal(ui.ids.channelDialog.open,false);
   ui.browse('person').onclick();

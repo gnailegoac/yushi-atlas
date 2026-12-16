@@ -66,7 +66,6 @@ option{background:#13243b;color:white}
  :root{--map-top:max(6px,env(safe-area-inset-top));--map-bottom:max(6px,env(safe-area-inset-bottom));--header:calc(var(--map-top) + 50px);--track:calc(var(--map-bottom) + 64px)}
  .masthead{padding-bottom:5px}.masthead h1 svg{width:35px;height:35px}.time{padding-block:12px}
  #timeOpen{--dial-height:78px;--dial-type:61px}
- .regionTop{min-height:40px}
  .rail{top:calc(var(--header) + 6px);bottom:var(--map-bottom)}
 }
 @media(max-width:950px){
@@ -83,28 +82,36 @@ option{background:#13243b;color:white}
  .masthead nav{gap:3px}.masthead button{height:40px;padding:0}
  .masthead h1{gap:7px}.masthead h1 b{font-size:27px}.masthead h1 svg{height:35px;width:35px}
  .masthead [data-browse]{font-size:13px;gap:5px;padding-inline:7px}
- .rail{inset:var(--header) 0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;width:min(100%,640px);padding:0 var(--map-left);margin:auto;border:0;box-shadow:none;background:none;pointer-events:none}
- .time,.railTools,.regionPanel{pointer-events:auto}
+ .rail{inset:var(--header) 0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;width:min(100%,640px);padding:0 var(--map-left);margin:auto;border:0;box-shadow:none;background:none;pointer-events:none}
+ .time,#yearChronicles,.regionPanel{pointer-events:auto}
  .time{display:contents}
- .timeHeading{display:none}
- #timeOpen{grid-column:1;grid-row:1;--dial-height:74px;--dial-type:50px;--unit-type:12px;--unit-gap:6px;--era-room:65px;width:min(100%,260px);justify-self:start}
- .dial-row{justify-content:flex-start;padding-left:3px}
- .dial-crown{display:none}
+ #timeOpen{grid-column:1;grid-row:1;--dial-height:74px;--dial-type:50px;--unit-type:12px;--unit-gap:6px;width:min(100%,260px);justify-self:start}
  .timeNav{grid-column:2;grid-row:1;align-self:center;gap:4px;grid-template-columns:36px 1fr 36px}
  .timeNav button{font-size:12px;min-height:36px}
  #indexOpen{gap:2px;padding-inline:8px}
- .railTools{display:flex;justify-content:flex-end;grid-column:2;grid-row:2;justify-self:end}
- #regionsOpen{display:flex;min-height:35px;align-items:center;gap:6px;font-size:12px;color:var(--accent);border:1px solid #cdaa6d59;background:#dbb27512;border-radius:7px;padding:0 10px}
- #regionsOpen svg{width:16px;height:16px}
+ #yearChronicles{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-width:0;margin-top:4px;padding:0 10px;background:#20232ef5}
+ #yearChronicles h2{flex:none;font-size:11px;letter-spacing:.04em}
+ #yearChronicles>div{display:flex;flex:1;min-width:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+ #yearChronicles button{flex:none;scroll-snap-align:start;scroll-snap-stop:always;min-height:38px;font-size:13px;line-height:1.38;padding-block:1px;overflow:hidden}
+ #yearChronicles h2 span{display:flex;justify-content:center;gap:5px;margin-top:3px}
+ #yearChronicles h2 i{width:5px;height:5px;background:#ffce735e;border-radius:50%}
+ #yearChronicles h2 i.current{background:var(--event-gold)}
+ #yearChronicles button+button{border-top:0}
  #mapFocus{top:calc(var(--header) + var(--headroom));bottom:calc(var(--track) + var(--footroom))}
  .scale,#coordinates{display:none}
- .regionPanel{display:none;position:fixed;inset:auto var(--map-right) var(--map-bottom) var(--map-left);max-height:min(40dvh,445px);max-width:580px;margin:auto;box-shadow:var(--case-shadow);border:1px solid var(--edge-light);border-radius:14px;background:#0f2034;padding:0 18px 14px}
- .regionPanel.openCompact{display:block}
- .regionTop #regionCount{margin-right:auto}.regionTop #regionBack{margin-left:auto}
- .regionPanel .compactClose{display:grid}
- main:has(.openCompact) #mapFocus{bottom:calc(var(--sheet-height,215px) + var(--map-bottom) + 4px)}
- main:has(.openCompact) .timeline{visibility:hidden}
- main:has(#regionsOpen[hidden]),main.following{--headroom:80px}
+ main:has(#regionPanel:not([hidden])){--footroom:min(20dvh,172px)}
+ main:has(#regionPanel:is(.hasSelection,.channelFocused)){--footroom:min(30dvh,264px)}
+ main:has(#yearChronicles[hidden]):not(:has(.channelFocused)){--headroom:80px}
+ .regionPanel{
+   position:fixed;inset:auto var(--map-right) var(--track) var(--map-left);
+   height:calc(var(--footroom) - 6px);max-width:610px;margin:auto;
+   box-shadow:var(--case-shadow);border:1px solid var(--edge-light);border-radius:14px;
+   background:#0f2034f5;padding:6px 16px;
+ }
+ .channelSectionTitle{padding-top:5px}
+ .annualProject{flex-direction:row;align-items:baseline;justify-content:space-between;gap:10px}
+ .annualProject .channelRowMeta{text-align:right}
+ .channelStep button{min-height:35px}
 }
 @media(max-width:560px){
  :root{--edge:13px;--map-top:max(7px,env(safe-area-inset-top));--header:calc(var(--map-top) + 50px);--map-bottom:max(8px,env(safe-area-inset-bottom));--track:calc(var(--map-bottom) + 69px)}
@@ -122,12 +129,11 @@ option{background:#13243b;color:white}
  .timeNav{gap:3px;grid-template-columns:31px 1fr 31px}
  .timeNav #indexOpen{padding-inline:6px}.timeNav #indexOpen svg{display:none}
  .masthead nav [data-browse]{min-width:35px;padding-inline:2px}
- #regionsOpen{padding:0 6px;font-size:11px;gap:3px}
  .layer{gap:4px;padding-inline:5px}
 }
 @media(max-height:685px) and (orientation:portrait){
- :root{--headroom:101px;--footroom:0px}
- main:has(#regionsOpen[hidden]),main.following{--headroom:64px}
+ :root{--headroom:105px;--footroom:0px}
+ main:has(#yearChronicles[hidden]):not(:has(.channelFocused)){--headroom:64px}
  #timeOpen{--dial-height:58px;--dial-type:41px}
 }
 @media(max-height:530px) and (orientation:landscape){
@@ -135,15 +141,20 @@ option{background:#13243b;color:white}
  .masthead h1 svg{width:29px;height:29px}.masthead h1 b{font-size:23px}
  .rail{display:flex;inset:calc(var(--header) + 3px) auto var(--map-bottom) var(--map-left);width:var(--rail);padding:0;margin:0;pointer-events:auto;background:#0f2034;border-radius:10px}
  .time{display:block;padding:0 var(--rail-inset) 5px}
- .timeHeading,.railTools,#coordinates,.scale,.regionPanel .compactClose{display:none}
- #timeOpen{--dial-height:51px;--dial-type:38px;--unit-type:11px;--era-room:70px;width:100%}.dial-row{justify-content:center}
+ #coordinates,.scale{display:none}
+ #timeOpen{--dial-height:51px;--dial-type:38px;--unit-type:11px;width:100%}
  .timeNav{grid-template-columns:34px minmax(0,1fr) 34px;gap:4px}
  .timeNav button{min-height:31px;font-size:11px}
  .timeNav #indexOpen{white-space:nowrap;gap:3px;padding-inline:3px}
- .regionPanel,.regionPanel.openCompact{display:block;position:static;background:transparent;padding:0 var(--rail-inset) 8px;box-shadow:none;border:0;max-height:none;margin:0}
- .regionTop{min-height:34px}
- main #mapFocus,main:has(.openCompact) #mapFocus{inset:var(--header) var(--east) var(--track) var(--west)}
- main:has(.openCompact) .timeline{visibility:visible}
+ .regionPanel{height:auto;position:static;background:transparent;padding:0 var(--rail-inset) 8px;box-shadow:none;border:0;max-height:none;margin:0}
+ main #mapFocus{inset:var(--header) var(--east) var(--track) var(--west)}
+ #yearChronicles{display:block;margin-top:5px;padding:3px 7px}
+ #yearChronicles h2{font-size:10px;line-height:1.3}
+ #yearChronicles>div{display:block;max-height:11dvh;scroll-snap-type:none}
+ #yearChronicles h2 span{display:none}
+ #yearChronicles button{min-height:24px;padding-block:2px;font-size:12px}
+ .annualProject{flex-direction:column;gap:2px}
+ .annualProject .channelRowMeta{text-align:left}
 }
 /* Transparent chrome leaves the gaps between controls available for panning. */
 .masthead{pointer-events:none}
@@ -156,24 +167,16 @@ main .space.closeup::after{
 main:has(.closeup) .masthead,main:has(.closeup) .timeline,main:has(.closeup) .rail{text-shadow:0 1px 4px #010916bf}
 main:has(.closeup) #quickSearch{background:#09162dc4}
 @media(max-width:760px),(orientation:portrait) and (max-width:1100px){
-  main:has(.closeup) :is(.timeNav button,#regionsOpen){
+  main:has(.closeup) .timeNav button{
     background:#0a182dcc;color:#edf2f9;border-radius:8px
   }
 }
 @media(max-height:530px) and (orientation:landscape){
   main{--headroom:0px;--footroom:0px}
 }
-.regionTop{background:#102036}
 
 @media(min-width:761px) and (orientation:landscape) and (min-height:531px),(min-width:1101px){
  :root{--east:var(--map-right);--gutter:clamp(13px,1.35vw,30px)}
  main #mapFocus{left:calc(var(--west) + var(--gutter))}
  .timeline{left:calc(var(--west) + var(--gutter))}
-}
-
-@media(min-width:600px) and (max-width:1100px) and (orientation:portrait){
- .rail{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
- .railTools{grid-row:1;grid-column:3}
- #regionsOpen{margin-left:16px}
- main{--headroom:80px}
 }

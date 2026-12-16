@@ -517,7 +517,7 @@
       }
       return {add,overlaps};
     }
-    const obstacles=[...document.querySelectorAll('[data-map-obstacle],.regionPanel')];
+    const obstacles=[...document.querySelectorAll('[data-map-obstacle]')];
     let blocks=null;
     function invalidateObstacles(){blocks=null;queue();}
     function obstacleBoxes(){
@@ -525,7 +525,6 @@
       blocks=[];
       const map=canvas.getBoundingClientRect();
       for(const el of obstacles){
-        if(!el.matches('[data-map-obstacle],.regionPanel.openCompact'))continue;
         const r=el.getBoundingClientRect();
         if(!r.width||!r.height||r.right<=map.left||r.bottom<=map.top||r.left>=map.right||r.top>=map.bottom)continue;
         if(getComputedStyle(el).visibility==='hidden')continue;
@@ -575,18 +574,9 @@
       const furthestX=Math.max(Math.abs(b.x-view.cx),Math.abs(b.x+b.w-view.cx)),furthestY=Math.max(Math.abs(b.y-view.cy),Math.abs(b.y+b.h-view.cy));
       return p.z>.12&&Math.hypot(furthestX,furthestY)<view.radius-3;
     }
-    let travelLabel;
-    function setTravelLabel(location,width){
-      travelLabel=location?{location,width}:null;
-      queue(false,false);
-    }
     function drawLabels(){
       const used=screenGrid(),pins=screenGrid(),symbols=[],candidates=[];
       for(const box of obstacleBoxes())used.add(box);
-      if(travelLabel){
-        const p=project(...travelLabel.location),w=travelLabel.width+16;
-        if(p.visible)used.add({x:p.x-w/2,y:p.y-59,w,h:77});
-      }
       hits=[];const z=view.zoom,compact=Math.min(view.width,view.height)<550;
       const navigation=window.WORLD_NAVIGATION;
       const regions=frame.regions||[],mixed=regions.length>8;
@@ -689,8 +679,8 @@
         used.add(box);
         hits.push({type:'channel',item:marker,name:marker.label,x:p.x,y:p.y,box});
         const label={type:'channel',item:marker,name:marker.label,p,active:marker.selected,
-          size:clamp((compact?11:13)+z*.6,12,18),weight:650,priority:marker.selected?120:marker.featured?117:marker.estimated?89:94,
-          ink,halo:'rgba(28,40,40,.95)'};
+          size:clamp((compact?11:13)+z*.6,12,18),weight:650,priority:marker.selected?120:marker.chronicle?118:marker.featured?117:marker.estimated?89:94,
+          ink:marker.chronicle?'#ffcf78':ink,halo:'rgba(28,40,40,.95)'};
         candidates.push(label);
         if(layers.regions&&marker.chronicle?.politySite){
           candidates.push({...label,name:marker.chronicle.politySite.name,active:false,
@@ -703,7 +693,8 @@
         const {p,name}=c;if(!p.visible||p.z<.105)continue;
         const size=Math.round(c.size*2)/2;
         if(c.type==='region' && !c.active && !c.featured && namedRegions>=labelLimit)continue;
-        let label=name;
+        const starred=c.type==='event'||(c.type==='channel' && c.item.chronicle && name===c.item.label);
+        let label=starred?'★ '+name:name;
         if(c.type==='region'&&z>1.1&&name.length<=3)label=Array.from(name).join('\u200a');
         const style=c.weight+' '+size+'px '+font;
         const tw=textWidth(label,style),th=size+2;
@@ -1200,7 +1191,7 @@
       renderer=glRenderer(surface);loaded.forEach(({img,spec},i)=>renderer.image(img,i,spec));queue(true,true);
     });
     return {
-      setTravelLabel,setFrame,setLayers,setSelectedRegion,setChannelMarkers,setCallbacks,updatePhysical,startTextureUpgrades,
+      setFrame,setLayers,setSelectedRegion,setChannelMarkers,setCallbacks,updatePhysical,startTextureUpgrades,
       focus,zoomBy,reset,resize,project,unproject,getView,pick,retryTextures,
       select(item,type='place'){
         selected=item?{item,type}:null;

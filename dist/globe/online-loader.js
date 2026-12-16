@@ -21,7 +21,7 @@
   const ready=Promise.resolve();
   let foreground=0, activePack=null;
   const url=file=>'./boot/'+file;
-  const wantsChannels=params.has('journey')||(params.get('channels')||'').split(',').some(kind=>['war','person','event'].includes(kind));
+  const wantsChannels=params.has('journey')||params.get('mode')==='tour'&&params.has('track')||(params.get('channels')||'').split(',').some(kind=>['war','person','event'].includes(kind));
   const initialFiles=[app,...filesFor(year)];
   if(wantsChannels)initialFiles.push(channels);
   for (const file of initialFiles) {
@@ -201,7 +201,6 @@
       controls.forEach(el=>{el.inert=true;});
       $('year').textContent=String(Math.abs(year));
       $('prefix').textContent=year<0?'公元前':'公元';
-      $('eraName').textContent=year< -10000?'史前':(year<0?'前':'')+Math.ceil(Math.abs(year)/100)+' 世纪';
       $('timeOpen').setAttribute('aria-valuenow',String(year));
       $('timeOpen').setAttribute('aria-valuetext',$('prefix').textContent+Math.abs(year)+'年');
       const areas=window.WORLD_NAVIGATION.areas;

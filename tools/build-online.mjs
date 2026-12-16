@@ -13,7 +13,7 @@ const boundaries = new Set(['annual-boundaries', 'qin-boundaries', 'later-bounda
 const shell = new Set(['globe/world-navigation.js', 'globe/globe.js']);
 const channelFiles = new Set(['war-tracks', 'person-tracks', 'campaign-context', 'collective-events',
   'disasters', 'disasters-china', 'disasters-seismic', 'disasters-storms', 'disasters-climate',
-  'annual-people', 'biography-stops', 'channel-additions', 'channel-catalog', 'routes', 'trip'].map(name=>'globe/'+name+'.js'));
+  'annual-people', 'biography-stops', 'channel-additions', 'channel-catalog', 'routes', 'legacy-nodes'].map(name=>'globe/'+name+'.js'));
 const modernPlaceFiles = new Set(['globe/modern-facts-data.js','globe/modern-places.js']);
 const hydroFiles = new Set(['assets/geo/globe/hydro.js', 'globe/world-physical.js']);
 const inline = source => source.replace(/<\/script/gi,'<\\/script');
@@ -37,7 +37,6 @@ function redirectJourney() {
   const hash = legacy.hash.slice(1);
   const fallback = ['zhang-qian', 'chibi', 'galileo'].includes(hash) ? hash : 'zhang-qian';
   to.set('journey', from.get('event') || from.get('track') || fallback);
-  if (from.get('mode') === 'tour') to.set('mode', 'tour');
   for (const key of ['track', 'stop', 'chapter', 'node']) {
     if (from.has(key)) to.set(key === 'node' ? 'journeyNode' : key, from.get(key));
   }
@@ -47,7 +46,7 @@ function redirectJourney() {
 function writeRedirects(out) {
   const dir = path.join(out, 'experiences');
   mkdirSync(dir, {recursive:true});
-  const html = '<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><title>舆时 · 历史轨迹</title>' +
+  const html = '<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><title>舆时 · 历史地图</title>' +
     '<script id="journey-redirect">(' + redirectJourney + ')()</script></html>';
   for (const name of ['index.html', 'interactive.html', 'offline.html']) {
     writeFileSync(path.join(dir, name), html);

@@ -16,7 +16,7 @@
     element.onclick = handler;
     return element;
   }
-  window.createAtlasChannels = ({params,applyYear,focusLocation,showPanel,refreshPanel,setMarkers,updateLink,openTrip,stopTrip}) => {
+  window.createAtlasChannels = ({params,applyYear,focusLocation,showPanel,refreshPanel,setMarkers,updateLink,onNavigate}) => {
     let catalog = window.ATLAS_CHANNELS;
     const enabled = new Set((params.get('channels') || '').split(',').filter(k => Object.hasOwn(names,k)));
     const content = document.getElementById('channelContent');
@@ -36,10 +36,11 @@
     const toggles = document.querySelectorAll('.channelBar [data-channel]');
     const browse = document.querySelectorAll('.masthead [data-browse]');
     let projectCount=0;
-    const tabs = document.querySelectorAll('#channelIndexTabs [data-index-kind]');
     const scopeButtons = document.querySelectorAll('#channelIndexScopes [data-index-scope]');
-    let year, selected, route, request = 0, indexKind = 'war', indexScope = 'huaxia';
-    let loading, loadFailed = false, indexFollowsLink = false;
+    let year, selected, route, request = 0, indexKind = null, indexScope = 'huaxia';
+    let loading, loadFailed = false, focusOnRestore = true;
+    let legacy = params.get('journey') || (params.get('mode')==='tour' && params.get('track'))
+      ? new URLSearchParams(params) : null;
     let linkedNode = enabled.size ? params.get('node') : null;
     let linkedTrack=params.get('track');
     if(linkedTrack==='zhang-qian-mission'||linkedNode?.startsWith('zhang-qian-')&&enabled.has('event')){
@@ -48,31 +49,13 @@
       enabled.add(catalog.byId.get(linkedNode).tracks[0].kind);
     }
 
-    function appendJourney(parent,track,detail=false) {
-      if (track.nodes.length<2) return;
-      const tour=action('','playJourney',()=>{
-        if (modal.open) modal.close();
-        openTrip(track.id,{mode:'tour'});
-      });
-      tour.dataset.journey=track.id;
-      tour.setAttribute('aria-label','播放'+track.name+'的完整轨迹');
-      tour.append(el('span','',detail?'播放完整轨迹':'看轨迹'));
-      if (!detail) {parent.append(tour);return;}
-      const controls=el('div','channelActions');
-      controls.append(tour);
-      if (!selected.estimated||track.kind==='person') {
-        const node=selected.id;
-        const options={mode:'node',node};
-        if(selected.estimated)options.year=selected.year;
-        const here=action(selected.estimated?'从本年查看':'从此站查看','journeyHere',()=>openTrip(track.id,options));
-        here.dataset.journeyNode=node;
-        controls.append(here);
-      }
-      parent.append(controls);
+    function clearLegacy(){
+      legacy=null;
+      for(const p of ['journey','mode','stop','chapter','journeyNode'])params.delete(p);
     }
-
     function cancelRestore() {
-      if (!linkedNode) return;
+      if (!linkedNode && !legacy) return;
+      if (legacy) clearLegacy();
       linkedNode = null;
       updateLink();
     }
@@ -90,6 +73,14 @@
       return catalog?.byId.get(id)||estimatesFor(year).find(node=>node.id===id);
     }
     function restoreNode() {
+      if (legacy) {
+        const entry = window.atlasLegacyNode(legacy,catalog);
+        clearLegacy();
+        linkedNode = null;
+        if(entry) openNode(entry.node,entry.track,focusOnRestore);
+        else updateLink();
+        return;
+      }
       if (!linkedNode) return;
       const record=catalog.byId.get(linkedNode);
       if(linkedNode.startsWith('event-')&&record&&!visibleTracks(record).length)enabled.add(record.tracks[0].kind);
@@ -99,7 +90,7 @@
         ?prior.nodes.find(n=>n.year===year):null);
       linkedNode = null;
       if (node && node.year === year && visibleTracks(node).length) {
-        openNode(node,chooseRoute(node,catalog.trackById.get(linkedTrack)));
+        openNode(node,chooseRoute(node,catalog.trackById.get(linkedTrack)),focusOnRestore);
       } else updateLink();
     }
     function loadCatalog() {
@@ -112,7 +103,7 @@
         draw();
         if (enabled.size) refreshPanel();
         if (modal.open) indexList(indexKind);
-        if (catalog && linkedNode) restoreNode();
+        if (catalog && (linkedNode || legacy)) restoreNode();
       });
     }
     function showLoadState(parent) {
@@ -144,8 +135,8 @@
       // Match the person-first wording of a label shared with another channel.
       return choices.includes(preferred) ? preferred : choices.find(t=>t.kind==='person') || choices[0];
     }
-    function openNode(node,track) {
-      stopTrip?.();
+    function openNode(node,track,locate=true) {
+      onNavigate?.();
       const id = ++request;
       // Loading a remote year can be superseded by another node or a dial change.
       const go = ok => {
@@ -153,12 +144,7 @@
         if (track) enabled.add(track.kind);
         selected = node;
         route = chooseRoute(node,track);
-        if (indexFollowsLink && modal.open && route) {
-          indexList(route.kind,route.scope);
-          indexBody.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest'});
-        }
-        indexFollowsLink = false;
-        focusLocation(node);
+        if (locate) focusLocation(node);
         draw();
         showPanel();
         content.querySelector('.channelTitle')?.focus({preventScroll:true});
@@ -189,7 +175,9 @@
       for(const node of nodes) for(const track of visibleTracks(node)){
         const group=groups.get(track.kind);
         if(!group.has(track))group.set(track,{node,count:0});
-        group.get(track).count++;
+        const item=group.get(track);
+        item.count++;
+        if(node.chronicle && !item.node.chronicle)item.node=node;
       }
       projectCount=0;
       for(const [kind,group] of groups){
@@ -200,6 +188,7 @@
         content.append(h);
         for(const [track,{node,count}] of group){
           const row=action('','channelRow annualProject',()=>openNode(node,track));
+          if(node.chronicle)row.classList.add('hasChronicle');
           row.dataset.project=track.id;
           row.dataset.kind=kind;
           row.dataset.node=node.id;
@@ -213,7 +202,7 @@
     }
     function drawDetail() {
       const node = selected;
-      const back = action('‹ 本年项目','channelBack',()=>{
+      const back = action('‹ 返回','channelBack',()=>{
         const id=route.id;
         clearSelection(); refreshPanel();
         content.querySelector('[data-project="'+id+'"]')?.focus();
@@ -221,11 +210,10 @@
       content.append(back);
       const meta = el('div','channelMeta',[nodeDate(node),node.place,route.kind==='war' && node.phase].filter(Boolean).join(' · '));
       if (node.estimated&&node.positionNote!=='') meta.append(el('span','positionNote',node.positionNote||'约略位置'));
-      if (node.chronicle) meta.append(el('span','channelGold',node.chronicle.scope || '文明纪事'));
+      if (node.chronicle) meta.append(el('span','channelGold','★ 文明纪事'));
       const heading = el('h3','channelTitle',node.title);
       heading.tabIndex=-1;
       content.append(meta,heading);
-      appendJourney(content,route,true);
       const single = route.nodes.length===1 && node.tracks.length===1;
       if (!single) drawRoute(node);
       content.append(el('p','channelDetail',node.detail));
@@ -253,7 +241,7 @@
       for (const step of [-1,1]) {
         if (step === 1) nav.append(el('span','',node.estimated?date(node.year):(position+1)+' / '+route.nodes.length));
         const dest = route.nodes[position+(node.estimated && step===1 ? 0 : step)];
-        const button = action(step < 0 ? '‹ 上一节点' : '下一节点 ›','',()=>openNode(dest,route));
+        const button = action(step < 0 ? '‹ 上一节点' : '下一节点 ›','',()=>openNode(dest,route,false));
         button.dataset.step = step;
         button.disabled = !dest;
         if (dest) button.title = nodeDate(dest)+' · '+dest.place+' · '+dest.title;
@@ -300,7 +288,6 @@
       if(track===route)name.setAttribute('aria-current','true');
       name.append(el('strong','',track.name));
       row.append(name);
-      appendJourney(row,track);
       row.append(el('span','channelRowMeta',meta));
       indexBody.append(row);
     }
@@ -318,13 +305,15 @@
       // Year searches use the same real and interim markers as the globe,
       // even when the matching channel is not currently switched on.
       const dated=requestedYear===null?null:[...(catalog.byYear.get(requestedYear)||[]),...catalog.positionsAt(requestedYear)];
+      const accepts=t=>!indexKind||t.kind===indexKind;
       function matchNode(t,n){
         const title=n.annualNote||n.estimated?n.detail:n.title;
         if(match(keywords(t)+' '+title+' '+n.place+' '+date(n.year)))matches.push({t,caption:names[t.kind]+' · '+t.name,n});
       }
       if(dated){
-        for(const n of dated)for(const t of n.tracks)matchNode(t,n);
+        for(const n of dated)for(const t of n.tracks)if(accepts(t))matchNode(t,n);
       }else for(const t of catalog.tracks){
+        if(!accepts(t))continue;
         const caption=names[t.kind]+' · '+t.name;
         if(match(keywords(t))){
           direct.push({t,caption});
@@ -333,8 +322,9 @@
         for(const n of t.nodes)matchNode(t,n);
       }
       const all=direct.concat(matches);
-      indexBody.setAttribute('aria-label','跨频道搜索结果');
-      indexBody.append(el('p','searchCount',all.length?'全部频道 · '+all.length+' 条结果':'没有匹配的条目'));
+      const label=names[indexKind]||'全部频道';
+      indexBody.setAttribute('aria-label',label+'搜索结果');
+      indexBody.append(el('p','searchCount',all.length?label+' · '+all.length+' 条结果':'没有匹配的条目'));
       for(const {t,caption,n} of all){
         const target=n||(t.nodes.length===1?t.nodes[0]:null);
         if(target){
@@ -347,11 +337,10 @@
     function indexList(kind,scope=indexScope) {
       indexKind = kind;
       indexScope = scope;
-      for (const tab of tabs) tab.setAttribute('aria-pressed',String(tab.dataset.indexKind === kind));
       const only=kind==='event' && disastersOnly;
       disasters.hidden=kind!=='event';
       disasters.setAttribute('aria-pressed',String(only));
-      const tracks = catalog?.tracks.filter(track=>track.kind === kind && (!only || track.disaster));
+      const tracks = catalog?.tracks.filter(track=>(!kind || track.kind === kind) && (!only || track.disaster));
       for (const button of scopeButtons) {
         const region = button.dataset.indexScope;
         const count = tracks?.filter(track=>track.scope === region).length;
@@ -360,7 +349,7 @@
         button.querySelector('.channelScopeCount').textContent = count ?? '';
       }
       indexBody.replaceChildren();
-      indexBody.setAttribute('aria-label',scopes[scope]+(only?'自然灾害':names[kind])+'目录');
+      indexBody.setAttribute('aria-label',scopes[scope]+(only?'自然灾害':names[kind]||'全部频道')+'目录');
       indexBody.scrollTop = 0;
       const query=(filter.value||'').trim();
       modal.dataset.searching=String(!!query);
@@ -368,19 +357,19 @@
       if(query){results(query);return;}
       const inScope = tracks.filter(track=>track.scope === scope).sort((a,b)=>a.nodes[0].year-b.nodes[0].year);
       for (const track of inScope) {
-        if (kind==='event' && track.nodes.length===1) {
+        if (track.kind==='event' && track.nodes.length===1) {
           indexBody.append(nodeButton(track.nodes[0],track));
           continue;
         }
-        indexTrack(track);
+        indexTrack(track,!kind);
       }
-      if (!inScope.length) indexBody.append(el('p','channelEmpty','尚未收录'+scopes[scope]+names[kind]+'。'));
+      if (!inScope.length) indexBody.append(el('p','channelEmpty','尚未收录'+scopes[scope]+(names[kind]||'项目')+'。'));
     }
     function indexNodes(track,annual=false,focusMode=false) {
       indexBody.replaceChildren();
       indexBody.setAttribute('aria-label',track.name+'的节点');
       const back = action('‹ '+(filter.value?.trim()?'搜索结果':scopes[track.scope]+names[track.kind]),'channelBack',()=>{
-        indexList(track.kind,track.scope);
+        indexList(indexKind,track.scope);
         indexBody.querySelector('[data-track="'+track.id+'"]')?.focus();
       });
       indexBody.append(back,el('h3','channelIndexName',track.name));
@@ -397,7 +386,7 @@
           modes.append(btn);
         }
         indexBody.append(modes);
-        for(const [position,s] of calendar.steps.entries()){
+        for(const s of calendar.steps){
           const node=catalog.byId.get(s.node);
           if(!annual&&!node)continue;
           if(node){
@@ -405,8 +394,10 @@
             continue;
           }
           const row=action('','channelRow',()=>{
+            const point=catalog.calendarNode(track,s);
+            if(!point)return;
             modal.close();
-            openTrip(track.id,{mode:'node',position,year:s.year});
+            openNode(point,track);
           });
           row.dataset.year=String(s.year);
           row.append(el('span','channelRowMeta',[s.date,s.place,s.positionNote].filter(Boolean).join(' · ')),
@@ -419,9 +410,8 @@
       else back.focus({preventScroll:true});
     }
     function bindIndexSwitch(buttons,activate) {
-      const select = button=>{indexFollowsLink=false;activate(button);};
       buttons.forEach((button,index)=>{
-        button.onclick = ()=>select(button);
+        button.onclick = ()=>activate(button);
         button.onkeydown = event=>{
           if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
           event.preventDefault();
@@ -429,32 +419,32 @@
           const next = event.key==='Home' ? 0 : event.key==='End' ? last :
             (index+(event.key==='ArrowLeft' ? -1 : 1)+buttons.length)%buttons.length;
           buttons[next].focus();
-          select(buttons[next]);
+          activate(buttons[next]);
         };
       });
     }
-    bindIndexSwitch(tabs,button=>indexList(button.dataset.indexKind));
     bindIndexSwitch(scopeButtons,button=>indexList(indexKind,button.dataset.indexScope));
     disasters.onclick=()=>{
-      indexFollowsLink=false;
       disastersOnly=!disastersOnly;
       indexList('event');
     };
     function openDirectory(query='',kind){
       loadCatalog();
       filter.value=query;
-      indexFollowsLink = Boolean(!kind && linkedNode && !route);
-      const currentTrack = route || (linkedNode && catalog?.trackById.get(linkedTrack));
-      if(kind==='event'||(currentTrack?.kind==='event'&&!currentTrack.disaster))disastersOnly=false;
-      const target=kind || currentTrack?.kind || (enabled.size === 1 ? [...enabled][0] : indexKind);
-      indexList(target,currentTrack?.kind===target?currentTrack.scope:kind?'huaxia':indexScope);
-      modal.showModal(); document.getElementById('channelTitle').focus();
+      const title=document.getElementById('channelTitle');
+      title.textContent=kind?names[kind]+'目录':'全部频道';
+      filter.placeholder='搜'+(names[kind]||'全部频道')+' · 名称、地点、节点';
+      filter.setAttribute('aria-label',kind?'搜索'+names[kind]:'跨频道搜索');
+      disastersOnly=false;
+      indexList(kind||null,route && (!kind||kind===route.kind)?route.scope:'huaxia');
+      modal.showModal(); title.focus();
       indexBody.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest'});
     }
     for (const button of browse) button.onclick=()=>openDirectory('',button.dataset.browse);
     for (const toggle of toggles) toggle.onclick = ()=>{
       ++request;
-      linkedNode = null;
+      onNavigate?.();
+      cancelRestore();
       const kind = toggle.dataset.channel;
       if (enabled.has(kind)) enabled.delete(kind); else enabled.add(kind);
       if (enabled.size) loadCatalog();
@@ -462,11 +452,6 @@
       draw(); refreshPanel({reset:true}); updateLink();
     };
     return {
-      async ensureCatalog(){
-        if(!catalog){loadCatalog();await loading}
-        return catalog;
-      },
-      refreshMarkers:draw,
       get enabled(){ return enabled.size > 0; },
       get count(){ return !enabled.size?0:catalog?projectCount:null; },
       get selected(){ return selected; },
@@ -486,9 +471,10 @@
         }else if(!following){selected=null;route=null;}
         draw();
       },
-      restore(){
+      restore(locate=true){
+        focusOnRestore=locate;
         if (catalog) restoreNode();
-        else if (enabled.size) loadCatalog();
+        else if (enabled.size || legacy) loadCatalog();
       },
       writeParams(search){
         if (enabled.size) search.set('channels',[...enabled].sort().join(','));

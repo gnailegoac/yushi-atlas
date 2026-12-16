@@ -63,25 +63,8 @@
   window.createRegionPanel = ({highlight, enableRegions, locate, locateEvent, channelState}) => {
     const root = document.getElementById('regionPanel');
     const content = document.getElementById('channelContent'), details = document.getElementById('regionDetails');
-    const heading = document.getElementById('regionHeading'), count = document.getElementById('regionCount');
-    const back = document.getElementById('regionBack'), opener = document.getElementById('regionsOpen');
-    const closeButton = document.getElementById('regionClose');
-    function measureSheet() {
-      if (root.classList.contains('openCompact') && closeButton.offsetWidth) {
-        root.closest('main').style.setProperty('--sheet-height',root.offsetHeight+'px');
-      }
-    }
-    // The camera frame is also observed. Change its inset outside resize delivery.
-    const sheetSize = new ResizeObserver(() => {
-      if (root.classList.contains('openCompact')) requestAnimationFrame(measureSheet);
-    });
-    sheetSize.observe(root);
+    const back = document.getElementById('regionBack');
     let frame, selected = null, chronicle = null, enabled = true, area = 'world';
-    function openCompact(open) {
-      root.classList.toggle('openCompact',open);
-      if(open) measureSheet();
-      opener.setAttribute('aria-expanded',String(open));
-    }
     function visitRegion(region) {
       if (!enabled) enableRegions();
       locate?.(region); select(region); back.focus({preventScroll:true});
@@ -122,22 +105,11 @@
       const channels = channelState();
       const info = selected && window.polityInfoAt(frame,selected);
       const inspecting = !!(info || chronicle);
-      const annual = !inspecting && !channels.selected;
-      const total = annual && channels.enabled ? channels.count : null;
       highlight(selected,info?.capitalPoints);
       root.hidden = !inspecting && !channels.enabled;
-      opener.hidden = !channels.enabled;
-      if (root.hidden) openCompact(false);
       root.classList.toggle('hasSelection',inspecting);
       details.hidden = back.hidden = !inspecting;
       content.hidden = inspecting || !channels.enabled;
-      count.hidden = total == null;
-      count.textContent = total == null ? '' : total+' 项';
-      heading.textContent = info ? '政权资料' : chronicle ? '文明纪事' : channels.selected ? '项目详情' : '本年项目';
-      if (inspecting) {
-        back.title = channels.enabled ? '返回本年项目' : '关闭详情';
-        back.setAttribute('aria-label',back.title);
-      }
       details.replaceChildren();
       if (chronicle) showChronicle(chronicle);
       if (!info) return;
@@ -185,32 +157,21 @@
       chronicle = null;
       selected = region;
       render();
-      if (region) openCompact(true);
       root.scrollTop = 0;
     }
     function focusPanel() {
       const target = root.hidden ? document.getElementById('earth') :
-        back.hidden ? content.querySelector('button') || closeButton : back;
+        back.hidden ? content.querySelector('button') || document.getElementById('timeOpen') : back;
       target.focus({preventScroll:true});
     }
     back.onclick = () => {
       select(null);
       focusPanel();
     };
-    function close() {
-      select(null); openCompact(false);
-      if (opener.offsetWidth) opener.focus({preventScroll:true});
-    }
-    closeButton.onclick = close;
-    opener.onclick = () => {
-      if (root.classList.contains('openCompact')) close();
-      else { openCompact(true); focusPanel(); }
-    };
     return {
-      select, close,
+      select, close: () => select(null),
       get selected(){ return selected || chronicle; },
       refresh({reset=false}={}) {
-        // Settings changes return to the annual list without opening a closed sheet.
         if (reset) select(null);
         else render();
       },
@@ -219,17 +180,16 @@
         chronicle = event || null;
         render();
         root.scrollTop = 0;
-        if (event || opener.offsetWidth) openCompact(true);
       },
       setArea(value) {
         if (area===value) return;
         area=value;
-        if (frame && (selected || chronicle)) {select(null);openCompact(false);}
+        if (frame && (selected || chronicle)) select(null);
       },
-      clearSelection() {if(selected || chronicle){select(null);openCompact(false);}},
+      clearSelection() {if(selected || chronicle)select(null);},
       setEnabled(show) {
         enabled = show;
-        if (!show && selected) {select(null);openCompact(false);}
+        if (!show && selected) select(null);
       },
       setFrame(next) {
         const previous = selected;

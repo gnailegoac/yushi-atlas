@@ -41,8 +41,9 @@
       prefix.textContent = (approximate ? '约' : '') + (year < 0 ? '公元前' : '公元');
       number.textContent = digits;
       suffix.textContent = '年';
-      row.style.setProperty('--digit-width', (.61 * digits.length).toFixed(2));
-      row.classList.toggle('dial-long', digits.length >= 5);
+      row.style.setProperty('--digit-width', (.56 * digits.length).toFixed(2));
+      row.style.setProperty('--label-chars', prefix.textContent.length + suffix.textContent.length);
+      row.classList.toggle('dial-long', digits.length >= 6);
       row.append(prefix, number, suffix);
       face.append(row);
       rows.set(index, row);
@@ -73,11 +74,10 @@
         // The softer angular foreshortening keeps neighbouring figures legible.
         const angle = offset * anglePerYear;
         const depth = Math.cos(angle);
-        const size = .55 + .45 * depth * depth;
+        const size = .36 + .64 * depth ** 4;
         row.style.setProperty('--travel', Math.sin(angle).toFixed(4));
         row.style.setProperty('--tilt', (-angle * .65).toFixed(4) + 'rad');
         row.style.setProperty('--size', size.toFixed(4));
-        row.style.setProperty('--front-light', (100 * depth * depth).toFixed(1) + '%');
         row.style.opacity = Math.max(0,1 - .49 * distance ** 1.9).toFixed(3);
         const crossesEra = (index < 0) !== (target < 0);
         row.style.setProperty('--era-opacity', crossesEra ? 1 : Math.max(0, 1 - distance * 1.8).toFixed(3));

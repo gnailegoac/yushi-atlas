@@ -189,7 +189,6 @@ test('moving terrain resolution adapts to sustained slow frames and recovers on 
 
 test('labels avoid visible controls and other text, and reuse measured type across camera changes',t=>{
   const obstacle={
-    matches:()=>true,
     getBoundingClientRect:()=>({left:480,right:630,top:350,bottom:490,width:150,height:140}),
   };
   const {globe,tick,mutate,labels,measures}=harness(t,{obstacles:[obstacle]});

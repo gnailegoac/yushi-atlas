@@ -155,7 +155,7 @@
       [-118,-116,'乌孙 · 伊犁河流域',81.3,43.9,'centralasia']
     ]
   };
-  // The directory, the markers and the journey card use the same chronology.
+  // The directory and the markers use the same chronology.
   // Build biographies lazily and keep the underlying historical nodes intact.
   const calendars=new Map();
   const stamp=y=>(y<0?'前 ':'')+Math.abs(y)+' 年';
@@ -164,23 +164,11 @@
     const notes=window.ATLAS_PERSON_YEARS?.[track.id]||{};
     const anchors=window.ATLAS_JOURNEYS?.[track.id]?.steps||track.nodes.map(n=>({
       year:n.year,date:(n.approximate?'约 ':'')+stamp(n.year),approximate:!!n.approximate,
-      title:n.title,place:n.place,point:n.location,area:n.area,story:n.detail,node:n.id,actor:track.name,brief:n.annualNote
+      title:n.title,place:n.place,point:n.location,area:n.area,story:n.detail,node:n.id
     }));
     const steps=[],byYear=new Map();
     let cursor=0;
     const areaFor=(point,region)=>region&&window.WORLD_NAVIGATION.nearArea(region,...point)?region:'world';
-    function add(step){
-      const prev=steps.at(-1);
-      const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
-      const upcoming=anchors[cursor];
-      const path=step.path||(upcoming&&same(upcoming.point,step.point)?upcoming.path:null)||[];
-      // Only the original legs carry waypoints. After an intervening annual
-      // estimate, start at the point actually shown, never back at the depot.
-      if(!prev||same(prev.point,step.point))step.path=[];
-      else if(!path.length||!same(path[0],prev.point))step.path=[prev.point,step.point];
-      else step.path=path;
-      steps.push(step);
-    }
     for(let y=anchors[0].year;y<=anchors.at(-1).year;y++){
       if(!y)continue;
       byYear.set(y,steps.length);
@@ -188,7 +176,7 @@
         while(anchors[cursor]?.year===y){
           const s=anchors[cursor++];
           const area=s.area||byId.get(s.node)?.area||steps.at(-1)?.area;
-          add({...s,anchor:cursor,area:areaFor(s.point,area)});
+          steps.push({...s,area:areaFor(s.point,area)});
         }
         continue;
       }
@@ -207,8 +195,8 @@
         title=stamp(before.year)+'至'+stamp(after.year)+' · 阶段概况';
         story=before.date+'，'+before.title+'。'+after.date+'，'+after.title+'。本年未收录单独记事。';
       }
-      add({year:y,date:(approximate?'约 ':'')+stamp(y),approximate,title,story,point,place,
-        area:areaFor(point,known?.[5]||prev.area),actor:track.name,interim:true,
+      steps.push({year:y,date:(approximate?'约 ':'')+stamp(y),approximate,title,story,point,place,
+        area:areaFor(point,known?.[5]||prev.area),interim:true,
         positionNote:inherited?'沿用前一地点':period||approximate||!note?'约略位置':'',
         phase:!!period||!note,node:'position-'+track.id+'-'+y});
     }
@@ -250,5 +238,23 @@
     }
     return positions;
   }
-  window.ATLAS_CHANNELS = {tracks,byId,byYear,byChronicle,trackById,positionsAt,personCalendar};
+  // Narrative entries without their own pin share the nearest dated entry
+  // in the same year. Only years with no recorded visit have an estimate.
+  function calendarNode(track,step){
+    const linked=byId.get(step.node);
+    if(linked)return linked;
+    const authored=window.ATLAS_JOURNEYS?.[track.id]?.steps;
+    if(authored&&!step.interim){
+      const rows=authored.includes(step)?authored:personCalendar(track).steps;
+      const at=rows.indexOf(step);
+      for(let offset=1;offset<rows.length;offset++){
+        const before=rows[at-offset],after=rows[at+offset];
+        if(before?.year!==step.year&&after?.year!==step.year)break;
+        if(before?.year===step.year&&before.node)return byId.get(before.node);
+        if(after?.year===step.year&&after.node)return byId.get(after.node);
+      }
+    }
+    return positionsAt(step.year).find(n=>n.tracks.includes(track));
+  }
+  window.ATLAS_CHANNELS = {tracks,byId,byYear,byChronicle,trackById,positionsAt,personCalendar,calendarNode};
 })();

@@ -13,7 +13,7 @@ function loadScript(file) {
 }
 
 const { ATLAS_JOURNEYS: routes } = loadScript('globe/routes.js');
-const { ATLAS_CHANNELS: catalog, atlasTripData: trip, ATLAS_PERSON_YEARS: notes } = loadAtlas();
+const { ATLAS_CHANNELS: catalog, atlasLegacyNode, ATLAS_PERSON_YEARS: notes } = loadAtlas();
 
 // Independent map anchors include repeated visits and unlinked places.
 const years = {
@@ -42,48 +42,119 @@ test('all 45 stations carry standalone titles, signed chronological years and ex
   }
 });
 
-test('legacy names map to the same route, and all original map anchors remain reachable', () => {
+test('legacy names and all 45 authored stop numbers resolve to the project and map year', () => {
   const aliases = [['chibi','red-cliffs-campaign'],['zhang-qian-mission','zhang-qian']];
-  for (const [track, id] of [...aliases,...Object.keys(routes).map(id=>[id,id])]) {
-    const project = trip.projectFor(track);
-    assert.equal(project.id, id, track);
-    const base=project.steps.filter(s=>!s.interim);
-    assert.equal(base.length,routes[id].steps.length);
-    for(const [i,s] of base.entries()){
-      const raw=routes[id].steps[i];
-      for(const key of ['title','node','date','year','place','story'])assert.equal(s[key],raw[key],track+' '+key);
-      assert.deepEqual(s.point,Array.from(raw.point));
+  for (const [journey, id] of [...aliases,...Object.keys(routes).map(id=>[id,id])]) {
+    for(const [i,s] of routes[id].steps.entries()){
+      const bookmark=new URLSearchParams({journey,stop:i+1});
+      const {track,node}=atlasLegacyNode(bookmark,catalog);
+      assert.equal(track,catalog.trackById.get(id),journey);
+      assert.ok(node.tracks.includes(track),s.title);
+      assert.equal(node.year,s.year,s.title);
+      if(s.node)assert.equal(node.id,s.node,s.title);
     }
   }
 });
 
-function verifyLeg({title,path,point}){
-  for(const [x,y] of [...path,point]){
-    assert.ok(Number.isFinite(x)&&Math.abs(x)<=180,title);
-    assert.ok(Number.isFinite(y)&&Math.abs(y)<=90,title);
+test('saved chapter names, annual estimates and campaign phases open static map nodes',()=>{
+  for (const [query,expected] of [
+    ['journey=galileo&chapter=venice','galileo-telescope'],
+    ['journey=chibi&chapter=meeting','red-cliffs-alliance'],
+    ['journey=zhang-qian-mission&chapter=wusun','position-zhang-qian--117'],
+    ['journey=galileo&year=1605','position-galileo-1605'],
+    ['journey=galileo&journeyNode=position-galileo-1605&year=1609','position-galileo-1605'],
+    ['journey=galileo&journeyNode=galileo-trial&year=1605','galileo-trial'],
+    ['journey=thirty-years-war&journeyNode=year-1625','position-thirty-years-war-1625'],
+    ['journey=thirty-years-war&stop=3&year=1625','position-thirty-years-war-1625'],
+    ['journey=hundred-years-war&stop=3','position-hundred-years-war-1348'],
+    ['journey=second-world-war&journeyNode=tokyo-surrender','tokyo-surrender'],
+    ['journey=second-world-war&stop=5&year=1943','stalingrad'],
+    ['journey=galileo&mode=tour','galileo-birth'],
+    ['track=galileo&mode=tour','galileo-birth'],
+    ['journey=galileo&journeyNode=tokyo-surrender&year=1605','position-galileo-1605']
+  ]) {
+    const {track,node}=atlasLegacyNode(new URLSearchParams(query),catalog);
+    assert.equal(node.id,expected,query);
+    assert.ok(node.tracks.includes(track),query);
   }
-  if (!path.length) return;
-  assert.ok(path.length>1,title);
-  const sample = trip.interpolator(path);
-  for (const [u, expected] of [[0, path[0]], [1, point]]) {
-    const [lon, lat] = sample(u);
-    assert.ok(Math.hypot(lon - expected[0], lat - expected[1]) < 1e-9, title);
+  for (const query of ['','track=galileo','journey=unknown','journey=__proto__']){
+    assert.equal(atlasLegacyNode(new URLSearchParams(query),catalog),null,query);
   }
-}
+});
 
-test('all authored and automatic journeys have valid paths ending exactly at the destination', () => {
-  for (const route of Object.values(routes)) route.steps.forEach(verifyLeg);
-  for (const track of catalog.tracks.filter(t=>t.nodes.length>1)){
-    const {steps}=trip.projectFor(track.id);
-    for(const [i,s] of steps.entries()){
-      verifyLeg(s);
-      assert.ok(s.title && s.place && s.actor && s.story && s.date);
-      assert.ok(!s.url&&!s.source&&!s.sourceUrl&&!s.shade);
-      if(i&&track.kind==='person')assert.deepEqual(s.path[0]||s.point,steps[i-1].point,s.title);
+test('old ordinals distinguish expanded biographies and preserve same-year visits by ID',()=>{
+  for(const [journey,year,stop,expected] of [
+    ['li-bai',757,3,'li-bai-xunyang'],
+    ['li-bai',756,3,'li-bai-stop-756'],
+    ['li-bai',742,1,'li-bai-changan'],
+    ['du-fu',757,4,'du-fu-stop-757'],
+    ['du-fu',undefined,2,'du-fu-qinzhou'],
+    ['cao-cao',196,1,'cao-cao-xu'],
+    ['cao-cao',208,4,'red-cliffs-alliance'],
+    ['cao-cao',undefined,4,'red-cliffs-alliance']
+  ]){
+    const params=new URLSearchParams({journey,stop});
+    if(year)params.set('year',year);
+    assert.equal(atlasLegacyNode(params,catalog).node.id,expected,params.toString());
+  }
+  for(const journeyNode of ['cao-cao-life-196-1','cao-cao-life-196-2','cao-cao-xu']){
+    const params=new URLSearchParams({journey:'cao-cao',year:196,journeyNode});
+    assert.equal(atlasLegacyNode(params,catalog).node.id,journeyNode);
+  }
+});
+
+test('all multi-stop projects still resolve every linked occurrence directly, including shared nodes',()=>{
+  for(const track of catalog.tracks.filter(t=>t.nodes.length>1)){
+    for(const node of track.nodes){
+      const params=new URLSearchParams({journey:track.id,journeyNode:node.id});
+      const target=atlasLegacyNode(params,catalog);
+      assert.equal(target.track,track,track.id);
+      assert.equal(target.node,node,node.id);
+      assert.ok(node.title&&node.place&&node.detail&&node.location.every(Number.isFinite),node.id);
     }
   }
-  const cross=trip.interpolator([[179,0],[-179,0]]);
-  assert.equal(Math.abs(cross(.5)[0]),180);
+});
+
+function verifyLocation(step){
+  const {title,point:[x,y],place,story,date}=step;
+  assert.ok(title&&place&&story&&date);
+  assert.ok(Number.isFinite(x)&&Math.abs(x)<=180,title);
+  assert.ok(Number.isFinite(y)&&Math.abs(y)<=90,title);
+  assert.ok(!('path' in step)&&!('actor' in step),title);
+}
+
+test('authored locations and biography calendars retain their text and map coordinates', () => {
+  for (const route of Object.values(routes)) route.steps.forEach(verifyLocation);
+  for (const track of catalog.tracks.filter(t=>t.kind==='person'&&t.nodes.length>1)){
+    const {steps}=catalog.personCalendar(track);
+    for(const s of steps){
+      verifyLocation(s);
+      assert.ok(!s.url&&!s.source&&!s.sourceUrl&&!s.shade);
+    }
+    if(routes[track.id]){
+      const anchors=steps.filter(s=>!s.interim);
+      assert.equal(anchors.length,routes[track.id].steps.length);
+      for(const [i,s] of anchors.entries()){
+        const raw=routes[track.id].steps[i];
+        for(const key of ['title','node','date','year','place','story'])assert.equal(s[key],raw[key],track.id+' '+key);
+        assert.deepEqual(s.point,Array.from(raw.point));
+      }
+    }
+  }
+});
+
+test('every authored biography entry can open a pin, including narrative rows in a multi-visit year',()=>{
+  for(const id of ['zhang-qian','galileo']){
+    const track=catalog.trackById.get(id);
+    for(const step of catalog.personCalendar(track).steps){
+      const node=catalog.calendarNode(track,step);
+      assert.equal(node.year,step.year,step.title);
+      assert.ok(node.tracks.includes(track),step.title);
+      if(step.node)assert.equal(node.id,step.node,step.title);
+      if(step.title==='第四颗卫星')assert.equal(node.id,'galileo-jupiter');
+      if(step.title==='金星也有圆缺')assert.equal(node.id,'event-伽利略发表《星际信使》');
+    }
+  }
 });
 
 test('published annual data is current, geolocated when possible, and attached to a real biography',()=>{
@@ -106,10 +177,9 @@ test('published annual data is current, geolocated when possible, and attached t
 test('every biography covers each year once or more, keeping all nodes and skipping year zero', () => {
   for (const track of catalog.tracks.filter(t=>t.kind==='person'&&t.nodes.length>1)) {
     const {id,nodes}=track;
-    const project=trip.projectFor(id),{steps,byYear}=project;
+    const {steps,byYear}=catalog.personCalendar(track);
     const expected=[];
     for(let y=nodes[0].year;y<=nodes.at(-1).year;y++)if(y)expected.push(y);
-    assert.equal(project.annual,true);
     assert.deepEqual(Array.from(byYear.keys()),expected,id);
     assert.deepEqual(steps.filter(s=>!s.interim&&s.node).map(s=>s.node),nodes.map(n=>n.id),id);
     for(const [i,s] of steps.entries()){
@@ -138,7 +208,7 @@ test('researched biographies include early life and late years',()=>{
     'isaac-newton':[1643,1727],'albert-einstein':[1879,1955]
   };
   for(const [id,[start,end]] of Object.entries(bounds)){
-    const t=catalog.trackById.get(id),p=trip.projectFor(id);
+    const t=catalog.trackById.get(id),p=catalog.personCalendar(t);
     assert.equal(t.nodes[0].year,start,id);
     assert.equal(t.nodes.at(-1).year,end,id);
     assert.equal(p.byYear.size,end-start+1,id);
@@ -150,7 +220,7 @@ test('researched biographies include early life and late years',()=>{
 });
 
 test('Cao Cao starts at Qiao and reaches Xu only after entering office and leading Yanzhou',()=>{
-  const p=trip.projectFor('cao-cao'),t=catalog.trackById.get('cao-cao');
+  const t=catalog.trackById.get('cao-cao'),p=catalog.personCalendar(t);
   assert.equal(p.steps[0].year,155);
   assert.match(p.steps[0].place,/谯县/);
   const at=y=>p.steps.filter(s=>s.year===y);

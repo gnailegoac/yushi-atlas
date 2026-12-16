@@ -23,10 +23,10 @@ test('cold links request channel data only for enabled channels or after first u
   assert.doesNotMatch(page,/<canvas|src=|stylesheet|\.mp3/);
   const redirect=page.match(/<script id="journey-redirect">([\s\S]*?)<\/script>/)[1];
   for(const [request,expected] of [
-    ['?event=zhang-qian&mode=tour',{journey:'zhang-qian',mode:'tour'}],
+    ['?event=zhang-qian&mode=tour',{journey:'zhang-qian'}],
     ['offline.html#galileo',{journey:'galileo'}],
     ['interactive.html?event=chibi&chapter=meeting',{journey:'chibi',chapter:'meeting'}],
-    ['?track=hundred-years-war&mode=tour',{journey:'hundred-years-war',mode:'tour',track:'hundred-years-war'}],
+    ['?track=hundred-years-war&mode=tour',{journey:'hundred-years-war',track:'hundred-years-war'}],
     ['?event=galileo&node=galileo-trial&return=%2Ftest%2F%3Fyear%3D1605',{journey:'galileo',journeyNode:'galileo-trial',year:'1605'}],
     ['?event=chibi&return=https://other.test/test/?year=1999',{journey:'chibi'}]
   ]){
@@ -140,10 +140,24 @@ test('cold links request channel data only for enabled channels or after first u
   const app=readAsset(normal.window.ATLAS_ASSETS.app).toString();
   assert.doesNotMatch(app,/window\.atlasEpisodes|\.\/experiences\/|location\.assign\(/);
   const channels=readAsset(normal.window.ATLAS_ASSETS.channels).toString();
-  assert.match(channels,/window\.createAtlasTrip=/);
+  assert.match(channels,/window\.atlasLegacyNode\s*=/);
   assert.match(channels,/window\.ATLAS_JOURNEYS\s*=/);
+  for (const source of [html,app,channels]){
+    assert.equal(source.match(/createAtlasTrip|atlasTripData|tripPanel|tripMarker|tripPlay|playJourney|journeyHere|从此站查看|播放完整轨迹/)?.[0],undefined);
+  }
   assert.doesNotMatch(channels,/ATLAS_SCENE_FILES|openAtlasScene|channelFilms|\.\/experiences\/|\.mp[34]|\.webm|VOXEL_SCENES/);
-  assert.ok(open('?journey=galileo&mode=tour').requests.includes(normal.window.ATLAS_ASSETS.channels));
+  {
+    const {window:scope,requests}=open('?journey=galileo&year=1605');
+    const assets=scope.ATLAS_ASSETS;
+    assert.ok(requests.includes(assets.channels));
+    assert.ok(open('?track=galileo&mode=tour').requests.includes(assets.channels));
+    scope.WORLD_NAVIGATION=raw.WORLD_NAVIGATION;
+    run(scope,assets.app);
+    run(scope,assets.channels);
+    const target=scope.atlasLegacyNode(new URLSearchParams('journey=galileo&year=1605'),scope.ATLAS_CHANNELS);
+    assert.equal(target.node.id,'position-galileo-1605');
+    assert.equal(target.node.place,'帕多瓦');
+  }
   for (const [year,kinds] of [[208,'war'],[250,'person'],[-138,'event'],[209,'war,person'],[250,'war,person,event'],[250,'other']]) {
     const base=open('?year='+year).requests;
     const {window,requests,scripts}=open('?year='+year+'&channels='+kinds);

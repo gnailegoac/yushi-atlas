@@ -12,10 +12,11 @@ test('the standalone atlas contains its deployment scripts, textures, font and l
   assert.doesNotMatch(html, /<script\b[^>]*(?:\bsrc=|atlas-boot|application\/x-atlas-script)/i);
   assert.doesNotMatch(html, /<link\b[^>]*\brel="(?:stylesheet|preload)"/i);
   assert.doesNotMatch(html, /channelFilms|aboutDialog|episodeList|tripLaunch|tripChoose|\.\/experiences\/|window\.atlasEpisodes|openAtlasScene|data:(?:audio|video)\//);
-  assert.match(html,/window\.createAtlasTrip\s*=/);
+  assert.equal(html.match(/createAtlasTrip|atlasTripData|tripPanel|tripMarker|tripPlay|playJourney|journeyHere|从此站查看|播放完整轨迹/)?.[0],undefined);
+  assert.match(html,/window\.atlasLegacyNode\s*=/);
   assert.match(html,/window\.ATLAS_JOURNEYS\s*=/);
   assert.match(html, /<button\b[^>]*data-channel="event"[^>]*aria-label="事件频道"/);
-  assert.match(html, /<button\b[^>]*data-index-kind="event"/);
+  assert.match(html, /<button\b[^>]*data-browse="event"/);
   assert.match(html, /zhang-qian-wusun-return/);
   assert.match(html, /red-cliffs-campaign/);
   assert.doesNotMatch(html, /["']\.\/assets\/geo\/globe\/[^"']+\.webp["']/);
