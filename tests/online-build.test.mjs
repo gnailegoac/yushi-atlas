@@ -10,7 +10,7 @@ import { mapAssets } from '../tools/build-site.mjs';
 import { measurePayload } from '../tools/measure-payload.mjs';
 import stateTools from '../tools/atlas-year-states.cjs';
 
-test('cold links request channel data only for enabled channels or after first use', async t=>{
+test('ordinary loads prioritize the map, while direct channel and node links preload the directory', async t=>{
   const dir=mkdtempSync(path.join(tmpdir(),'yushi-online-test-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   buildOnline(dir);
@@ -151,6 +151,8 @@ test('cold links request channel data only for enabled channels or after first u
     const assets=scope.ATLAS_ASSETS;
     assert.ok(requests.includes(assets.channels));
     assert.ok(open('?track=galileo&mode=tour').requests.includes(assets.channels));
+    assert.ok(open('?year=1605&track=galileo&node=position-galileo-1605').requests.includes(assets.channels));
+    assert.ok(!open('?year=1605&channels=&track=galileo&node=position-galileo-1605').requests.includes(assets.channels));
     scope.WORLD_NAVIGATION=raw.WORLD_NAVIGATION;
     run(scope,assets.app);
     run(scope,assets.channels);
@@ -158,10 +160,10 @@ test('cold links request channel data only for enabled channels or after first u
     assert.equal(target.node.id,'position-galileo-1605');
     assert.equal(target.node.place,'帕多瓦');
   }
-  for (const [year,kinds] of [[208,'war'],[250,'person'],[-138,'event'],[209,'war,person'],[250,'war,person,event'],[250,'other']]) {
+  for (const [year,kinds] of [[208,'war'],[250,'person'],[-138,'event'],[209,'war,person'],[250,'war,person,event'],[250,'other'],[250,'']]) {
     const base=open('?year='+year).requests;
     const {window,requests,scripts}=open('?year='+year+'&channels='+kinds);
-    assert.deepEqual(requests,kinds==='other' ? base : [...base,window.ATLAS_ASSETS.channels]);
+    assert.deepEqual(requests,!kinds || kinds==='other' ? base : [...base,window.ATLAS_ASSETS.channels]);
     assert.equal(scripts.length,0);
   }
   const {window,scripts}=open('');

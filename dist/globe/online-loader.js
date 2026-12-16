@@ -21,9 +21,14 @@
   const ready=Promise.resolve();
   let foreground=0, activePack=null;
   const url=file=>'./boot/'+file;
-  const wantsChannels=params.has('journey')||params.get('mode')==='tour'&&params.has('track')||(params.get('channels')||'').split(',').some(kind=>['war','person','event'].includes(kind));
+  // Prioritize the map on ordinary visits. The interface requests its default
+  // channels asynchronously, while explicit channel and node links get a preload.
+  const requestedChannels=params.get('channels')?.split(',');
+  const preloadChannels=params.has('journey')||params.get('mode')==='tour'&&params.has('track')||
+    requestedChannels?.some(kind=>['war','person','event'].includes(kind))||
+    !requestedChannels&&params.has('node');
   const initialFiles=[app,...filesFor(year)];
-  if(wantsChannels)initialFiles.push(channels);
+  if(preloadChannels)initialFiles.push(channels);
   for (const file of initialFiles) {
     const hint=document.createElement('link');
     hint.rel='preload';hint.as='script';hint.href=url(file);
@@ -199,6 +204,10 @@
       const $=id=>document.getElementById(id);
       const controls=document.querySelectorAll('[data-atlas-control]');
       controls.forEach(el=>{el.inert=true;});
+      if(requestedChannels){
+        for(const button of document.querySelectorAll('.masthead [data-browse]'))
+          button.hidden=!requestedChannels.includes(button.dataset.browse);
+      }
       $('year').textContent=String(Math.abs(year));
       $('prefix').textContent=year<0?'公元前':'公元';
       $('timeOpen').setAttribute('aria-valuenow',String(year));

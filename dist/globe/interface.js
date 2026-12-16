@@ -194,9 +194,10 @@ function saveLink(){
   channels.writeParams(yearLink.searchParams);
   if(yearLink.href!==location.href)window.history.replaceState(window.history.state,'',yearLink.href);
 }
-function updateLink(){
+function updateLink({immediate=false}={}){
   if(!frame || !/^https?:$/.test(yearLink.protocol))return;
   clearTimeout(linkTimer);
+  if(immediate)return saveLink();
   linkTimer=setTimeout(saveLink,400);
 }
 // Use the same records as the dial, independently of the optional map layers.

@@ -53,7 +53,8 @@ async function capture(page, root, site, all, folder) {
   const [key, title, lon, lat] = site;
   const file = key + (all ? '-all.png' : '-water.png');
   const url = new URL(root);
-  url.search = new URLSearchParams({year, camera:[lon,lat,zoom].join(',')});
+  // Keep the historical markers out of the terrain-only comparison crops.
+  url.search = new URLSearchParams({year, channels:'', camera:[lon,lat,zoom].join(',')});
   if (!all) url.searchParams.set('hide','regions,places,terrain');
   const began = Date.now();
   await page.goto(url.href, {waitUntil:'domcontentloaded'});

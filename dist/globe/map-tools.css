@@ -66,7 +66,7 @@ option{background:#13243b;color:white}
  :root{--map-top:max(6px,env(safe-area-inset-top));--map-bottom:max(6px,env(safe-area-inset-bottom));--header:calc(var(--map-top) + 50px);--track:calc(var(--map-bottom) + 64px)}
  .masthead{padding-bottom:5px}.masthead h1 svg{width:35px;height:35px}.time{padding-block:12px}
  #timeOpen{--dial-height:78px;--dial-type:61px}
- .rail{top:calc(var(--header) + 6px);bottom:var(--map-bottom)}
+ .rail{--rail-top:calc(var(--header) + 6px);--rail-bottom:var(--map-bottom)}
 }
 @media(max-width:950px){
  .masthead h1 span{display:none}
@@ -86,7 +86,7 @@ option{background:#13243b;color:white}
  .time,#yearChronicles,.regionPanel{pointer-events:auto}
  .time{display:contents}
  #timeOpen{grid-column:1;grid-row:1;--dial-height:74px;--dial-type:50px;--unit-type:12px;--unit-gap:6px;width:min(100%,260px);justify-self:start}
- .timeNav{grid-column:2;grid-row:1;align-self:center;gap:4px;grid-template-columns:36px 1fr 36px}
+ .timeNav{grid-column:2;grid-row:1;align-self:center;background:#102136d9;grid-template-columns:36px 1fr 36px}
  .timeNav button{font-size:12px;min-height:36px}
  #indexOpen{gap:2px;padding-inline:8px}
  #yearChronicles{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-width:0;margin-top:4px;padding:0 10px;background:#20232ef5}
@@ -100,6 +100,8 @@ option{background:#13243b;color:white}
  #mapFocus{top:calc(var(--header) + var(--headroom));bottom:calc(var(--track) + var(--footroom))}
  .scale,#coordinates{display:none}
  main:has(#regionPanel:not([hidden])){--footroom:min(20dvh,172px)}
+ main:has(#channelContent:not([hidden])>.annualProject:nth-child(2):last-child){--footroom:min(20dvh,108px)}
+ main:has(#channelContent:not([hidden])>.channelEmpty:only-child){--footroom:58px}
  main:has(#regionPanel:is(.hasSelection,.channelFocused)){--footroom:min(30dvh,264px)}
  main:has(#yearChronicles[hidden]):not(:has(.channelFocused)){--headroom:80px}
  .regionPanel{
@@ -126,7 +128,7 @@ option{background:#13243b;color:white}
 @media(max-width:375px){
  :root{--edge:9px}
  .masthead nav{gap:0}.masthead nav button,.masthead nav #mapToolsOpen,.masthead nav #quickSearch{width:35px}
- .timeNav{gap:3px;grid-template-columns:31px 1fr 31px}
+ .timeNav{grid-template-columns:31px 1fr 31px}
  .timeNav #indexOpen{padding-inline:6px}.timeNav #indexOpen svg{display:none}
  .masthead nav [data-browse]{min-width:35px;padding-inline:2px}
  .layer{gap:4px;padding-inline:5px}
@@ -139,11 +141,11 @@ option{background:#13243b;color:white}
 @media(max-height:530px) and (orientation:landscape){
  :root{--edge:10px;--rail:clamp(182px,27vw,245px);--west:calc(var(--map-left) + var(--rail));--east:var(--map-right);--header:calc(var(--map-top) + 43px);--track:calc(var(--map-bottom) + 55px);--rail-inset:10px}
  .masthead h1 svg{width:29px;height:29px}.masthead h1 b{font-size:23px}
- .rail{display:flex;inset:calc(var(--header) + 3px) auto var(--map-bottom) var(--map-left);width:var(--rail);padding:0;margin:0;pointer-events:auto;background:#0f2034;border-radius:10px}
+ .rail{--rail-top:calc(var(--header) + 3px);display:flex;inset:var(--rail-top) auto auto var(--map-left);width:var(--rail);padding:0;margin:0;pointer-events:auto;background:#0f2034;border-radius:10px}
  .time{display:block;padding:0 var(--rail-inset) 5px}
  #coordinates,.scale{display:none}
- #timeOpen{--dial-height:51px;--dial-type:38px;--unit-type:11px;width:100%}
- .timeNav{grid-template-columns:34px minmax(0,1fr) 34px;gap:4px}
+ #timeOpen{--dial-height:56px;--dial-type:38px;--unit-type:11px;width:100%}
+ .timeNav{grid-template-columns:34px minmax(0,1fr) 34px}
  .timeNav button{min-height:31px;font-size:11px}
  .timeNav #indexOpen{white-space:nowrap;gap:3px;padding-inline:3px}
  .regionPanel{height:auto;position:static;background:transparent;padding:0 var(--rail-inset) 8px;box-shadow:none;border:0;max-height:none;margin:0}
@@ -167,9 +169,7 @@ main .space.closeup::after{
 main:has(.closeup) .masthead,main:has(.closeup) .timeline,main:has(.closeup) .rail{text-shadow:0 1px 4px #010916bf}
 main:has(.closeup) #quickSearch{background:#09162dc4}
 @media(max-width:760px),(orientation:portrait) and (max-width:1100px){
-  main:has(.closeup) .timeNav button{
-    background:#0a182dcc;color:#edf2f9;border-radius:8px
-  }
+  main:has(.closeup) .timeNav{background:#0a182de6}
 }
 @media(max-height:530px) and (orientation:landscape){
   main{--headroom:0px;--footroom:0px}

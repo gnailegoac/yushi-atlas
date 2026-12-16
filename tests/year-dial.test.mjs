@@ -37,9 +37,9 @@ function createDial(year = 250, reduced = false) {
     onPreview:y => preview.push(y), onTarget:y => forecast.push(y), onChange:y => changes.push(y),
   });
   dial.setYear(year);
-  function fire(type,y,ms,pointerType = 'touch') {
+  function fire(type,y,ms,pointerType = 'touch',target=host) {
     advance(ms);
-    listeners[type]({isPrimary:true, button:0, pointerId:1, pointerType, clientY:y, timeStamp:now});
+    listeners[type]({target,isPrimary:true, button:0, pointerId:1, pointerType, clientY:y, timeStamp:now});
   }
   function advance(milliseconds) {
     for (let remaining = milliseconds; remaining > 0; remaining -= 16) {
@@ -52,8 +52,43 @@ function createDial(year = 250, reduced = false) {
       for (const fn of frame) fn(now);
     }
   }
-  return {dial,fire,advance,captured,preview,forecast,changes};
+  const edge=side=>host.children.find(child=>child.className.includes('dial-'+side));
+  return {dial,edge,fire,advance,captured,preview,forecast,changes};
 }
+
+test('tap the years above and below, skip year zero and hide unavailable neighbours',()=>{
+  const d=createDial(-1,true);
+  d.fire('pointerdown',92,0,'touch',d.edge('after'));
+  d.fire('pointerup',92,100);
+  assert.deepEqual(d.changes,[1]);
+  d.dial.setYear(1);
+  d.fire('pointerdown',8,40,'mouse',d.edge('before'));
+  d.fire('pointerup',8,100,'mouse');
+  assert.deepEqual(d.changes,[1,-1]);
+  d.dial.setYear(-1700000);
+  assert.ok(d.edge('before').hidden && !d.edge('after').hidden);
+  d.dial.setYear(2000);
+  assert.ok(!d.edge('before').hidden && d.edge('after').hidden);
+});
+
+test('a gesture starting on a neighbouring year can still drag, cancel or stop a flick',()=>{
+  const d=createDial(250);
+  d.fire('pointerdown',8,0,'mouse',d.edge('before'));
+  d.fire('pointermove',-18,100,'mouse');
+  d.fire('pointerup',-18,70,'mouse');
+  assert.deepEqual(d.changes,[251]);
+  d.dial.setYear(251);
+  d.fire('pointerdown',90,0,'touch',d.edge('after'));
+  d.fire('pointercancel',90,50);
+  assert.deepEqual(d.changes,[251]);
+  flick(d);
+  d.advance(100);
+  const visible=d.preview.at(-1);
+  d.fire('pointerdown',90,0,'touch',d.edge('after'));
+  d.fire('pointerup',90,60);
+  d.advance(1000);
+  assert.deepEqual(d.changes,[251,visible]);
+});
 
 function flick(d) {
   d.fire('pointerdown',220,0);

@@ -16,10 +16,11 @@
   window.createYearDial = (host, {min, max, onPreview, onTarget, onChange, eventsAt}) => {
     const face = element('div', 'dial-face');
     face.setAttribute('aria-hidden', 'true');
-    const crown = element('span', 'dial-crown');
-    crown.setAttribute('aria-hidden', 'true');
+    const before = element('span','dial-edge dial-before');
+    const after = element('span','dial-edge dial-after');
+    for (const edge of [before,after]) edge.setAttribute('aria-hidden','true');
     host.classList.add('year-dial');
-    host.replaceChildren(face, crown);
+    host.replaceChildren(face,before,after);
 
     const rows = new Map();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -51,8 +52,8 @@
 
     function paint() {
       const center = Math.round(position);
-      // One year advances one ridge. Only the fractional turn affects its texture.
-      crown.style.setProperty('--turn', (position - center).toFixed(4));
+      before.hidden = center === first;
+      after.hidden = center === last;
       const lower = Math.max(center - 2, first);
       const upper = Math.min(center + 2, last);
       for (const [index, row] of rows) {
@@ -74,12 +75,13 @@
         // The softer angular foreshortening keeps neighbouring figures legible.
         const angle = offset * anglePerYear;
         const depth = Math.cos(angle);
-        const size = .36 + .64 * depth ** 4;
+        const size = .255 + .745 * depth ** 4;
         row.style.setProperty('--travel', Math.sin(angle).toFixed(4));
-        row.style.setProperty('--tilt', (-angle * .65).toFixed(4) + 'rad');
+        row.style.setProperty('--tilt', (-angle * .37).toFixed(4) + 'rad');
         row.style.setProperty('--size', size.toFixed(4));
-        row.style.opacity = Math.max(0,1 - .49 * distance ** 1.9).toFixed(3);
+        row.style.opacity = Math.max(0,1 - .35 * distance ** 2.55).toFixed(3);
         const crossesEra = (index < 0) !== (target < 0);
+        row.classList.toggle('dial-boundary',crossesEra);
         row.style.setProperty('--era-opacity', crossesEra ? 1 : Math.max(0, 1 - distance * 1.8).toFixed(3));
         row.style.setProperty('--unit-opacity', Math.max(0, 1 - distance * 1.8).toFixed(3));
       }
@@ -170,6 +172,7 @@
       const gain = drag.touch ? 1 + Math.min(4, Math.max(0, speed - .45) * 2.4) : 1;
       drag.value = clamp(drag.value + pixels * gain / 26);
       drag.pixelSpeed = speed;
+      if (Math.abs(y - drag.startY) > 5) drag.edge = 0;
       drag.y = y;
       drag.time = time;
       if (elapsed > 100) drag.samples.length = 0;
@@ -205,7 +208,8 @@
       const moving = !!glide;
       stopAnimation();
       glide = null;
-      drag = {id:e.pointerId, touch:e.pointerType !== 'mouse', changed:moving, value:position,
+      const edge = e.target === before ? -1 : e.target === after ? 1 : 0;
+      drag = {id:e.pointerId, edge, startY:e.clientY, touch:e.pointerType !== 'mouse', changed:moving, value:position,
         y:e.clientY, time:e.timeStamp, samples:[{time:e.timeStamp, value:position}]};
       host.focus({preventScroll:true});
       host.setPointerCapture(e.pointerId);
@@ -230,6 +234,12 @@
       if (allowGlide) previewPointer(e);
       const gesture = drag;
       releaseCapture();
+      // A short tap on either neighbouring year moves exactly one step.
+      if (allowGlide && gesture.edge && !gesture.changed) {
+        const next = clamp(target + gesture.edge);
+        if (next !== target) onChange(toYear(next));
+        return;
+      }
       const recent = gesture.samples[0];
       const elapsed = Math.max(8, e.timeStamp - recent.time);
       const speed = (gesture.value - recent.value) / elapsed;

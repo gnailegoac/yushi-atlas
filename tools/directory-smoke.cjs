@@ -18,6 +18,11 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
         +document.querySelector('#ruler').getAttribute('aria-valuenow')===y&&document.querySelector('#loadState').hidden&&
         document.querySelector('#regionPanel').getAttribute('aria-busy')!=='true',y);
     }
+    async function checkDefaults(){
+      const enabled=await p.locator('.masthead [data-browse]:visible').evaluateAll(buttons=>buttons.map(b=>b.dataset.browse));
+      assert.deepEqual(enabled,['war','person','event']);
+      assert.equal(await p.locator('#mapToolsDialog [data-channel][aria-pressed="true"]').count(),3);
+    }
     // Keep the actual map and UI running. Gate only the selected year's
     // network promise, even when background prefetch already filled its cache.
     async function holdYear(y){
@@ -65,6 +70,8 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
     }
     await p.goto(new URL('?year=250',url).href,{waitUntil:'domcontentloaded'});
     await waitYear(250);
+    await checkDefaults();
+    await p.locator('#channelContent [data-project]').first().waitFor();
     await holdYear(251);
     await p.locator('#next').tap();
     await p.waitForFunction(()=>window.finishYear!==undefined);
@@ -84,9 +91,11 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
     await next();
     await step(1942,'阿拉曼');
     await savedNode('second-world-war','second-world-war-visit-1942-3');
+    assert.ok(!new URL(p.url()).searchParams.has('channels'),'a saved node with all channels enabled should use the defaults');
     assert.deepEqual(await camera(),midWar,'same-year changes should preserve a custom view');
     await p.waitForFunction(()=>window.ATLAS_ONLINE.globe.getView().reliefLevel>0);
     await p.reload({waitUntil:'domcontentloaded'});await step(1942,'阿拉曼');
+    await checkDefaults();
     await search('曹操');
     await p.locator('#channelIndexBody [data-track="cao-cao"]').tap();
     const rows=p.locator('#channelIndexBody .channelRow');

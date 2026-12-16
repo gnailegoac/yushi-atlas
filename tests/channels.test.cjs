@@ -84,8 +84,9 @@ test('the main map owns three independent directories and no playback controls',
   assert.deepEqual([...html.matchAll(/data-channel="([^"]+)"/g)].map(m=>m[1]),kinds);
   const settings=html.match(/<dialog id="mapToolsDialog"[\s\S]*?<\/dialog>/)[0];
   const header=html.match(/<header[\s\S]*?<\/header>/)[0];
-  assert.deepEqual([...settings.matchAll(/data-channel="([^"]+)"/g)].map(m=>m[1]),kinds);
-  assert.deepEqual([...header.split('id="quickSearch"')[0].matchAll(/hidden data-browse="([^"]+)"/g)].map(m=>m[1]),kinds);
+  assert.deepEqual([...settings.matchAll(/data-channel="([^"]+)"[^>]+aria-pressed="true"/g)].map(m=>m[1]),kinds);
+  assert.deepEqual([...header.split('id="quickSearch"')[0].matchAll(/data-browse="([^"]+)"/g)].map(m=>m[1]),kinds);
+  assert.doesNotMatch(header,/<button[^>]*hidden[^>]*data-browse|data-browse[^>]*hidden/);
   assert.doesNotMatch(html,/id="(?:playYears|interval|channelsOpen|regionList|quickLayers|viewMenu|shareView|shareDialog|searchOpen|toolsViewTitle)"|data-view=/);
   assert.doesNotMatch(html,/data-index-kind|channelIndexTabs|regionHeading|regionCount|regionsOpen|regionClose|timeHeading|id="eraName"/);
   assert.deepEqual([...html.matchAll(/data-index-scope="([^"]+)"/g)].map(m=>m[1]),['huaxia','world']);
@@ -113,7 +114,8 @@ function channelUI(search='',callbacks={},online) {
   };
   const window = {ATLAS_CHANNELS:online?undefined:atlas.ATLAS_CHANNELS,ATLAS_JOURNEYS:atlas.ATLAS_JOURNEYS,
     ATLAS_CAMPAIGN_CONTEXT:atlas.ATLAS_CAMPAIGN_CONTEXT};
-  if(online)window.ATLAS_ONLINE={loadChannels:()=>online.then(()=>{window.ATLAS_CHANNELS=atlas.ATLAS_CHANNELS;})};
+  if(online)window.ATLAS_ONLINE={loadChannels:()=>Promise.resolve(typeof online==='function'?online():online)
+    .then(()=>{window.ATLAS_CHANNELS=atlas.ATLAS_CHANNELS;})};
   for(const file of ['legacy-nodes','channels']){
     compileFunction(readFileSync(require.resolve('../dist/globe/'+file+'.js'),'utf8'),['window','document'])(window,document);
   }
@@ -133,8 +135,9 @@ function channelUI(search='',callbacks={},online) {
     browse(kind).onclick();
     return setScope(scope);
   };
-  return {channels,ids,openIndex,browse,setScope,get markers(){return markers;},
-    toggle:kind=>switches['.channelBar [data-channel]'].find(b=>b.dataset.channel===kind).onclick()};
+  const setting=kind=>switches['.channelBar [data-channel]'].find(b=>b.dataset.channel===kind);
+  return {channels,ids,openIndex,browse,setScope,setting,get markers(){return markers;},
+    toggle:kind=>setting(kind).onclick()};
 }
 
 test('every directory lists just its projects and opens the individual markers without a player', () => {
@@ -217,7 +220,9 @@ test('old bookmarks resolve once to a static node and respect explicit camera se
     ui.channels.setYear(250);
     ui.channels.restore(false);
     await new Promise(setImmediate);
-    assert.deepEqual(savedLink(ui),{channels:kind,track,node});
+    assert.deepEqual(savedLink(ui),{track,node});
+    assert.equal(trackById.get(track).kind,kind);
+    assert.ok(kinds.every(k=>!ui.browse(k).hidden));
     assert.deepEqual(located,[]);
     assert.equal(ui.markers.find(m=>m.selected).id,node);
     rowOf(ui,'channelBack').onclick();
@@ -343,8 +348,59 @@ function savedLink(ui) {
   return Object.fromEntries(params);
 }
 
-test('the annual panel groups shared and repeated stops by enabled project',()=>{
+test('a fresh map starts with every channel, but every explicit subset including none survives refresh',()=>{
+  const links=[{}, {channels:'event,person,war'}, {channels:'person,war'}, {channels:'event'}, {channels:''}];
+  for(const params of links){
+    const enabled=params.channels===undefined?kinds:kinds.filter(k=>params.channels.split(',').includes(k));
+    const ui=channelUI(new URLSearchParams(params));
+    ui.channels.setYear(1942);
+    ui.channels.restore();
+    for(const kind of kinds){
+      assert.equal(ui.setting(kind).attributes['aria-pressed'],String(enabled.includes(kind)));
+      assert.equal(ui.browse(kind).hidden,!enabled.includes(kind));
+      assert.equal(ui.markers.some(m=>m[kind]),enabled.includes(kind));
+      assert.equal(ui.ids.channelContent.children.some(r=>r.dataset.kind===kind),enabled.includes(kind));
+    }
+    assert.equal(ui.ids.channelContent.hidden,!enabled.length);
+    assert.deepEqual(savedLink(ui),enabled.length===kinds.length?{}:params);
+  }
   const ui=channelUI();
+  ui.channels.setYear(1942);
+  for(const kind of kinds)ui.toggle(kind);
+  assert.deepEqual(savedLink(ui),{channels:''});
+  const restored=channelUI(new URLSearchParams(savedLink(ui)));
+  restored.channels.setYear(1942);
+  assert.equal(restored.channels.enabled,false);
+  for(const kind of kinds)restored.toggle(kind);
+  assert.deepEqual(savedLink(restored),{});
+});
+
+test('default channels tolerate slow and failed data and respect switches while loading',async()=>{
+  let attempts=0,finish;
+  const ui=channelUI('',{},()=>++attempts===1?Promise.reject(Error('offline')):
+    new Promise(resolve=>{finish=resolve;}));
+  ui.channels.setYear(250);
+  ui.channels.restore();
+  assert.ok(kinds.every(k=>!ui.browse(k).hidden));
+  await new Promise(setImmediate);
+  assert.match(rowOf(ui,'channelEmpty').textContent,/下载中断/);
+  ui.channels.setYear(1942);
+  rowOf(ui,'channelBack').onclick();
+  ui.toggle('person');
+  assert.equal(attempts,2);
+  finish();
+  await new Promise(setImmediate);
+  assert.ok(ui.markers.some(m=>m.event)&&ui.markers.some(m=>m.war));
+  assert.ok(!ui.markers.some(m=>m.person));
+  assert.deepEqual(savedLink(ui),{channels:'event,war'});
+  const off=channelUI('channels=',{},()=>assert.fail('empty channel selection should not request data'));
+  off.channels.setYear(250);
+  off.channels.restore();
+  assert.deepEqual(off.markers,[]);
+});
+
+test('the annual panel groups shared and repeated stops by enabled project',()=>{
+  const ui=channelUI('channels=');
   const rows=()=>ui.ids.channelContent.children.filter(e=>e.dataset.project);
   for(const year of [196,208,1404,1605,1610,1942,1998]){
     ui.channels.setYear(year);
@@ -562,6 +618,18 @@ test('old Zhang Qian event links restore the biography and write a canonical per
       assert.equal(ui.markers.filter(m=>m.id===node.id && m.person && !m.event && m.selected).length,1);
       assert.equal(rowOf(ui,'channelTitle').textContent,node.title);
     }
+  }
+});
+
+test('current Zhang Qian node links keep the event switch on when the biography was already enabled',()=>{
+  const track='zhang-qian',node='zhang-qian-departure';
+  for(const params of [{track,node},{channels:'event,person',track,node}]){
+    const ui=channelUI(new URLSearchParams(params));
+    ui.channels.setYear(-138);
+    ui.channels.restore();
+    assert.equal(ui.channels.selected.id,node);
+    assert.equal(ui.browse('event').hidden,false);
+    assert.deepEqual(savedLink(ui),params);
   }
 });
 

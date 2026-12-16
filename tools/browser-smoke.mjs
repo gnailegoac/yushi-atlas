@@ -7,6 +7,14 @@ const url=process.argv[2]||'http://127.0.0.1:8776/';
 const offline=url.startsWith('file:');
 const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',args:['--enable-unsafe-swiftshader']});
 const faults=[];
+const allChannels=['war','person','event'];
+async function checkChannels(page,enabled){
+  const visible=await page.locator('.masthead [data-browse]:visible').evaluateAll(buttons=>buttons.map(b=>b.dataset.browse));
+  const settings=await page.locator('#mapToolsDialog [data-channel]').evaluateAll(buttons=>
+    buttons.map(b=>[b.dataset.channel,b.getAttribute('aria-pressed')]));
+  assert.deepEqual(visible,enabled,'toolbar should reflect the enabled channels');
+  assert.deepEqual(settings,allChannels.map(kind=>[kind,String(enabled.includes(kind))]));
+}
 try{
   for(const [width,height] of [[1440,900],[390,844]]){
     const compact=width<700;
@@ -51,6 +59,7 @@ try{
     };
     const checkAnnual=async(y,kinds)=>{
       await p.locator('#channelContent [data-project]').first().waitFor();
+      await checkChannels(p,kinds);
       const {actual,expected}=await p.evaluate(({y,kinds})=>{
         const {byYear,positionsAt}=window.ATLAS_CHANNELS;
         const tracks=[...(byYear.get(y)||[]),...positionsAt(y)].flatMap(n=>n.tracks);
@@ -61,16 +70,24 @@ try{
       assert.deepEqual(actual,expected,'one row per enabled project in '+y);
       assert.ok(await p.isHidden('#regionBack'));
     };
+    const reloadSelection=async(y,kinds)=>{
+      if(offline)return; // file: pages do not rewrite their query string.
+      await p.waitForFunction(([y,selection])=>{
+        const params=new URL(location.href).searchParams;
+        return params.get('year')===String(y)&&params.get('channels')===selection;
+      },[y,[...kinds].sort().join(',')]);
+      await p.reload({waitUntil:'domcontentloaded'});
+      await ready();await at(y);
+    };
     await p.goto(url,{waitUntil:'domcontentloaded',timeout:60000});await ready();await at(250);
     if(!offline)assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('experiences/'))),false);
     assert.equal(await p.locator('#coverageOpen,#aboutDialog,#compare,#compareDialog,.cameraTools,#focusMap,#north,#zoomIn,#zoomOut,#tripLaunch,#channelFilms,a[href^="http"]').count(),0);
     assert.equal(await p.locator('#playYears,#interval,#viewMenu,#quickLayers,#shareView,#shareDialog,#channelsOpen,#searchOpen,#toolsViewTitle,[data-view],#regionList,.regionRow').count(),0);
     assert.equal(await p.locator('#areaSelect option:is([value="nile"],[value="andes"],[value="world"])').count(),0);
     assert.equal(await p.locator('#regionsOpen,#regionHeading,#regionCount,#regionClose,#channelIndexTabs,#tripPanel,.playJourney,.journeyHere,#eraName,.timeHeading').count(),0);
-    assert.equal(await p.locator('.masthead [data-browse]:visible,#regionPanel:visible').count(),0);
+    await checkAnnual(250,allChannels);
     await polity('罗马帝国');
-    // The year star and its explanation must work even with all layers off.
-    await jump(-350);
+    await jump(-350);await checkAnnual(-350,allChannels);
     const chronicles=p.locator('#yearChronicles [data-chronicle]');
     await chronicles.first().waitFor();
     assert.match(await p.innerText('#yearChronicles'),/文明纪事/);
@@ -78,8 +95,19 @@ try{
     assert.match(await p.getAttribute('#timeOpen','aria-valuetext'),/波你尼/);
     await p.locator('#timeOpen .dial-event .dial-number').filter({hasText:/^350$/}).waitFor();
     await chronicles.first().click();
+    await p.locator('#channelContent .channelTitle').filter({hasText:'波你尼'}).waitFor();
+    assert.match(await p.innerText('#channelContent .channelGold'),/文明纪事/);
+    await click('#channelContent .channelBack');
+    await checkAnnual(-350,allChannels);
+    // Explicitly switching everything off must survive reload and keep the year star usable.
+    for(const kind of allChannels)await toggle(kind,false);
+    await reloadSelection(-350,[]);
+    await checkChannels(p,[]);
+    assert.ok(await p.isHidden('#regionPanel'));
+    await chronicles.first().click();
+    await p.locator('#regionDetails .civilizationNote').filter({hasText:'波你尼'}).waitFor();
     await p.locator('#regionBack').waitFor();await click('#regionBack');
-    await toggle('person',true);await checkAnnual(-350,['person']);
+    await toggle('person',true);await reloadSelection(-350,['person']);await checkAnnual(-350,['person']);
     await chronicles.first().waitFor();
     await jump(-340);await checkAnnual(-340,['person']);
     assert.equal(await chronicles.count(),0);
@@ -91,8 +119,8 @@ try{
     await p.press('#timeOpen','ArrowLeft');await at(-340);
     await jump(250);await checkAnnual(250,['person']);
     await jump(1942);await checkAnnual(1942,['person']);
-    await toggle('war',true);await toggle('event',true);await checkAnnual(1942,['war','person','event']);
-    for(const kind of ['war','person','event']){
+    await toggle('war',true);await toggle('event',true);await checkAnnual(1942,allChannels);
+    for(const kind of allChannels){
       await click('.masthead [data-browse="'+kind+'"]');
       assert.equal(await p.locator('#channelDialog [data-index-kind],#channelDialog [data-browse],#channelDialog [data-journey]').count(),0);
       for(const scope of ['huaxia','world']){
@@ -121,7 +149,7 @@ try{
         await p.locator('#channelContent .channelTitle').waitFor();
         assert.match(await p.innerText('#channelContent .channelTitle'),/面包店/);
         await click('#channelContent .channelBack');
-        await checkAnnual(1666,['war','person','event']);
+        await checkAnnual(1666,allChannels);
         await jump(1942);
       }else await click('#channelDialog [data-close]');
     }
@@ -129,6 +157,9 @@ try{
     await toggle('war',false);await toggle('event',false);
     assert.equal(await p.locator('.masthead [data-browse]:visible,#regionPanel:visible').count(),0);
     await jump(-1);await click('#next');await at(1);await click('#previous');await at(-1);
+    const pressEdge=side=>compact?p.tap('#timeOpen .dial-'+side):click('#timeOpen .dial-'+side);
+    await pressEdge('after');await at(1);
+    await pressEdge('before');await at(-1);
     await jump(-1700000);assert.equal(await p.isDisabled('#previous'),true);
     await jump(1999);await click('#next');await at(2000);
     assert.equal(await p.isDisabled('#next'),true);
@@ -160,6 +191,7 @@ try{
       assert.equal(restored.zoom,60);
       await p.goto(new URL('?year=-209&view=china&channels=war,person&node=dazexiang-uprising&track=chen-sheng',url).href,{waitUntil:'domcontentloaded'});
       await ready();await p.locator('.channelTitle').waitFor();
+      await checkChannels(p,['war','person']);
       await p.goto(new URL('experiences/?event=galileo&node=galileo-trial',url).href,{waitUntil:'domcontentloaded'});
       await ready();await at(1633);
       await p.locator('#channelContent .channelTitle').filter({hasText:'伽利略在罗马受审'}).waitFor();
@@ -192,10 +224,13 @@ try{
         assert.ok(v.radius*2<=Math.min(r.width,r.height));
       }
     };
-    await checkMap();
+    const person=p.locator('#channelContent [data-project][data-kind="person"]').first();
+    await person.waitFor();await checkChannels(p,allChannels);await checkMap();
     await p.tap('#mapToolsOpen');await p.tap('#mapToolsDialog [data-channel="person"]');
+    await checkChannels(p,['war','event']);
+    await p.tap('#mapToolsDialog [data-channel="person"]');
     await p.tap('#mapToolsDialog [data-close]');
-    await p.locator('#channelContent [data-project]').first().tap();await checkMap();
+    await checkChannels(p,allChannels);await person.tap();await checkMap();
     await p.tap('#channelContent .channelBack');await checkMap();
     await p.tap('#mapToolsOpen');await p.selectOption('#areaSelect','china');
     await p.waitForFunction(()=>window.ATLAS_ONLINE.globe.getView().zoom>2);

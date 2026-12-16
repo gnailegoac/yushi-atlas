@@ -18,7 +18,10 @@
   }
   window.createAtlasChannels = ({params,applyYear,focusLocation,showPanel,refreshPanel,setMarkers,updateLink,onNavigate}) => {
     let catalog = window.ATLAS_CHANNELS;
-    const enabled = new Set((params.get('channels') || '').split(',').filter(k => Object.hasOwn(names,k)));
+    // An omitted parameter is the default map. An explicitly empty one hides every channel.
+    const requested = params.get('channels');
+    const enabled = new Set(requested === null ? Object.keys(names) :
+      requested.split(',').filter(k => Object.hasOwn(names,k)));
     const content = document.getElementById('channelContent');
     const panel = document.getElementById('regionPanel');
     const modal = document.getElementById('channelDialog');
@@ -44,7 +47,11 @@
     let linkedNode = enabled.size ? params.get('node') : null;
     let linkedTrack=params.get('track');
     if(linkedTrack==='zhang-qian-mission'||linkedNode?.startsWith('zhang-qian-')&&enabled.has('event')){
-      linkedTrack='zhang-qian';enabled.delete('event');enabled.add('person')
+      linkedTrack='zhang-qian';
+      // Only migrate links from before Zhang Qian moved to the people directory.
+      if(enabled.has('event')&&!enabled.has('person')){
+        enabled.delete('event');enabled.add('person');
+      }
     }else if(linkedNode?.startsWith('event-')&&enabled.has('event')&&catalog?.byId.has(linkedNode)){
       enabled.add(catalog.byId.get(linkedNode).tracks[0].kind);
     }
@@ -449,7 +456,7 @@
       if (enabled.has(kind)) enabled.delete(kind); else enabled.add(kind);
       if (enabled.size) loadCatalog();
       selected=null;route=null;
-      draw(); refreshPanel({reset:true}); updateLink();
+      draw(); refreshPanel({reset:true}); updateLink({immediate:true});
     };
     return {
       get enabled(){ return enabled.size > 0; },
@@ -477,8 +484,8 @@
         else if (enabled.size || legacy) loadCatalog();
       },
       writeParams(search){
-        if (enabled.size) search.set('channels',[...enabled].sort().join(','));
-        else search.delete('channels');
+        if (enabled.size===Object.keys(names).length) search.delete('channels');
+        else search.set('channels',[...enabled].sort().join(','));
         if (selected) {search.set('node',selected.id); search.set('track',route.id);}
         else if (!linkedNode) {search.delete('node'); search.delete('track');}
       },

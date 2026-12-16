@@ -38,6 +38,9 @@ const base=process.argv[2]||'http://localhost:8776/',wk=process.argv[3]==='webki
       assert.equal(await p.locator('#tripPanel,.playJourney,.journeyHere,[data-journey],[data-journey-node]').count(),0);
       await same();
     };
+    const checkChannels=async kinds=>assert.deepEqual(
+      await p.locator('.masthead [data-browse]:visible').evaluateAll(buttons=>buttons.map(b=>b.dataset.browse)),kinds
+    );
     const camera=()=>p.evaluate(async()=>{
       // Wait for the layout and any pending resize observer, including changes to the star banner.
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -54,6 +57,7 @@ const base=process.argv[2]||'http://localhost:8776/',wk=process.argv[3]==='webki
     await p.locator('.masthead [data-browse="person"]').waitFor();
     const current=p.locator('#channelContent [data-project="galileo"]');
     await current.waitFor();
+    await checkChannels(['person']);
     assert.equal(await current.getAttribute('data-node'),'position-galileo-1605');
     assert.equal(await p.locator('#channelContent [data-project]:not([data-kind="person"])').count(),0);
     await p.waitForTimeout(640);
@@ -100,7 +104,7 @@ const base=process.argv[2]||'http://localhost:8776/',wk=process.argv[3]==='webki
     await p.locator('#channelContent .channelBack').tap();await current.waitFor();
     console.log('Annual picker, original globe, previous and next node camera, manual year OK');
     await open('year=1404&channels=war&view=europe&node=position-hundred-years-war-1404&track=hundred-years-war');
-    await step(1404,'休战');await shot('war');
+    await step(1404,'休战');await checkChannels(['war']);await shot('war');
     await p.locator('.masthead [data-browse="war"]').tap();
     await p.locator('#channelDialog [data-index-scope="world"]').tap();
     await p.locator('#channelIndexBody [data-track="hundred-years-war"]').tap();
@@ -108,14 +112,17 @@ const base=process.argv[2]||'http://localhost:8776/',wk=process.argv[3]==='webki
       await p.evaluate(()=>window.ATLAS_CHANNELS.trackById.get('hundred-years-war').nodes.length));
     await p.locator('#channelIndexBody [data-node]').first().tap();
     await step(1337,'英法');
+    // Zhang Qian moved from events to people. Current links should retain all three defaults.
+    await open('year=-138&view=china&track=zhang-qian&node=zhang-qian-departure');
+    await step(-138,'张骞');await checkChannels(['war','person','event']);
     await open('year=-138&view=china&channels=event&track=zhang-qian-mission&node=zhang-qian-departure');
-    await step(-138,'张骞');
+    await step(-138,'张骞');await checkChannels(['person']);
     await p.locator('.masthead [data-browse="person"]').waitFor();
     await move(1,-129,'大月氏');await move(-1,-138,'张骞');
     await shot('bce');
     await p.setViewportSize({width:390,height:844});
     await open('year=1887&view=china&channels=event&track=zhengzhou-yellow-river-breach&node=zhengzhou-breach-1887');
-    await step(1887,'决口');await shot('river');
+    await step(1887,'决口');await checkChannels(['event']);await shot('river');
     await p.evaluate(()=>window.ATLAS_ONLINE.globe.focus(103,29,17,false));
     await move(1,1888,'冲刷');await move(1,1889,'合龙');
     assert.ok(await p.isDisabled('#channelContent [data-step="1"]'));

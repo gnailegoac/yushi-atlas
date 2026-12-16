@@ -99,19 +99,19 @@
 <header class="masthead" data-atlas-control data-map-obstacle>
   <h1><svg aria-hidden="true"><use href="#i-astrolabe"/></svg><b>舆时</b><span>世界历史地球仪</span></h1>
   <nav aria-label="地图操作">
-    <button type="button" hidden data-browse="war" aria-label="浏览战争频道" aria-haspopup="dialog" aria-controls="channelDialog"><svg class="channelIcon war" aria-hidden="true"><use href="#i-war"/></svg><span>战争</span></button>
-    <button type="button" hidden data-browse="person" aria-label="浏览人物频道" aria-haspopup="dialog" aria-controls="channelDialog"><svg class="channelIcon person" aria-hidden="true"><use href="#i-person"/></svg><span>人物</span></button>
-    <button type="button" hidden data-browse="event" aria-label="浏览事件频道" aria-haspopup="dialog" aria-controls="channelDialog"><svg class="channelIcon event" aria-hidden="true"><use href="#i-event"/></svg><span>事件</span></button>
+    <button type="button" data-browse="war" aria-label="浏览战争频道" aria-haspopup="dialog" aria-controls="channelDialog"><svg class="channelIcon war" aria-hidden="true"><use href="#i-war"/></svg><span>战争</span></button>
+    <button type="button" data-browse="person" aria-label="浏览人物频道" aria-haspopup="dialog" aria-controls="channelDialog"><svg class="channelIcon person" aria-hidden="true"><use href="#i-person"/></svg><span>人物</span></button>
+    <button type="button" data-browse="event" aria-label="浏览事件频道" aria-haspopup="dialog" aria-controls="channelDialog"><svg class="channelIcon event" aria-hidden="true"><use href="#i-event"/></svg><span>事件</span></button>
     <button id="quickSearch" aria-label="搜索地点、政权与事件" aria-haspopup="dialog" aria-controls="searchDialog"><svg><use href="#i-search"/></svg><span>搜索地点、政权与事件</span><kbd>/</kbd></button>
     <button id="mapToolsOpen" type="button" aria-haspopup="dialog" aria-controls="mapToolsDialog" aria-label="设置" title="设置"><svg aria-hidden="true"><use href="#i-sliders"/></svg></button>
   </nav>
 </header>
 <aside class="rail" aria-label="年代与史事" data-atlas-control data-map-obstacle>
   <section class="time">
-    <div id="timeOpen" role="spinbutton" tabindex="0" aria-label="年份拨盘" aria-describedby="yearHelp" aria-valuemin="-1700000" aria-valuemax="2000" aria-valuenow="250" aria-valuetext="公元250年" title="上下拖动调年，或点选后用滚轮调年"><span id="prefix">公元</span><b id="year">250</b><span id="suffix">年</span></div>
+    <div id="timeOpen" role="spinbutton" tabindex="0" aria-label="年份拨盘" aria-describedby="yearHelp" aria-valuemin="-1700000" aria-valuemax="2000" aria-valuenow="250" aria-valuetext="公元250年" title="上下拖动或轻点相邻年份，点选后也可用滚轮调年"><span id="prefix">公元</span><b id="year">250</b><span id="suffix">年</span></div>
     <div class="timeNav"><button id="previous" aria-label="上一年" title="上一年"><svg><use href="#i-prev"/></svg></button><button id="indexOpen" aria-haspopup="dialog" aria-controls="timeDialog">选择年份<svg aria-hidden="true"><use href="#i-down"/></svg></button><button id="next" aria-label="下一年" title="下一年"><svg><use href="#i-next"/></svg></button></div>
     <div id="yearChronicles" role="group" aria-label="本年标星的文明纪事" hidden></div>
-    <span id="yearHelp" class="sr">手指上拨前进，下拨后退。慢拨可逐年选择，快甩后可再次按住拨盘停下。点选后滚轮向下到下一年，向上到上一年。右方向键前进一年，左方向键后退一年。按回车可输入年份。</span>
+    <span id="yearHelp" class="sr">轻点相邻年份切换一年。手指上拨前进，下拨后退。慢拨可逐年选择，快甩后可再次按住拨盘停下。点选后滚轮向下到下一年，向上到上一年。右方向键前进一年，左方向键后退一年。按回车可输入年份。</span>
 
   </section>
   <section class="regionPanel" id="regionPanel" data-map-obstacle aria-label="当年史事与选中资料" hidden>
@@ -138,9 +138,9 @@
   <div class="dialog-head"><h2 id="settingsTitle">设置</h2><button data-close aria-label="关闭设置"><svg><use href="#i-close"/></svg></button></div>
   <section class="channelBar" aria-labelledby="visibilityTitle">
     <h3 id="visibilityTitle">地图与侧栏显示</h3>
-    <button type="button" data-channel="war" aria-label="战争频道" aria-pressed="false"><svg class="channelIcon war" aria-hidden="true"><use href="#i-war"/></svg>战争<i aria-hidden="true"></i></button>
-    <button type="button" data-channel="person" aria-label="人物频道" aria-pressed="false"><svg class="channelIcon person" aria-hidden="true"><use href="#i-person"/></svg>人物<i aria-hidden="true"></i></button>
-    <button type="button" data-channel="event" aria-label="事件频道" aria-pressed="false"><svg class="channelIcon event" aria-hidden="true"><use href="#i-event"/></svg>事件<i aria-hidden="true"></i></button>
+    <button type="button" data-channel="war" aria-label="战争频道" aria-pressed="true"><svg class="channelIcon war" aria-hidden="true"><use href="#i-war"/></svg>战争<i aria-hidden="true"></i></button>
+    <button type="button" data-channel="person" aria-label="人物频道" aria-pressed="true"><svg class="channelIcon person" aria-hidden="true"><use href="#i-person"/></svg>人物<i aria-hidden="true"></i></button>
+    <button type="button" data-channel="event" aria-label="事件频道" aria-pressed="true"><svg class="channelIcon event" aria-hidden="true"><use href="#i-event"/></svg>事件<i aria-hidden="true"></i></button>
   </section>
   <div class="toolActions">
     <button id="mobileSettings" aria-haspopup="dialog" aria-controls="layersDialog"><svg aria-hidden="true"><use href="#i-layers"/></svg>地球图层<svg class="toolNext" aria-hidden="true"><use href="#i-next"/></svg></button>

@@ -175,7 +175,7 @@ test('opening the map starts only the selected year; idle browsing eventually pr
     await p.finish(requests[0]);
   }
   assert.ok(years.every(y=>p.atlas.hasYear(y)));
-  assert.ok(!p.scripts.some(r=>r.name===manifest.channels),'channel data remains opt-in');
+  assert.ok(!p.scripts.some(r=>r.name===manifest.channels),'channel requests belong to the interface, not the year warmup');
   assert.equal(new Set(p.scripts.map(r=>r.name)).size,p.scripts.length);
   const count=p.scripts.length;
   await p.atlas.loadYear(1991);
