@@ -34,6 +34,8 @@
     ]);
     filter.oninput=()=>indexList(indexKind,indexScope);
     const toggles = document.querySelectorAll('.channelBar [data-channel]');
+    const browse = document.querySelectorAll('.masthead [data-browse]');
+    let projectCount=0;
     const tabs = document.querySelectorAll('#channelIndexTabs [data-index-kind]');
     const scopeButtons = document.querySelectorAll('#channelIndexScopes [data-index-scope]');
     let year, selected, route, request = 0, indexKind = 'war', indexScope = 'huaxia';
@@ -166,45 +168,55 @@
       if (typeof result === 'boolean') go(result);
       else result.then(go);
     }
-    function nodeButton(node,track,index=false) {
+    function nodeButton(node,track) {
       const row = action('','channelRow',() => {
         if (modal.open) modal.close();
         openNode(node,track);
       });
       row.dataset.node = node.id;
-      if (index && node.id === selected?.id && track === route) row.setAttribute('aria-current','true');
-      const meta = index ? [nodeDate(node),node.place,track.kind==='war' && node.phase].filter(Boolean).join(' · ') :
-        [nodeLabel(node),node.place].filter(value=>value!==node.title).join(' · ');
-      const showSummary=index&&(node.annualNote||node.estimated&&track.kind==='person');
+      if (node.id === selected?.id && track === route) row.setAttribute('aria-current','true');
+      const meta = [nodeDate(node),node.place,track.kind==='war' && node.phase].filter(Boolean).join(' · ');
+      const showSummary=node.annualNote||node.estimated&&track.kind==='person';
       row.append(el('span','channelRowMeta',meta),el('strong','',showSummary?node.detail:node.title));
       if (node.estimated&&node.positionNote!=='') row.append(el('span','positionNote',node.positionNote||'约略位置'));
       if (node.chronicle) row.classList.add('hasChronicle');
       return row;
     }
+    // One project can have several stops in this year, while a shared stop
+    // can belong to several enabled projects. Preserve both relationships.
     function drawAnnual(nodes) {
-      const h = el('h3','channelSectionTitle','本年频道节点');
-      content.append(h);
-      if (nodes.length) {
-        for (const node of nodes) content.append(nodeButton(node));
-        return;
+      const groups=new Map(Object.keys(names).map(kind=>[kind,new Map()]));
+      for(const node of nodes) for(const track of visibleTracks(node)){
+        const group=groups.get(track.kind);
+        if(!group.has(track))group.set(track,{node,count:0});
+        group.get(track).count++;
       }
-      content.append(el('p','channelEmpty','本年尚无已收录的'+[...enabled].map(k=>names[k]).join('或')+'节点。'));
-      const years = [...catalog.byYear.keys()].filter(y => catalog.byYear.get(y).some(n=>visibleTracks(n).length)).sort((a,b)=>a-b);
-      const near = [years.filter(y => y < year).pop(),years.find(y => y > year)];
-      const nav = el('div','channelNearby');
-      for (const y of near) if (y !== undefined) {
-        const node = yearNodes(y)[0];
-        const button = action((y < year ? '‹ ' : '')+date(y)+(y > year ? ' ›' : ''),'',()=>openNode(node));
-        button.setAttribute('aria-label','前往'+date(y)+'的频道节点');
-        nav.append(button);
+      projectCount=0;
+      for(const [kind,group] of groups){
+        if(!group.size)continue;
+        projectCount+=group.size;
+        const h=el('h3','channelSectionTitle');
+        h.append(el('i','channelSymbol '+kind),el('span','',names[kind]),el('span','',String(group.size)));
+        content.append(h);
+        for(const [track,{node,count}] of group){
+          const row=action('','channelRow annualProject',()=>openNode(node,track));
+          row.dataset.project=track.id;
+          row.dataset.kind=kind;
+          row.dataset.node=node.id;
+          const note=node.estimated ? node.phase || (node.positionNote ?? '约略位置') :
+            count>1 ? '本年 '+count+' 站' : '';
+          row.append(el('strong','',track.name),el('span','channelRowMeta',[node.place,note].filter(Boolean).join(' · ')));
+          content.append(row);
+        }
       }
-      content.append(nav);
+      if (!projectCount) content.append(el('p','channelEmpty',date(year)+'暂无符合条件的项目。'));
     }
     function drawDetail() {
       const node = selected;
-      const back = action('‹ 本年节点','channelBack',()=>{
+      const back = action('‹ 本年项目','channelBack',()=>{
+        const id=route.id;
         clearSelection(); refreshPanel();
-        content.querySelector('[data-node="'+node.id+'"]')?.focus({preventScroll:true});
+        content.querySelector('[data-project="'+id+'"]')?.focus();
       });
       content.append(back);
       const meta = el('div','channelMeta',[nodeDate(node),node.place,route.kind==='war' && node.phase].filter(Boolean).join(' · '));
@@ -252,6 +264,7 @@
     function draw() {
       const nodes = yearNodes(year);
       for (const toggle of toggles) toggle.setAttribute('aria-pressed',String(enabled.has(toggle.dataset.channel)));
+      for (const button of browse) button.hidden=!enabled.has(button.dataset.browse);
       content.replaceChildren();
       content.hidden = !enabled.size;
       panel.classList.toggle('channelFocused',!!selected);
@@ -325,7 +338,7 @@
       for(const {t,caption,n} of all){
         const target=n||(t.nodes.length===1?t.nodes[0]:null);
         if(target){
-          const row=nodeButton(target,t,true);
+          const row=nodeButton(target,t);
           row.children[0].textContent=[n?caption:names[t.kind],nodeDate(target),target.place].join(' · ');
           indexBody.append(row);
         }else indexTrack(t,true);
@@ -356,7 +369,7 @@
       const inScope = tracks.filter(track=>track.scope === scope).sort((a,b)=>a.nodes[0].year-b.nodes[0].year);
       for (const track of inScope) {
         if (kind==='event' && track.nodes.length===1) {
-          indexBody.append(nodeButton(track.nodes[0],track,true));
+          indexBody.append(nodeButton(track.nodes[0],track));
           continue;
         }
         indexTrack(track);
@@ -388,7 +401,7 @@
           const node=catalog.byId.get(s.node);
           if(!annual&&!node)continue;
           if(node){
-            indexBody.append(nodeButton(node,track,true));
+            indexBody.append(nodeButton(node,track));
             continue;
           }
           const row=action('','channelRow',()=>{
@@ -400,7 +413,7 @@
             el('strong',s.interim?'annualSummary':'',s.interim?s.story:s.title));
           indexBody.append(row);
         }
-      }else for (const node of track.nodes) indexBody.append(nodeButton(node,track,true));
+      }else for (const node of track.nodes) indexBody.append(nodeButton(node,track));
       indexBody.scrollTop = 0;
       if(focusMode)indexBody.querySelector('.bioModes [aria-pressed=true]')?.focus({preventScroll:true});
       else back.focus({preventScroll:true});
@@ -427,28 +440,26 @@
       disastersOnly=!disastersOnly;
       indexList('event');
     };
-    function openDirectory(query=''){
+    function openDirectory(query='',kind){
       loadCatalog();
       filter.value=query;
-      indexFollowsLink = Boolean(linkedNode && !route);
+      indexFollowsLink = Boolean(!kind && linkedNode && !route);
       const currentTrack = route || (linkedNode && catalog?.trackById.get(linkedTrack));
-      if(currentTrack?.kind==='event'&&!currentTrack.disaster)disastersOnly=false;
-      indexList(currentTrack?.kind || (enabled.size === 1 ? [...enabled][0] : indexKind),currentTrack?.scope || indexScope);
+      if(kind==='event'||(currentTrack?.kind==='event'&&!currentTrack.disaster))disastersOnly=false;
+      const target=kind || currentTrack?.kind || (enabled.size === 1 ? [...enabled][0] : indexKind);
+      indexList(target,currentTrack?.kind===target?currentTrack.scope:kind?'huaxia':indexScope);
       modal.showModal(); document.getElementById('channelTitle').focus();
       indexBody.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest'});
     }
-    document.getElementById('channelsOpen').onclick = ()=>openDirectory();
+    for (const button of browse) button.onclick=()=>openDirectory('',button.dataset.browse);
     for (const toggle of toggles) toggle.onclick = ()=>{
       ++request;
       linkedNode = null;
       const kind = toggle.dataset.channel;
       if (enabled.has(kind)) enabled.delete(kind); else enabled.add(kind);
       if (enabled.size) loadCatalog();
-      if (selected) {
-        route = chooseRoute(selected,route);
-        if (!route) selected = null;
-      }
-      draw(); showPanel(); updateLink();
+      selected=null;route=null;
+      draw(); refreshPanel({reset:true}); updateLink();
     };
     return {
       async ensureCatalog(){
@@ -457,8 +468,8 @@
       },
       refreshMarkers:draw,
       get enabled(){ return enabled.size > 0; },
+      get count(){ return !enabled.size?0:catalog?projectCount:null; },
       get selected(){ return selected; },
-      represents(event){const node = catalog?.byChronicle.get(event); return !!node && !!visibleTracks(node).length;},
       pick(marker){
         const node=lookup(marker.id);
         if(node&&node.year===year&&visibleTracks(node).length)openNode(node,chooseRoute(node,route));

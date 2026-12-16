@@ -81,6 +81,11 @@ test('the main map owns three channels and all journeys without an external play
   assert.match(html,/globe\/routes\.js/);
   assert.match(html,/globe\/annual-people\.js/);
   assert.deepEqual([...html.matchAll(/data-channel="([^"]+)"/g)].map(m=>m[1]),kinds);
+  const settings=html.match(/<dialog id="mapToolsDialog"[\s\S]*?<\/dialog>/)[0];
+  const header=html.match(/<header[\s\S]*?<\/header>/)[0];
+  assert.deepEqual([...settings.matchAll(/data-channel="([^"]+)"/g)].map(m=>m[1]),kinds);
+  assert.deepEqual([...header.split('id="quickSearch"')[0].matchAll(/hidden data-browse="([^"]+)"/g)].map(m=>m[1]),kinds);
+  assert.doesNotMatch(html,/id="(?:playYears|interval|channelsOpen|regionList|quickLayers|viewMenu|shareView|shareDialog|searchOpen|toolsViewTitle)"|data-view=/);
   assert.deepEqual([...html.matchAll(/data-index-kind="([^"]+)"/g)].map(m=>m[1]),kinds);
   assert.deepEqual([...html.matchAll(/data-index-scope="([^"]+)"/g)].map(m=>m[1]),['huaxia','world']);
   assert.match(html,/data-channel="event"[^>]*aria-label="事件频道"/);
@@ -97,6 +102,7 @@ function channelUI(search='',callbacks={},online) {
   const controls = (list,key)=>list.map(value=>({...element('button'),dataset:{[key]:value}}));
   const switches = {
     '.channelBar [data-channel]':controls(kinds,'channel'),
+    '.masthead [data-browse]':controls(kinds,'browse'),
     '#channelIndexTabs [data-index-kind]':controls(kinds,'indexKind'),
     '#channelIndexScopes [data-index-scope]':controls(['huaxia','world'],'indexScope'),
   };
@@ -113,15 +119,17 @@ function channelUI(search='',callbacks={},online) {
   const channels = window.createAtlasChannels({
     params:new URLSearchParams(search),openTrip:(...args)=>played.push(args),
     applyYear(year){channels.setYear(year);return true;},setMarkers(nodes){markers=nodes;},
-    showPanel(){},updateLink(){},focusLocation(){},...callbacks,
+    showPanel(){},refreshPanel(){},updateLink(){},focusLocation(){},...callbacks,
   });
   const openIndex = (kind,scope)=>{
-    if (!ids.channelDialog.open) ids.channelsOpen.onclick();
+    if (!ids.channelDialog.open) channels.openDirectory();
     switches['#channelIndexTabs [data-index-kind]'].find(b=>b.dataset.indexKind===kind).onclick();
     switches['#channelIndexScopes [data-index-scope]'].find(b=>b.dataset.indexScope===scope).onclick();
     return ids.channelIndexBody.children;
   };
   return {channels,ids,played,openIndex,get markers(){return markers;},
+    toggle:kind=>switches['.channelBar [data-channel]'].find(b=>b.dataset.channel===kind).onclick(),
+    browse:kind=>switches['.masthead [data-browse]'].find(b=>b.dataset.browse===kind),
     detail:()=>rowOf({ids},'channelActions')?.children.find(e=>e.dataset.journey),
     here:()=>rowOf({ids},'channelActions')?.children.find(e=>e.dataset.journeyNode)};
 }
@@ -312,6 +320,53 @@ function savedLink(ui) {
   ui.channels.writeParams(params);
   return Object.fromEntries(params);
 }
+
+test('the annual panel groups shared and repeated stops by enabled project',()=>{
+  const ui=channelUI();
+  const rows=()=>ui.ids.channelContent.children.filter(e=>e.dataset.project);
+  for(const year of [208,1404,1605,1942,1998]){
+    ui.channels.setYear(year);
+    assert.equal(ui.channels.count,0);
+    for(const kind of kinds){
+      assert.equal(ui.browse(kind).hidden,true);
+      ui.toggle(kind);
+      assert.equal(ui.browse(kind).hidden,false);
+      const enabled=kinds.slice(0,kinds.indexOf(kind)+1);
+      const nodes=[...(byYear.get(year)||[]),...positionsAt(year)];
+      const expected=new Set(nodes.flatMap(n=>n.tracks.filter(t=>enabled.includes(t.kind)).map(t=>t.id)));
+      assert.deepEqual(rows().map(e=>e.dataset.project).sort(),[...expected].sort());
+      assert.equal(ui.channels.count,expected.size);
+      for(const row of rows()){
+        const t=trackById.get(row.dataset.project);
+        assert.equal(row.dataset.kind,t.kind);
+        assert.equal(row.dataset.node,nodes.find(n=>n.tracks.includes(t)).id);
+      }
+    }
+    for(const kind of kinds)ui.toggle(kind);
+    assert.equal(rows().length,0);
+    assert.equal(ui.ids.channelContent.hidden,true);
+  }
+});
+
+test('channel navigation wins over a selected project and survives delayed data arrival',async()=>{
+  const ui=channelUI('channels=person,war',{},Promise.resolve());
+  ui.channels.setYear(1605);
+  ui.channels.restore();
+  assert.equal(ui.channels.count,null);
+  ui.browse('war').onclick();
+  await ui.channels.ensureCatalog();
+  assert.equal(ui.ids.channelIndexBody.attributes['aria-label'],'华夏战争目录');
+  ui.ids.channelDialog.close();
+  ui.ids.channelContent.children.find(r=>r.dataset.project==='galileo').onclick();
+  assert.equal(ui.channels.selected.id,'position-galileo-1605');
+  ui.browse('war').onclick();
+  assert.equal(ui.ids.channelIndexBody.attributes['aria-label'],'华夏战争目录');
+  ui.ids.channelDialog.close();
+  ui.toggle('person');
+  assert.equal(ui.channels.selected,null);
+  assert.equal(ui.browse('person').hidden,true);
+  assert.deepEqual(savedLink(ui),{channels:'war'});
+});
 
 test('picking Galileo on the 1605 globe focuses Padua, restores the estimate and offers a full journey', () => {
   const focused=[], played=[];
@@ -657,7 +712,7 @@ test('the directory can receive a query during lazy loading and leave a running 
   assert.equal(stops,1);
   assert.equal(ui.channels.selected.id,'cao-cao-xu');
   assert.equal(ui.ids.channelDialog.open,false);
-  ui.ids.channelsOpen.onclick();
+  ui.browse('person').onclick();
   assert.equal(ui.ids.channelFilter.value,'');
   assert.equal(ui.ids.channelDialog.dataset.searching,'false');
 });

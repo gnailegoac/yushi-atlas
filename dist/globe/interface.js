@@ -15,8 +15,7 @@ const requestedArea=yearLink.searchParams.get('view');
 const instruments=window.createAtlasInstruments();
 let area=Object.hasOwn(areas,requestedArea)?requestedArea:'world';
 for(const [key,preset] of Object.entries(areas)) {
-  $('viewMenu').add(new Option(preset.name,key));
-  if(key!=='world')$('areaSelect').add(new Option(preset.name,key));
+  if(!['world','nile','andes'].includes(key))$('areaSelect').add(new Option(preset.name,key));
 }
 const addLine=(parent,tag,content)=>{const n=document.createElement(tag);n.textContent=content;parent.append(n);return n;};
 let trip,tripRequest=0;
@@ -33,7 +32,7 @@ const regionPanel=window.createRegionPanel({
     if(outsideArea){setArea('world');updateLink();}
     const {left,top,right,bottom}=focusBounds();
     if(outsideArea || !p.visible || p.x<left || p.x>right || p.y<top || p.y>bottom || globe.getView().zoom<1.55){
-      markView(null);globe.focus(...region.label,2.9,true);
+      activeView=null;globe.focus(...region.label,2.9,true);
     }
   },
 });
@@ -42,13 +41,8 @@ const channels = window.createAtlasChannels({
   setMarkers:markers=>globe.setChannelMarkers(trip?.active?[]:markers),
   focusLocation:node=>goView(node.area,[...node.location,3.2],false),
   showPanel:()=>regionPanel.showEvents(),
-  refreshPanel:()=>regionPanel.refresh(),
+  refreshPanel:options=>regionPanel.refresh(options),
 });
-function markView(name){
-  activeView=name;
-  $('viewMenu').value=name||'';
-  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===name));
-}
 function hideHit(){picked=null;$('hit').hidden=true;}
 function focusBounds(){
   const box=$('mapFocus'),left=box.offsetLeft,top=box.offsetTop;
@@ -136,20 +130,20 @@ function move(v){
   previousView={lon:v.lon,lat:v.lat,zoom:v.zoom};
   if(activeView){
     const p=stations[activeView];
-    // Preserve the preset highlight during its camera flight, clear after manual navigation.
-    if(p&&performance.now()>viewUntil&&(Math.abs(p[0]-v.lon)>1||Math.abs(p[1]-v.lat)>1||Math.abs(p[2]-v.zoom)>.09))markView(null);
+    // Keep the region active until the camera reaches it or the user moves away.
+    if(p&&performance.now()>viewUntil&&(Math.abs(p[0]-v.lon)>1||Math.abs(p[1]-v.lat)>1||Math.abs(p[2]-v.zoom)>.09))activeView=null;
   }
   if(!activeView && area!=='world' && !nearArea(area,v.lon,v.lat)){setArea('world');updateLink();}
 }
 let viewUntil=0;
 function setArea(name){
-  area=name;regionPanel.setArea(name);$('viewMenu').value=name;
-  $('areaSelect').value=name==='world'?'':name;
+  area=name;regionPanel.setArea(name);
+  $('areaSelect').value='';
   if(frame)updateDateCaption();
 }
 function goView(name, position, animate=true){
   if(!Object.hasOwn(areas,name))return;
-  hideHit();setArea(name);markView(name);viewUntil=performance.now()+1600;
+  hideHit();setArea(name);activeView=name;viewUntil=performance.now()+1600;
   globe.focus(...(position||stations[name]),animate);
   updateLink();
 }
@@ -164,12 +158,11 @@ const mapTools=$('mapToolsDialog');
 $('mapToolsOpen').onclick=()=>mapTools.showModal();
 async function openTrip(id,entry={}){
   const request=++tripRequest;
-  timeline.pause();
   const catalog=await channels.ensureCatalog();
   if(request!==tripRequest)return;
   if(catalog&&!trip){
     trip=window.createAtlasTrip({
-      globe,timeline,current:()=>frame.year,
+      globe,current:()=>frame.year,
       commit:y=>applyYear(y,undefined,false,true),
       beforeStep:discardDatePreview,
       enter(){
@@ -182,7 +175,7 @@ async function openTrip(id,entry={}){
       },
       focus(position,region){
         if(region&&areas[region])setArea(region);
-        markView(null);globe.focus(...position,true);
+        activeView=null;globe.focus(...position,true);
       },
       save:updateLink
     });
@@ -213,40 +206,21 @@ function changeView(name){
   goView(name);
   regionPanel.refresh();
 }
-for(const id of ['earth','timeOpen','ruler','indexOpen','quickLayers','mapToolsOpen','shareView','channelsOpen','quickSearch']){
-  for(const name of ['pointerdown','wheel','keydown'])$(id).addEventListener(name,e=>{
+for(const element of [$('earth'),$('timeOpen'),$('ruler'),$('indexOpen'),$('mapToolsOpen'),$('quickSearch'),...document.querySelectorAll('[data-browse]')]){
+  for(const name of ['pointerdown','wheel','keydown'])element.addEventListener(name,e=>{
     // Space on the globe is handled once by the journey's play/pause shortcut.
-    if(id==='earth'&&e.key===' ')return;
+    if(element.id==='earth'&&e.key===' ')return;
     trip?.pause();
   },{passive:true});
 }
-$('viewMenu').addEventListener('pointerdown',()=>trip?.pause());
 for(const button of document.querySelectorAll('.channelBar [data-channel]'))button.addEventListener('click',stopTrip,true);
 $('areaSelect').onchange=e=>{
   const area=e.target.value||'world';
   mapTools.close();
   changeView(area);
 };
-$('quickLayers').onclick=()=>$('layersDialog').showModal();
 $('quickSearch').onclick=openSearch;
-$('viewMenu').onchange=()=>changeView($('viewMenu').value);
 let toastTimer;
-$('shareView').onclick=async()=>{
-  if(!/^https?:$/.test(yearLink.protocol))return;
-  clearTimeout(shareTimer);saveLink();
-  const url=new URL(yearLink);
-  const {lon,lat,zoom}=globe.getView();
-  url.searchParams.set('camera',[lon.toFixed(4),lat.toFixed(4),zoom.toFixed(4)].join(','));
-  const disabled=Object.keys(layers).filter(key=>!layers[key]);
-  if(disabled.length)url.searchParams.set('hide',disabled.join(','));
-  try{
-    await navigator.clipboard.writeText(url.href);
-    clearTimeout(toastTimer);$('toast').textContent='地图链接已复制';$('toast').hidden=false;
-    toastTimer=setTimeout(()=>{$('toast').hidden=true;},2500);
-  }catch{
-    $('shareUrl').value=url.href;$('shareDialog').showModal();$('shareUrl').select();
-  }
-};
 const yearControl=$('timeOpen');
 const yearDial=window.createYearDial(yearControl,{
   min:firstYear,max:lastYear,eventsAt:civilization.atYear,
@@ -261,12 +235,11 @@ const yearDial=window.createYearDial(yearControl,{
 const timeline=window.createAtlasTimeline({
   min:firstYear,max:lastYear,events:[...civilization.all,...worldMilestones,...window.ATLAS_MILESTONES],
   current:()=>frame.year,choose:applyYear,preview:previewDialYear,stopDial:yearDial.cancel,
-  onPause(){if(pendingYear&&!pendingYear.failed)discardDatePreview();},
   setDial:y=>{yearDial.setYear(y);yearControl.setAttribute('aria-valuenow',y);yearControl.setAttribute('aria-valuetext',exactYear(y));}
 });
-let shareTimer;
+let linkTimer;
 function saveLink(){
-  shareTimer=undefined;
+  linkTimer=undefined;
   yearLink.searchParams.set('year',String(frame.year));
   if(area==='world')yearLink.searchParams.delete('view');else yearLink.searchParams.set('view',area);
   channels.writeParams(yearLink.searchParams);
@@ -275,8 +248,8 @@ function saveLink(){
 }
 function updateLink(){
   if(!frame || !/^https?:$/.test(yearLink.protocol))return;
-  clearTimeout(shareTimer);
-  shareTimer=setTimeout(saveLink,400);
+  clearTimeout(linkTimer);
+  linkTimer=setTimeout(saveLink,400);
 }
 function updateDateCaption(){
   const local=areas[area].regional;
@@ -290,7 +263,7 @@ function setPendingYear(request){
   pendingYear=request;
   const busy=!!request;
   $('regionPanel').setAttribute('aria-busy',String(busy));
-  for(const id of ['channelContent','regionList','regionDetails','regionBack'])$(id).inert=busy;
+  for(const id of ['channelContent','regionDetails','regionBack'])$(id).inert=busy;
 }
 function cancelPendingYear(){
   if(!pendingYear)return;
@@ -372,7 +345,6 @@ function applyYear(y,stillWanted,fromDial=false,fromTrip=false){
           if(request.stillWanted && !request.stillWanted()){
             setPendingYear(null);request.finish(false);displayYear(frame.year);updateDateCaption();
           }else {request.failed=true;request.showStatus=true;}
-          timeline.pause();
           updateTerrainStatus(globe.getView());
         }
       });
@@ -650,7 +622,7 @@ function placeList(){
         return visitYear(y,()=>{
           const loc=region?p.label:[p.lon,p.lat];
           if(!nearArea(area,...loc))setArea('world');
-          markView(null);globe.focus(...loc,region?2.9:Math.max(4,Math.min(8,globe.getView().zoom)),false);
+          activeView=null;globe.focus(...loc,region?2.9:Math.max(4,Math.min(8,globe.getView().zoom)),false);
           if(region){
             if(!layers.regions)document.querySelector('[data-layer=regions]').click();
             regionPanel.select(p);updateLink();return;
@@ -692,11 +664,10 @@ function updateSearch(){
     retry.onclick=updateSearch;searchStatus.append(retry);
   }).finally(()=>{searchDownload=null;});
 }
-$('searchOpen').onclick=()=>{mapTools.close();openSearch();};$('searchInput').oninput=updateSearch;
+$('searchInput').oninput=updateSearch;
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
 $('hitClose').onclick=hideHit;
-for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{mapTools.close();changeView(b.dataset.view);};
 for(const event of ['pointerdown','wheel','keydown'])$('earth').addEventListener(event,channels.cancelRestore,{passive:true});
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='Escape'){if(picked)hideHit();else if(regionPanel.selected||$('regionPanel').classList.contains('openCompact'))regionPanel.close();}if(e.key==='/'){e.preventDefault();openSearch();}});
 $('retryLoad').textContent='重试地形';
@@ -720,16 +691,15 @@ const initialYear=Number(requestedYear);
 setArea(area);
 applyYear(/^-?\d+$/.test(requestedYear||'')&&initialYear!==0&&initialYear>=firstYear&&initialYear<=lastYear ? initialYear : 250);
 if(area!=='world' && !early)goView(area,null,false);
-else if(early){markView(area);move(globe.getView());}
+else if(early){activeView=area;move(globe.getView());}
 channels.restore();
 const shared=yearLink.searchParams;
 shared.delete('compare');
-if(!/^https?:$/.test(yearLink.protocol))$('shareView').hidden=true;
 const camera=shared.get('camera')?.split(',').map(Number);
 const validCamera=camera?.length===3&&camera.every(Number.isFinite)&&Math.abs(camera[0])<=180&&
   Math.abs(camera[1])<=90&&camera[2]>=.76&&camera[2]<=window.createAtlasGlobe.maxZoom;
 if(validCamera){
-  markView(null);globe.focus(...camera,false);
+  activeView=null;globe.focus(...camera,false);
 }
 const hidden=new Set((shared.get('hide')||'').split(','));
 for(const key of Object.keys(layers))if(hidden.has(key)&&layers[key])document.querySelector('[data-layer="'+key+'"]').click();

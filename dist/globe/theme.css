@@ -1,9 +1,8 @@
 
 dialog{width:min(520px,calc(100vw - 30px));max-height:82dvh;overflow:auto;margin:auto;color:var(--ink);background:var(--case-surface);border:1px solid var(--edge-light);overscroll-behavior:contain}
-.dialog-head,.identity{display:flex;align-items:center;justify-content:space-between}
+.dialog-head{display:flex;align-items:center;justify-content:space-between}
 .dialog-head button{width:34px;height:34px;display:grid;place-items:center;border-radius:7px}
 .dialog-head button:hover{background:var(--button-surface)}
-.identity strong{font:600 24px var(--display-face)}
 input{width:100%;min-width:0;padding:11px 12px}
 #timeForm{display:flex;gap:8px}
 #timeForm button{padding:6px 17px;white-space:nowrap;border-radius:6px;color:#162330;background:var(--brass)}
@@ -22,7 +21,6 @@ input{width:100%;min-width:0;padding:11px 12px}
 .terrainHeading{margin-top:24px}.color-key{height:6px;margin:13px 0 6px;border-radius:4px;background:linear-gradient(90deg,#628971,#859567 26%,#b2a176 52%,#aa8d6d 70%,#cabda3 88%,#e3dfce)}
 .key-labels{display:flex;justify-content:space-between;color:var(--type);font-size:12px}
 
-#shareUrl{margin-top:9px}
 .milestoneScope {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px;}
 #timeScope {display:flex;gap:2px;padding:2px;border:1px solid #40546a;border-radius:6px;background:var(--inset-surface);}
 #timeScope button {padding:4px 8px;min-height:29px;border:1px solid transparent;border-radius:4px;font-size:12px;color:var(--muted);}
@@ -113,8 +111,6 @@ dialog input::placeholder {color:#abb5a6;}
 .milestoneArrow {font:19px/1 var(--num);color:#b8b69d;}
 @media(max-width:760px) {
   dialog {padding:19px 18px;} .dialog-head h2 {font-size:23px;}
-  .identity {gap:7px;}
-  .identity strong {font-size:21px;}
   .milestoneRow {grid-template-columns:48px minmax(0,1fr) 11px;gap:10px;padding:9px 2px;}
   .milestoneDate b {font-size:23px;}.milestoneCopy strong {font-size:14px;}
   .milestoneDate b.longYear {font-size:15px;}

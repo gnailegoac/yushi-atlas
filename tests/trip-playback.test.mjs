@@ -31,10 +31,9 @@ function harness(online) {
     cancelAnimationFrame:handle=>tasks.delete(handle),
     ResizeObserver:class{observe(){}}
   });
-  const timeline={pause(){},followTrip(action){this.toggle=action}};
   const trip=window.createAtlasTrip({
     current:()=>year,commit(y){year=y;years.push(y)},
-    enter(){},leave(){},save(){},focus(view){views.push([...view])},timeline,
+    enter(){},leave(){},save(){},focus(view){views.push([...view])},
     globe:{
       project(x,y){return {x,y,z:1,visible:true}},
       setTravelLabel(){}
@@ -55,7 +54,7 @@ function harness(online) {
     trip.write(p);
     return {id:p.get('journey'),year:+p.get('year'),node:p.get('journeyNode'),stop:p.get('stop')};
   }
-  return {window,trip,years,stations,run,timeline,element,selectYear,views,listeners,bookmark};
+  return {window,trip,years,stations,run,element,selectYear,views,listeners,bookmark};
 }
 
 test('every multi-stop channel advances the home calendar without skipping years or same-year stops',()=>{
@@ -74,7 +73,7 @@ test('every multi-stop channel advances the home calendar without skipping years
     assert.equal(h.element('tripMarker').hidden,false,key);
     h.trip.stop();
     assert.equal(h.element('tripMarker').hidden,true);
-    assert.equal(h.timeline.toggle,null);
+    assert.equal(h.element('tripPanel').hidden,true);
   }
 });
 
@@ -96,9 +95,9 @@ test('a failed year retries in place, and a pause during a transfer survives com
   h.trip.open('galileo',{mode:'tour'});h.run();
   fail(Error('offline'));await Promise.resolve();
   assert.equal(h.element('tripPanel').dataset.state,'failed');
-  h.timeline.toggle();h.run();h.trip.pause();loaded=true;finish();await Promise.resolve();h.run();
+  h.element('tripPlay').onclick();h.run();h.trip.pause();loaded=true;finish();await Promise.resolve();h.run();
   assert.deepEqual(h.years,[]);
-  h.timeline.toggle();h.run(14);
+  h.element('tripPlay').onclick();h.run(14);
   assert.deepEqual(h.years,[1564]);
   h.trip.stop();
 });
@@ -215,7 +214,7 @@ test('sharing mid-leg preserves both authored journeys and generated campaign vi
   ]){
     const h=harness();
     h.trip.open(id,entry);h.run();
-    h.timeline.toggle();h.run(6);h.trip.pause();
+    h.element('tripPlay').onclick();h.run(6);h.trip.pause();
     assert.equal(h.element('tripPanel').dataset.state,'paused');
     const card=h.element('tripTitle').textContent,saved=h.bookmark();
     assert.ok(saved.id);
@@ -225,7 +224,7 @@ test('sharing mid-leg preserves both authored journeys and generated campaign vi
     other.trip.open(saved.id,saved);other.run();
     assert.equal(other.element('tripTitle').textContent,card,id);
     assert.equal(other.element('tripPanel').dataset.state,'stopped');
-    h.timeline.toggle();h.run();
+    h.element('tripPlay').onclick();h.run();
     assert.equal(+h.element('tripPanel').dataset.stop,h.window.atlasTripData.projectFor(id).steps.length);
   }
 });
@@ -245,13 +244,13 @@ test('annual downloads keep the visible stop shareable and never leak the previo
   let finish,loaded=false;
   const h=harness({hasYear:y=>y!==702||loaded,loadYear:()=>new Promise(resolve=>{finish=resolve})});
   h.trip.open('li-bai');h.run();
-  h.timeline.toggle();h.run();
+  h.element('tripPlay').onclick();h.run();
   const from=h.bookmark();
   assert.equal(from.node,'li-bai-life-701-1');
   assert.equal(h.element('tripPanel').dataset.year,'701');
   h.trip.pause();loaded=true;finish();await Promise.resolve();h.run();
   assert.deepEqual(h.bookmark(),from);
-  h.timeline.toggle();h.run(1);
+  h.element('tripPlay').onclick();h.run(1);
   assert.equal(h.bookmark().year,702);
   h.trip.stop();h.trip.open('du-fu');h.run();h.trip.stop();
   loaded=false;h.trip.open('li-bai',{year:702});h.run();

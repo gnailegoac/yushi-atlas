@@ -113,7 +113,7 @@
     };
   }
   window.atlasTripData={projectFor,interpolator};
-  window.createAtlasTrip=({globe,timeline,current,commit,enter,leave,save,focus,beforeStep})=>{
+  window.createAtlasTrip=({globe,current,commit,enter,leave,save,focus,beforeStep})=>{
     const $=id=>document.getElementById(id);
     const root=$('space').closest('main'),panel=$('tripPanel'),marker=$('tripMarker');
     const label=marker.querySelector('span'),card=$('tripCard'),list=$('tripEntries'),dialog=$('tripDialog');
@@ -157,7 +157,6 @@
       play.querySelector('span').textContent=action;
       play.setAttribute('aria-pressed',String(on));
       play.querySelector('use').setAttribute('href',on?'#i-pause':'#i-play');
-      timeline.followTrip(toggle,on,action);
       $('tripPrev').disabled=at===0;
       $('tripNext').disabled=end();
       $('tripFailure').hidden=!failed;
@@ -244,7 +243,6 @@
       marker.hidden=panel.hidden=true;
       globe.setTravelLabel(null);
       root.classList.remove('following');
-      timeline.followTrip(null);
       leave();
       save();
     }
@@ -365,7 +363,7 @@
       return el;
     }
     function picker(){
-      pause();timeline.pause();list.replaceChildren();
+      pause();list.replaceChildren();
       $('tripDialogTitle').textContent=route.name+' · '+(route.annual?'逐年年表':'全部站点');
       const full=element('button','播放完整轨迹','tripStart');
       full.onclick=()=>{dialog.close();start(route,0,true);};
@@ -391,7 +389,7 @@
       sharedView=false;
       prepareYears();
       point=null;marker.hidden=true;globe.setTravelLabel(null);
-      timeline.pause();enter();
+      enter();
       panel.hidden=false;root.classList.add('following');
       panel.scrollTop=0;
       go(i,play,false,view);

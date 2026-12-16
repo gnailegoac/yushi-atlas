@@ -17,7 +17,6 @@ try{
     p.on('response',r=>{if(r.status()>=400)faults.push(r.status()+' '+r.url());});
     await p.addInitScript(()=>{
       Object.defineProperty(navigator,'connection',{value:{saveData:true,addEventListener(){}}});
-      Object.defineProperty(navigator,'clipboard',{value:{writeText:async link=>window.copiedMap=link}});
     });
     const click=s=>p.locator(s).first().click();
     const ready=()=>p.waitForFunction(()=>window.GLOBE_HISTORY&&document.querySelector('#loadState').hidden&&!document.querySelector('.rail').inert);
@@ -26,18 +25,76 @@ try{
       await click('#indexOpen');await p.fill('#timeInput',String(y));
       await p.press('#timeInput','Enter');await at(y);
     };
+    const polity=async name=>{
+      await click('#quickSearch');await p.fill('#searchInput',name);
+      await p.locator('#results .list-row:not(.chronicle)').filter({hasText:name}).first().click();
+      await p.locator('#regionDetails').waitFor();
+      assert.ok((await p.innerText('#regionDetails')).includes(name));
+      assert.equal(await p.locator('.regionEvidence,#regionDetails a').count(),0);
+      await click(compact?'#regionClose':'#regionBack');
+    };
+    const toggle=async(kind,on)=>{
+      await click('#mapToolsOpen');
+      const button=p.locator('#mapToolsDialog .channelBar [data-channel="'+kind+'"]');
+      assert.equal(await button.getAttribute('aria-pressed'),String(!on));
+      await button.click();
+      assert.equal(await button.getAttribute('aria-pressed'),String(on));
+      await click('#mapToolsDialog [data-close]');
+      const browse=p.locator('.masthead [data-browse="'+kind+'"]');
+      await browse.waitFor({state:on?'visible':'hidden'});
+      if(on){
+        const box=await browse.boundingBox(), search=await p.locator('#quickSearch').boundingBox();
+        assert.ok(box.x>=0 && box.x+box.width<=search.x+1,kind+' should precede search');
+      }
+    };
+    const checkAnnual=async(y,kinds)=>{
+      if(compact && !await p.isVisible('#regionPanel'))await click('#regionsOpen');
+      await p.locator('#channelContent [data-project]').first().waitFor();
+      const {actual,expected}=await p.evaluate(({y,kinds})=>{
+        const {byYear,positionsAt}=window.ATLAS_CHANNELS;
+        const tracks=[...(byYear.get(y)||[]),...positionsAt(y)].flatMap(n=>n.tracks);
+        const expected=[...new Set(tracks.filter(t=>kinds.includes(t.kind)).map(t=>t.kind+'/'+t.id))].sort();
+        const actual=[...document.querySelectorAll('#channelContent [data-project]')].map(b=>b.dataset.kind+'/'+b.dataset.project).sort();
+        return {actual,expected};
+      },{y,kinds});
+      assert.deepEqual(actual,expected,'one row per enabled project in '+y);
+      if(compact)await click('#regionClose');
+    };
     await p.goto(url,{waitUntil:'domcontentloaded',timeout:60000});await ready();await at(250);
     if(!offline)assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('experiences/'))),false);
-    assert.ok(await p.locator('.regionRow').count()>0);
     assert.equal(await p.locator('#coverageOpen,#aboutDialog,#compare,#compareDialog,.cameraTools,#focusMap,#north,#zoomIn,#zoomOut,#tripLaunch,#channelFilms,a[href^="http"]').count(),0);
-    if(compact)await click('#regionsOpen');
-    await click('.regionRow[data-region="罗马帝国"]');assert.match(await p.innerText('#regionDetails'),/罗马/);
-    assert.equal(await p.locator('.regionEvidence,#regionDetails a').count(),0);
-    await click(compact?'#regionClose':'#regionBack');
+    assert.equal(await p.locator('#playYears,#interval,#viewMenu,#quickLayers,#shareView,#shareDialog,#channelsOpen,#searchOpen,#toolsViewTitle,[data-view],#regionList,.regionRow').count(),0);
+    assert.equal(await p.locator('#areaSelect option:is([value="nile"],[value="andes"],[value="world"])').count(),0);
+    assert.equal(await p.locator('.masthead [data-browse]:visible,#regionPanel:visible,#regionsOpen:visible').count(),0);
+    await polity('罗马帝国');
+    await toggle('person',true);await checkAnnual(250,['person']);
+    await jump(1942);await checkAnnual(1942,['person']);
+    await toggle('war',true);await toggle('event',true);await checkAnnual(1942,['war','person','event']);
+    for(const kind of ['war','person','event']){
+      await click('.masthead [data-browse="'+kind+'"]');
+      for(const scope of ['huaxia','world']){
+        await click('#channelDialog [data-index-scope="'+scope+'"]');
+        const expected=await p.evaluate(({kind,scope})=>window.ATLAS_CHANNELS.tracks.filter(t=>t.kind===kind&&t.scope===scope).length,{kind,scope});
+        assert.equal(await p.locator('#channelIndexBody .channelRow').count(),expected,kind+' '+scope);
+      }
+      if(kind==='event'){
+        // A catalogue choice is independent of the year shown in the rail.
+        await click('#channelIndexBody [data-track="london-fire"]');
+        await click('#channelIndexBody [data-node]');await at(1666);
+        await p.locator('#channelContent .channelTitle').waitFor();
+        assert.match(await p.innerText('#channelContent .channelTitle'),/面包店/);
+        await click('#channelContent .channelBack');
+        await checkAnnual(1666,['war','person','event']);
+        await jump(1942);
+      }else await click('#channelDialog [data-close]');
+    }
+    await toggle('person',false);await checkAnnual(1942,['war','event']);
+    await toggle('war',false);await toggle('event',false);
+    assert.equal(await p.locator('.masthead [data-browse]:visible,#regionPanel:visible,#regionsOpen:visible').count(),0);
     await jump(-1);await click('#next');await at(1);await click('#previous');await at(-1);
     await jump(-1700000);assert.equal(await p.isDisabled('#previous'),true);
-    await jump(1999);await click('#playYears');await at(2000);
-    await p.waitForFunction(()=>document.querySelector('#playYears').disabled);
+    await jump(1999);await click('#next');await at(2000);
+    assert.equal(await p.isDisabled('#next'),true);
     await jump(250);await p.focus('#ruler');await p.keyboard.press('ArrowRight');await at(251);
     const rect=await p.locator('#ruler').boundingBox();
     await p.mouse.move(rect.x+rect.width*.5,rect.y+20);
@@ -48,17 +105,18 @@ try{
     if(compact)await click('#regionClose');
     await click('#quickSearch');await p.fill('#searchInput','长安');await click('#results .list-row:not(.chronicle)');
     await p.locator('#hit').waitFor();await click('#hitClose');
-    await p.selectOption('#viewMenu','europe');
-    await jump(1991);await p.locator('.regionRow[data-region="乌克兰"]').waitFor({state:'attached'});
-    await click('#quickLayers');await click('[data-layer="terrain"]');await p.keyboard.press('Escape');
+    await click('#mapToolsOpen');await p.selectOption('#areaSelect','europe');
+    await jump(1991);await polity('乌克兰');
+    await click('#mapToolsOpen');await click('#mobileSettings');await click('[data-layer="terrain"]');
+    assert.equal(await p.getAttribute('[data-layer="terrain"]','aria-pressed'),'false');
+    await p.keyboard.press('Escape');
     await p.focus('#earth');await p.keyboard.press('+');
     if(!offline){
       await p.evaluate(()=>window.ATLAS_ONLINE.globe.focus(11,43,60,false));
-      await click('#shareView');
-      const shared=await p.evaluate(()=>window.copiedMap);
-      assert.equal(new URL(shared).searchParams.get('hide'),'terrain');
+      // Previously saved links still restore the map after the share action is retired.
+      const shared=new URL('?year=1991&view=europe&camera=11,43,60&hide=terrain',url);
       const original=await p.evaluate(()=>window.ATLAS_ONLINE.globe.getView());
-      await p.goto(shared,{waitUntil:'domcontentloaded'});await ready();await at(1991);
+      await p.goto(shared.href,{waitUntil:'domcontentloaded'});await ready();await at(1991);
       const restored=await p.evaluate(()=>window.ATLAS_ONLINE.globe.getView());
       for(const key of ['lat','lon','zoom'])assert.ok(Math.abs(original[key]-restored[key])<.001,key);
       assert.equal(restored.layers.terrain,false);
@@ -68,7 +126,7 @@ try{
       await p.goto(new URL('experiences/?event=galileo&node=galileo-trial',url).href,{waitUntil:'domcontentloaded'});
       await p.locator('#tripPanel:not([hidden]) #tripName').filter({hasText:'伽利略'}).waitFor();
       assert.match(await p.innerText('#tripName'),/伽利略/);
-    }else assert.ok(await p.isHidden('#shareView'));
+    }
     console.log(width+'x'+height+' OK '+url);
     await context.close();
   }
@@ -97,9 +155,11 @@ try{
       }
     };
     await checkMap();
+    await p.tap('#mapToolsOpen');await p.tap('#mapToolsDialog [data-channel="person"]');
+    await p.tap('#mapToolsDialog [data-close]');
     await p.tap('#regionsOpen');await checkMap();
     await p.tap('#regionClose');await checkMap();
-    await p.selectOption('#viewMenu','china');
+    await p.tap('#mapToolsOpen');await p.selectOption('#areaSelect','china');
     await p.waitForFunction(()=>window.ATLAS_ONLINE.globe.getView().zoom>2);
     await checkMap();
     await p.setViewportSize({width:1024,height:768});await checkMap();

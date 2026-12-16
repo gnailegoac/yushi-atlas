@@ -1,6 +1,6 @@
 /* The journey takes the place of the annual details. The year dial and ruler
    remain the atlas controls, with the same map drawn to the device edges. */
-.following :is(#regionPanel,.railTools,.interval){display:none!important}
+.following :is(#regionPanel,.railTools){display:none!important}
 #tripPanel{min-height:0;flex:1;display:flex;flex-direction:column;padding:6px var(--rail-inset) 12px;overflow:auto;pointer-events:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .tripBar,.tripNav,.tripFooter{display:flex;align-items:center;gap:7px;flex:none}
 .tripBar,.tripFooter{justify-content:space-between}
@@ -64,7 +64,6 @@
 .tripEntry small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
 .tripEntry em{font:12px var(--num);white-space:nowrap;color:var(--accent)}
 @media(max-width:760px),(orientation:portrait) and (max-width:1100px){
-  .following .channelBar{margin:0}
   .following #tripPanel{position:fixed;bottom:var(--track);left:var(--map-left);right:var(--map-right);max-width:580px;margin:auto;max-height:36dvh;border-radius:15px;background:var(--case-surface);box-shadow:var(--case-shadow);border:1px solid var(--edge-light);padding:2px 15px 10px}
   main.following #mapFocus{bottom:calc(var(--track) + var(--tripHeight,240px) + 6px)}
   #tripCard{min-height:60px;margin:1px 0 10px}
@@ -79,7 +78,7 @@
 @media(orientation:landscape) and (max-height:530px){
   .following #tripPanel{position:static;box-shadow:none;background:none;max-height:none;border:none;padding:0 10px 6px;margin:0;border-radius:0}
   main.following #mapFocus{bottom:var(--track)}
-  .following .channelBar,.following .tripFooter,.following #tripLocate{display:none}
+  .following .tripFooter,.following #tripLocate{display:none}
   .following #tripTitle{font-size:16px}#tripText{font-size:12px;line-height:1.4}
   .following #tripCard{min-height:48px;margin:0 0 5px}
   .following #tripName{max-width:100%}

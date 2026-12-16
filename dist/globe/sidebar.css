@@ -5,20 +5,13 @@
   background:linear-gradient(148deg,#15273deb 0%,#0c1b30e0 46%,#0a1729e8);
   border:1px solid #9bbdd739;border-radius:17px;box-shadow:var(--case-shadow);
 }
+.rail:has(#regionPanel[hidden]):has(#tripPanel[hidden]) {bottom:auto;}
 .regionPanel[aria-busy="true"] > [inert]{opacity:.48;transition:opacity .15s .1s}
 .regionPanel{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#52729766 transparent;padding:0 var(--rail-inset) 8px}
-.regionTop{min-height:49px;position:sticky;top:0;z-index:1;background:#0f2034}
+.regionTop{border-block:1px solid var(--fine);min-height:46px;position:sticky;top:0;z-index:1;background:#0f2034}
 #regionCount{font:13px var(--num);color:var(--type)}
-.regionRow{display:grid;width:100%;grid-template-columns:42px minmax(0,1fr) auto 10px;align-items:center;gap:11px;text-align:left;min-height:clamp(43px,5.7dvh,62px);border-top:1px solid #b1c9ed1a}
-.regionRow:hover{background:#a1bbdc0b}
-.regionThumb{display:grid;place-items:center;height:35px}
 .silhouette{width:100%;height:100%;stroke-width:1.4;fill:var(--territory);stroke:color-mix(in srgb,var(--territory),white 32%)}
-.regionRowName{font:500 15px/1.5 var(--ui);letter-spacing:.07em;overflow-wrap:anywhere}
-.seatName{font-size:12px;color:var(--muted);max-width:6em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.rowArrow{color:#9cacc2;font:18px var(--num);justify-self:end}
 .railTools{display:none}
-.regionHint {font-size:12px;line-height:1.75;color:#acbdb7;}
-.regionHint {margin:9px 0;}
 #regionBack,.compactClose {display:grid;place-items:center;width:30px;height:30px;color:#bac9c1;border-radius:50%;}
 #regionBack:hover,.compactClose:hover {background:#2c3d3e;}
 #regionBack svg,.compactClose svg {width:14px;height:14px;}
@@ -48,11 +41,6 @@
   border-inline-start:2px solid var(--event-gold,#ffd06a);
   background:linear-gradient(105deg,#dba54810,transparent);
 }
-.civilizationHeading {
-  margin:0 0 6px;color:var(--event-gold,#ffd06a);
-  font:600 10px/1.4 var(--ui);letter-spacing:.16em;
-}
-.civilizationNote + .civilizationNote {margin-top:10px;padding-top:9px;border-top:1px solid #bcae802c;}
 .civilizationNote h4 {margin:0;color:#f4eacc;font:600 16px/1.45 var(--display-face);overflow-wrap:anywhere;}
 .civilizationNote .eventDetail {margin:4px 0 0;color:var(--type);font:400 12px/1.72 var(--ui);}
 .eventDateKind,.civilizationNote .eventScope,.milestoneCopy .eventScope {
@@ -63,14 +51,6 @@
 .eventRegion {padding:3px 0;text-align:left;color:var(--event-gold,#ffd06a);font:550 12px/1.5 var(--ui);}
 .eventRegion::after {content:'›';margin-inline-start:4px;}
 .eventRegion:hover {text-decoration:underline;text-underline-offset:3px;}
-.regionRow.eventPolity .regionRowName,.regionTitle.eventPolity h3,.regionDate.eventYear {color:var(--event-gold,#ffd06a);}
-.regionRow.eventPolity .regionRowName::before,#regionsOpen.hasEvents::after {
-  content:'';display:inline-block;width:5px;height:5px;transform:rotate(45deg);
-  background:var(--event-gold,#ffd06a);
-}
-.regionRow.eventPolity .regionRowName::before {margin:0 8px 3px 1px;}
-
-.regionFacts{font-size:13px;gap:7px 10px}.regionFacts dt,.regionHint,.regionDate,.regionFacts .rulerScope{color:var(--muted)}
+.regionFacts{font-size:13px;gap:7px 10px}.regionFacts dt,.regionDate,.regionFacts .rulerScope{color:var(--muted)}
 .regionFacts dd{color:var(--type)}
-.moreRows{display:block;width:100%;padding:14px 0;color:var(--brass);font-size:13px}
 .regionTitle h3{font-size:clamp(24px,2vw,32px)}

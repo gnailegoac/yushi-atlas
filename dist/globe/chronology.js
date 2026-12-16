@@ -11,25 +11,24 @@
     const y=Number(text);
     return /^-?\d+$/.test(text)&&Number.isSafeInteger(y)&&y!==0&&y>=min&&y<=max?y:null;
   }
-  function windowFor(y,width,step,min,max){
-    const major=step===1?50:step*10;
+  function windowFor(y,width,min,max){
+    const major=y< -100000?100000:y< -10000?10000:y< -3400?1000:50;
     const count=bound(Math.floor(width/(major>=10000?92:74)),2,12);
     const span=Math.min(index(max)-index(min),major*count);
     const left=bound(index(y)-span/2,index(min),index(max)-span);
     return {left,span,major};
   }
   window.atlasDates={index,year,windowFor,parseYear};
-  window.createAtlasTimeline=({min,max,events,current,choose,preview,setDial,stopDial,onPause})=>{
+  window.createAtlasTimeline=({min,max,events,current,choose,preview,setDial,stopDial})=>{
     const $=id=>document.getElementById(id);
     const ruler=$('ruler'),ticks=$('ticks'),tip=$('dateTip'),cursor=$('cursorYear');
-    const interval=$('interval'),play=$('playYears');
     const dates=new Map();
     for(const item of events){
       if(!dates.has(item.year))dates.set(item.year,new Set());
       dates.get(item.year).add((item.approximate?'约 · ':'')+item.title);
     }
     const years=[...dates.keys()].sort((a,b)=>a-b);
-    let tripAction,y,scale,drag,timer,playing=false,session=0,customStep=false;
+    let y,scale,drag;
     ruler.setAttribute('aria-valuemin',min);ruler.setAttribute('aria-valuemax',max);
     function draw(){
       if(!y||!ticks.clientWidth)return;
@@ -40,7 +39,7 @@
       const c=ticks.getContext('2d');
       c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
       const track=w-2*pad;
-      const {left,span,major}=drag?.scale||windowFor(y,track,+interval.value,min,max);
+      const {left,span,major}=drag?.scale||windowFor(y,track,min,max);
       const xAt=pos=>pad+track*(pos-left)/span;
       const line=(x1,y1,x2,y2,color,weight=1)=>{
         c.strokeStyle=color;c.lineWidth=weight;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
@@ -110,7 +109,7 @@
     }
     ruler.addEventListener('pointerdown',e=>{
       if(!scale||!e.isPrimary||e.button!==0||drag)return;
-      stopDial();pause();
+      stopDial();
       drag={id:e.pointerId,start:e.clientX,scale};
       ruler.setPointerCapture(e.pointerId);hover(e);
     });
@@ -134,67 +133,16 @@
       hover(e);drag=null;tip.hidden=true;choose(y);
     });
     ruler.addEventListener('keydown',e=>{
+      if(!scale)return;
       const moves={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:scale.major,PageDown:-scale.major};
       if(e.key==='Escape'){cancel();return;}
       if(!Object.hasOwn(moves,e.key)&&!['Home','End'].includes(e.key))return;
-      e.preventDefault();pause();cancel();
+      e.preventDefault();cancel();
       choose(e.key==='Home'?min:e.key==='End'?max:year(bound(index(y)+moves[e.key],index(min),index(max))));
     });
-    interval.onchange=()=>{customStep=true;draw();};
-    function playState(value){
-      playing=value;
-      play.disabled=!playing&&y===max;
-      play.setAttribute('aria-pressed',String(playing));
-      play.title=playing?'暂停':y===max?'已到最后一年':'播放年代';
-      play.setAttribute('aria-label',play.title);
-      play.querySelector('use').setAttribute('href',playing?'#i-pause':'#i-play');
-    }
-    function pause(){
-      if(!playing)return;
-      session++;clearTimeout(timer);playState(false);onPause?.();
-    }
-    async function advance(id){
-      if(id!==session||!playing)return;
-      const next=year(Math.min(index(max),index(current())+Number(interval.value)));
-      const committed=await choose(next);
-      if(id!==session)return;
-      if(!committed||next===max){pause();return;}
-      timer=setTimeout(()=>advance(id),950);
-    }
-    play.onclick=()=>{
-      if(tripAction){tripAction();return;}
-      if(playing){pause();return;}
-      if(y===max)return;
-      stopDial();playState(true);advance(++session);
-    };
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
-    for(const event of ['pointerdown','keydown','wheel']){
-      document.addEventListener(event,e=>{
-        if(!play.contains(e.target)&&e.target!==interval)pause();
-      },{capture:true,passive:true});
-    }
     function setYear(value){
-      if(!customStep&&(!y||Math.abs(value-y)>1000)){
-        interval.value=value< -100000?'10000':value< -10000?'1000':value< -3400?'100':'1';
-      }
       y=value;draw();
-      if(!tripAction){
-        play.disabled=!playing&&y>=max;
-        if(y===max&&!playing)playState(false);
-        else if(!playing&&play.title==='已到最后一年')playState(false);
-      }
     }
-    return {
-      setYear,pause,
-      followTrip(action,running,label){
-        tripAction=action;
-        if(!action){playState(false);return;}
-        pause();
-        play.disabled=false;
-        play.setAttribute('aria-pressed',String(running));
-        play.title=label;play.setAttribute('aria-label',label);
-        play.querySelector('use').setAttribute('href',running?'#i-pause':'#i-play');
-      }
-    };
+    return {setYear};
   };
 })();

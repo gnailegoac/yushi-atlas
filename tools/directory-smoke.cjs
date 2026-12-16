@@ -7,9 +7,6 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
   try{
     const p=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,reducedMotion:'reduce'});
     const errors=[];
-    await p.addInitScript(()=>{
-      Object.defineProperty(navigator,'clipboard',{value:{writeText:async url=>window.copiedMap=url}});
-    });
     p.on('pageerror',e=>{console.error('Page error',p.url(),e.message);errors.push(e.message);});
     p.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url()]);});
     p.setDefaultTimeout(45000);
@@ -43,9 +40,11 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
     }
     async function search(term){
       console.log('Search',term);
-      await p.locator('#channelsOpen').tap();
-      await p.locator('#channelFilter').fill(term);
+      await p.locator('#quickSearch').tap();
+      await p.locator('#searchInput').fill(term);
+      await p.locator('#searchChannels').tap();
       await p.locator('#channelIndexBody .searchCount').waitFor();
+      assert.equal(await p.inputValue('#channelFilter'),term);
     }
     async function step(y,word){
       await waitYear(y);
@@ -58,11 +57,12 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
     await p.goto(new URL('?year=250',url).href,{waitUntil:'domcontentloaded'});
     await waitYear(250);
     await holdYear(251);
-    await p.locator('#playYears').tap();
+    await p.locator('#next').tap();
     await p.waitForFunction(()=>window.finishYear!==undefined);
-    await p.locator('#playYears').tap();
+    // Stepping back before the new map arrives cancels the outstanding request.
+    await p.locator('#previous').tap();
     await releaseYear();await waitYear(250);
-    await holdYear(251);await p.locator('#playYears').tap();
+    await holdYear(251);await p.locator('#next').tap();
     await releaseYear(true);
     await p.locator('#retryLoad').tap();
     await waitYear(251);
@@ -109,10 +109,10 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
     await step(155,'谯县');await shot('cao-first');
     await p.focus('#earth');await p.keyboard.press('Space');
     assert.equal(await p.locator('#tripPanel').getAttribute('data-state'),'paused');
-    await p.evaluate(()=>window.ATLAS_ONLINE.globe.focus(113,34,28,false));
-    await p.locator('#shareView').tap();
-    const link=await p.evaluate(()=>window.copiedMap);
-    await p.goto(link,{waitUntil:'domcontentloaded'});await step(155,'谯县');
+    await p.waitForFunction(()=>new URL(location.href).searchParams.get('journey')==='cao-cao'&&new URL(location.href).searchParams.get('year')==='155');
+    const link=new URL(p.url());
+    link.searchParams.set('camera','113,34,28');
+    await p.goto(link.href,{waitUntil:'domcontentloaded'});await step(155,'谯县');
     const v=await p.evaluate(()=>window.ATLAS_ONLINE.globe.getView());
     assert.deepEqual([v.lon,v.lat,v.zoom],[113,34,28]);
     await p.locator('#quickSearch').tap();
@@ -134,7 +134,7 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
     assert.equal(await stale.getAttribute('data-journey-node'),'position-galileo-1605');
     await p.locator('#channelContent [data-journey-node]').tap();await step(1605,'帕多瓦');
     await p.locator('#mapToolsOpen').tap();
-    await p.locator('[data-view="nile"]').tap();
+    await p.selectOption('#areaSelect','china');
     await p.locator('#tripPanel').waitFor({state:'hidden'});
     await search('韩信');
     await p.locator('#channelIndexBody [data-journey="han-xin"]').tap();
@@ -160,6 +160,6 @@ const url=process.argv[2]||'http://127.0.0.1:8776/',wk=process.argv[3]==='webkit
     await step(1943,'斯大林格勒');
     assert.equal(await p.locator('a[href^="http"],#compare,.cameraTools,#channelFilms').count(),0);
     assert.deepEqual(errors,[]);
-    console.log(wk?'WebKit':'Chrome',url,'directory, BCE, same-year steps, sharing, local zoom, legacy links OK');
+    console.log(wk?'WebKit':'Chrome',url,'directory, BCE, same-year steps, saved camera, local zoom, legacy links OK');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

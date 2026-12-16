@@ -39,6 +39,11 @@ const base=process.argv[2]||'http://localhost:8776/',wk=process.argv[3]==='webki
     const tour=()=>p.locator('#channelContent [data-journey]').tap();
     const stop=()=>p.locator('#tripClose').tap();
     await open('year=1605&channels=person&view=europe');
+    await p.locator('.masthead [data-browse="person"]').waitFor();
+    const current=p.locator('#channelContent [data-project="galileo"]');
+    await current.waitFor();
+    assert.equal(await current.getAttribute('data-node'),'position-galileo-1605');
+    assert.equal(await p.locator('#channelContent [data-project]:not([data-kind="person"])').count(),0);
     await p.waitForTimeout(640);
     const pt=await p.evaluate(()=>{
       const map=window.ATLAS_ONLINE.globe,point=map.project(11.877,45.407),c=document.getElementById('earth').getBoundingClientRect();
@@ -51,7 +56,7 @@ const base=process.argv[2]||'http://localhost:8776/',wk=process.argv[3]==='webki
     assert.equal(await p.locator('#channelContent a, #channelContent details').count(),0);
     await tour();await step(1,1564);await shot('first');
     await p.waitForFunction(()=>window.annual.includes(1566));
-    await p.locator('#playYears').tap();await p.locator('#tripPanel[data-state="paused"]').waitFor();
+    await p.locator('#tripPlay').tap();await p.locator('#tripPanel[data-state="paused"]').waitFor();
     const frozen=await p.locator('#timeOpen').getAttribute('aria-valuenow');
     await p.waitForTimeout(720);assert.equal(await p.locator('#timeOpen').getAttribute('aria-valuenow'),frozen);
     await shot('paused');await p.locator('#tripPlay').tap();await step(11,1574);
@@ -80,6 +85,10 @@ const base=process.argv[2]||'http://localhost:8776/',wk=process.argv[3]==='webki
     assert((await p.locator('#tripTitle').innerText()).includes('木星'));
     assert.equal(docs.length,original);
     await stop();
+    await current.tap();
+    await p.locator('#channelContent .channelTitle').waitFor();
+    assert.match(await p.locator('#channelContent').innerText(),/木星/);
+    await p.locator('#channelContent .channelBack').tap();await current.waitFor();
     console.log('Annual picker + same-year move + manual year OK');
     await open('year=1404&channels=war&view=europe&node=position-hundred-years-war-1404&track=hundred-years-war');
     await p.locator('#channelContent [data-journey]').waitFor();
@@ -95,7 +104,8 @@ const base=process.argv[2]||'http://localhost:8776/',wk=process.argv[3]==='webki
     await p.locator('#channelContent [data-journey]').tap();await step(1,1887);await shot('river');
     await p.locator('#tripNext').tap();await step(2,1888);await p.locator('#tripNext').tap();await step(3,1889);
     assert(!await p.locator('#regionsOpen').isVisible());
-    assert(await p.locator('#playYears').isVisible());assert.equal(await p.locator('#tripLaunch,#tripChoose,#channelFilms').count(),0);
+    assert(await p.locator('#tripPlay').isVisible());
+    assert.equal(await p.locator('#playYears,#interval,#tripLaunch,#tripChoose,#channelFilms').count(),0);
     assert(!files.some(x=>/experiences\/|three\.min\.js|\.mp3|voxel\//.test(x)));
     console.log('War + BCE + event OK',errors);assert.deepEqual(errors,[]);
   }finally{await browser.close()}
