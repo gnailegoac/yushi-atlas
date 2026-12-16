@@ -7,6 +7,48 @@
   const anglePerYear = .98;
   const springFrequency = 26;
 
+  const arcRadius = .46;
+  const divisions = 6;
+
+  // The side of the drum projects to an ellipse. Use the same angle for a
+  // year's two long ticks and its text, including during inertial scrolling.
+  function createRim(side) {
+    function svg(tag,cls) {
+      const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+      el.setAttribute('class',cls);
+      return el;
+    }
+    const rim=svg('svg','dial-rim dial-rim-'+side);
+    rim.setAttribute('viewBox','0 0 22 100');
+    rim.setAttribute('preserveAspectRatio','none');
+    rim.setAttribute('aria-hidden','true');
+    const edge=svg('path','rim-edge');
+    edge.setAttribute('d','M10 4A8 46 0 0 0 10 96');
+    const ticks=svg('path','rim-ticks');
+    const years=svg('path','rim-years');
+    rim.append(edge,ticks,years);
+    return {rim,ticks,years};
+  }
+
+  function drawScale(rims,position,first,last) {
+    const reach=Math.PI/(2*anglePerYear);
+    const from=Math.ceil(Math.max(first,position-reach)*divisions);
+    const to=Math.floor(Math.min(last,position+reach)*divisions);
+    let ticks='',years='';
+    for(let index=from;index<=to;index++){
+      const angle=(index/divisions-position)*anglePerYear;
+      const x=4+8*(1-Math.cos(angle));
+      const y=50+100*arcRadius*Math.sin(angle);
+      const mark='M'+x.toFixed(2)+' '+y.toFixed(2)+'h';
+      if(index%divisions===0) years+=mark+'12';
+      else ticks+=mark+(index%(divisions/2)===0?'8':'4.5');
+    }
+    for(const rim of rims){
+      rim.ticks.setAttribute('d',ticks);
+      rim.years.setAttribute('d',years);
+    }
+  }
+
   function element(tag, className) {
     const node = document.createElement(tag);
     node.className = className;
@@ -20,7 +62,8 @@
     const after = element('span','dial-edge dial-after');
     for (const edge of [before,after]) edge.setAttribute('aria-hidden','true');
     host.classList.add('year-dial');
-    host.replaceChildren(face,before,after);
+    const rims = [createRim('left'),createRim('right')];
+    host.replaceChildren(face,...rims.map(r=>r.rim),before,after);
 
     const rows = new Map();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -52,6 +95,7 @@
 
     function paint() {
       const center = Math.round(position);
+      drawScale(rims,position,first,last);
       before.hidden = center === first;
       after.hidden = center === last;
       const lower = Math.max(center - 2, first);
@@ -76,7 +120,7 @@
         const angle = offset * anglePerYear;
         const depth = Math.cos(angle);
         const size = .255 + .745 * depth ** 4;
-        row.style.setProperty('--travel', Math.sin(angle).toFixed(4));
+        row.style.setProperty('--travel', (arcRadius * Math.sin(angle)).toFixed(5));
         row.style.setProperty('--tilt', (-angle * .37).toFixed(4) + 'rad');
         row.style.setProperty('--size', size.toFixed(4));
         row.style.opacity = Math.max(0,1 - .35 * distance ** 2.55).toFixed(3);

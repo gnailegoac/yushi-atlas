@@ -1,22 +1,24 @@
 .time{position:relative;flex:none;padding:13px var(--rail-inset) 14px}
 #timeOpen{
   --dial-height:clamp(100px,12.25dvh,124px);--dial-type:74px;
+  --rim-width:clamp(12px,8cqw,24px);
   --unit-type:14px;--unit-gap:9px;
   height:var(--dial-height);overflow:hidden;position:relative;container-type:inline-size;
   cursor:ns-resize;touch-action:pinch-zoom;user-select:none;-webkit-user-select:none;outline-offset:-2px;
   display:flex;align-items:center;justify-content:center;gap:var(--unit-gap);
-  border-radius:9px;margin-bottom:clamp(6px,1dvh,10px);
+  background:linear-gradient(#030d1a75,#b9d2ec06 24%,#b9d2ec13 50%,#b9d2ec06 76%,#030d1a55);
+  border-radius:4% / 48%;margin-bottom:clamp(6px,1dvh,10px);
   -webkit-tap-highlight-color:transparent;
 }
 #timeOpen::before{
-  content:"";position:absolute;inset:23.5% 0;
+  content:"";position:absolute;inset:23.5% var(--rim-width);
   --line:linear-gradient(90deg,transparent,#e4c39359 24%,#eed39e70 50%,#e4c39359 76%,transparent);
   background:var(--line) top/100% 1px no-repeat,var(--line) bottom/100% 1px no-repeat,
     radial-gradient(ellipse 62% 100% at center,#97b5dd12,transparent);
   pointer-events:none;opacity:.78;transition:opacity .16s;
 }
 @media(min-height:531px) and (max-width:760px),(orientation:portrait) and (max-width:1100px){
-  #timeOpen{margin-bottom:0;background:linear-gradient(#081728cf,#12243af2 45% 55%,#081728cf)}
+  #timeOpen{margin-bottom:0;background-color:#0a1b2fea}
 }
 #timeOpen:hover::before,#timeOpen.is-dragging::before{opacity:1}
 #timeOpen.is-dragging{cursor:grabbing}
@@ -33,11 +35,11 @@
   .dial-face{--unit-type:11px;--unit-gap:5px}
 }
 .dial-row{
-  --label-room:calc(var(--label-chars) * var(--unit-type) * 1.07 + 2 * var(--unit-gap) + 16px);
+  --label-room:calc(var(--label-chars) * var(--unit-type) * 1.07 + 2 * var(--unit-gap) + 2 * var(--rim-width) + 6px);
   --row-scale:var(--size);--active-ink:#fcead0;
-  position:absolute;top:50%;left:6px;right:6px;display:flex;align-items:center;
+  position:absolute;top:50%;inset-inline:calc(var(--rim-width) + 3px);display:flex;align-items:center;
   white-space:nowrap;gap:var(--unit-gap);transform-origin:center center;
-  transform:translateY(-50%) translateY(calc(var(--dial-height) * .46 * var(--travel))) rotateX(var(--tilt)) scale(var(--row-scale));
+  transform:translateY(-50%) translateY(calc(var(--dial-height) * var(--travel))) rotateX(var(--tilt)) scale(var(--row-scale));
 }
 #timeOpen .dial-row b{
   color:color-mix(in srgb,var(--active-ink) calc(var(--unit-opacity)*100%),#b8cbe1);
@@ -57,18 +59,21 @@
   font:clamp(10px,.235em,16px)/1 var(--ui);color:var(--event-gold);
 }
 #timeOpen .dial-event .dial-unit{transform:translateY(.55em)}
-.dial-edge{
-  position:absolute;inset-inline:0;height:24%;display:flex;align-items:center;justify-content:center;
-  gap:clamp(66px,32cqw,94px);color:#d9b778bf;cursor:pointer;transition:color .16s
+.dial-rim{
+  position:absolute;inset:0 auto 0 0;width:var(--rim-width);height:100%;
+  pointer-events:none;color:#e6c28a;
+  background:radial-gradient(ellipse 86% 74% at 0 50%,#dfb97432,transparent);
+  mask-image:linear-gradient(transparent 5%,#000a 11%,#000 30% 70%,#000a 89%,transparent 95%);
 }
-.dial-edge::before,.dial-edge::after{
-  content:"";width:clamp(5px,2.8cqw,7px);aspect-ratio:1;transform:translateY(20%) rotate(45deg);
-  border-top:1.5px solid currentColor;border-left:1.5px solid currentColor;
-}
+.dial-rim-right{left:auto;right:0;transform:scaleX(-1)}
+.dial-rim path{vector-effect:non-scaling-stroke;stroke:currentColor;stroke-width:1}
+.dial-rim .rim-edge{stroke-width:1.4;opacity:.9}
+.rim-ticks{opacity:.73}
+.dial-rim .rim-years{color:#fbd593;stroke-width:1.6}
+.dial-edge{position:absolute;inset-inline:0;height:24%;cursor:pointer}
 .dial-before{top:0}
-.dial-after{bottom:0;transform:rotate(180deg)}
-#timeOpen.is-dragging .dial-edge{cursor:grabbing;color:var(--brass)}
-@media(hover:hover){.dial-edge:hover{color:var(--accent)}}
+.dial-after{bottom:0}
+#timeOpen.is-dragging .dial-edge{cursor:grabbing}
 @container (max-width:225px){
   .dial-row{--row-scale:calc(.12 + .88 * var(--size))}
   .dial-long{--row-scale:calc(.22 + .78 * var(--size))}

@@ -15,6 +15,26 @@ async function checkChannels(page,enabled){
   assert.deepEqual(visible,enabled,'toolbar should reflect the enabled channels');
   assert.deepEqual(settings,allChannels.map(kind=>[kind,String(enabled.includes(kind))]));
 }
+async function checkDial(page){
+  const {sides,arrows}=await page.locator('#timeOpen').evaluate(dial=>{
+    const bounds=dial.getBoundingClientRect(),year=dial.querySelector('#year').getBoundingClientRect();
+    const sides=[];
+    for(const rim of dial.querySelectorAll('.dial-rim[aria-hidden="true"]')){
+      const r=rim.getBoundingClientRect();
+      if(!rim.checkVisibility({opacityProperty:true,visibilityProperty:true})||
+         !r.width||!r.height||r.bottom<=bounds.top||r.top>=bounds.bottom||
+         getComputedStyle(rim).pointerEvents!=='none')continue;
+      if(r.right>bounds.left&&r.right<=year.left)sides.push('left');
+      if(r.left<bounds.right&&r.left>=year.right)sides.push('right');
+    }
+    const arrows=[...dial.querySelectorAll('.dial-before,.dial-after')].some(edge=>
+      ['::before','::after'].some(part=>getComputedStyle(edge,part).content!=='none'));
+    return {sides:sides.sort(),arrows};
+  });
+  assert.deepEqual(sides,['left','right'],'visible dial scales should flank the year and pass through taps');
+  assert.equal(arrows,false,'the neighbour rows should have no arrow decorations');
+  assert.equal(await page.locator('.timeNav :is(#previous,#next):visible:enabled').count(),2);
+}
 try{
   for(const [width,height] of [[1440,900],[390,844]]){
     const compact=width<700;
@@ -94,6 +114,7 @@ try{
     assert.match(await chronicles.first().innerText(),/波你尼/);
     assert.match(await p.getAttribute('#timeOpen','aria-valuetext'),/波你尼/);
     await p.locator('#timeOpen .dial-event .dial-number').filter({hasText:/^350$/}).waitFor();
+    await checkDial(p);
     await chronicles.first().click();
     await p.locator('#channelContent .channelTitle').filter({hasText:'波你尼'}).waitFor();
     assert.match(await p.innerText('#channelContent .channelGold'),/文明纪事/);
@@ -161,7 +182,7 @@ try{
     await pressEdge('after');await at(1);
     await pressEdge('before');await at(-1);
     await jump(-1700000);assert.equal(await p.isDisabled('#previous'),true);
-    await jump(1999);await click('#next');await at(2000);
+    await jump(1999);await checkDial(p);await click('#next');await at(2000);
     assert.equal(await p.isDisabled('#next'),true);
     await jump(250);await p.focus('#ruler');await p.keyboard.press('ArrowRight');await at(251);
     const rect=await p.locator('#ruler').boundingBox();
@@ -218,6 +239,7 @@ try{
         return v.width===innerWidth&&v.height===innerHeight&&Math.abs(v.cx-r.left-r.width/2)<1&&Math.abs(v.cy-r.top-r.height/2)<1;
       });
       for(const id of ['#earth','#overlay'])assert.deepEqual(await p.locator(id).boundingBox(),{x:0,y:0,width,height});
+      await checkDial(p);
       const v=await p.evaluate(()=>window.ATLAS_ONLINE.globe.getView());
       if(v.zoom===1){
         const r=await p.locator('#mapFocus').boundingBox();

@@ -11,7 +11,8 @@ function node() {
     children:[], classList:{add:noop, remove:noop, toggle:noop}, style:{setProperty:noop},
     append(...children) { this.children.push(...children); },
     replaceChildren(...children) { this.children = children; },
-    removeAttribute:noop, remove:noop, setAttribute:noop,
+    removeAttribute:noop, remove:noop,
+    setAttribute(key,value){this[key==='class'?'className':key]=value;},
   };
 }
 
@@ -25,7 +26,7 @@ function createDial(year = 250, reduced = false) {
   });
   const window = {matchMedia:() => ({matches:reduced})};
   runInNewContext(script, {
-    document:{createElement:node}, window, performance:{now:() => now},
+    document:{createElement:node,createElementNS:node}, window, performance:{now:() => now},
     requestAnimationFrame:fn => { callbacks.set(++nextTimer,fn); return nextTimer; },
     cancelAnimationFrame:id => callbacks.delete(id),
     setTimeout:(fn,delay) => { timeouts.set(++nextTimer,{fn,due:now + delay}); return nextTimer; },
@@ -53,8 +54,33 @@ function createDial(year = 250, reduced = false) {
     }
   }
   const edge=side=>host.children.find(child=>child.className.includes('dial-'+side));
-  return {dial,edge,fire,advance,captured,preview,forecast,changes};
+  const rims=host.children.filter(child=>child.className.includes('dial-rim'));
+  return {dial,edge,rims,fire,advance,captured,preview,forecast,changes};
 }
+
+test('the two rims track the year drum during a drag and respect the calendar limits',()=>{
+  const d=createDial(-1);
+  const marks=(rim,name)=>rim.children.find(el=>el.className===name).d;
+  const positions=path=>Array.from(path.matchAll(/M[\d.]+ ([\d.]+)h/g),m=>Number(m[1]));
+  const years=()=>positions(marks(d.rims[0],'rim-years'));
+  assert.equal(d.rims.length,2);
+  const [left,right]=d.rims;
+  const rest=years();
+  assert.equal(rest[1],50);
+  assert.ok(rest[0]<50 && rest[2]>50);
+  assert.ok(positions(marks(left,'rim-ticks')).length>rest.length);
+  d.fire('pointerdown',80,0,'mouse');
+  d.fire('pointermove',67,100,'mouse');
+  const [above,below]=years().filter(y=>y>20&&y<80);
+  assert.ok(above<50 && below>50 && Math.abs(above+below-100)<.01);
+  for(const name of ['rim-years','rim-ticks'])assert.equal(marks(left,name),marks(right,name));
+  d.fire('pointercancel',67,10,'mouse');
+  assert.deepEqual(years(),rest);
+  d.dial.setYear(-1700000);
+  assert.equal(years()[0],50);
+  d.dial.setYear(2000);
+  assert.equal(years().at(-1),50);
+});
 
 test('tap the years above and below, skip year zero and hide unavailable neighbours',()=>{
   const d=createDial(-1,true);
